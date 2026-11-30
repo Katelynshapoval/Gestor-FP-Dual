@@ -642,6 +642,8 @@ export default function Correos() {
   };
 
   const conProblemas = correos.filter((c) => c.problemas.length).length;
+  // «pie» is the footer added to every email, not an email of its own.
+  const numCorreos = correos.filter((c) => c.clave !== "pie").length;
 
   return (
     <div>
@@ -649,7 +651,7 @@ export default function Correos() {
         meta={
           !cargando && (
             <>
-              <StatusBadge>{correos.length} correos</StatusBadge>
+              <StatusBadge>{numCorreos} correos</StatusBadge>
               {conProblemas > 0 && (
                 <StatusBadge variant="danger">
                   {conProblemas} con errores
