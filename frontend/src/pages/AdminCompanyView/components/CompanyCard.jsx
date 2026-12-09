@@ -453,9 +453,12 @@ const CompanyCard = ({
         <div className={cardHeaderName}>
           <p className={`${cardNameClass} flex min-w-0 items-start gap-2`}>
             <PiBuildingsBold aria-hidden="true" className="mt-1 shrink-0 text-brand-600" />
-            <span className="min-w-0 break-words">{razonSocial}</span>
-            <span className="hidden shrink-0 text-xs text-muted sm:inline">
-              ({empresa.cif})
+            {/* CIF inline with the name, so it sits on the same baseline (like the DNI on student cards). */}
+            <span className="min-w-0 break-words">
+              {razonSocial}{" "}
+              <span className="hidden whitespace-nowrap text-xs font-normal tabular-nums text-muted sm:inline">
+                ({empresa.cif})
+              </span>
             </span>
           </p>
           <p

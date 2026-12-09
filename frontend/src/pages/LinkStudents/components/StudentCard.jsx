@@ -195,7 +195,7 @@ const StudentCard = ({
         <div className={cardHeaderName}>
           <p className={`${cardNameClass} break-words`}>
             <LongText>{r.nombre}</LongText>{" "}
-            <span className="whitespace-nowrap text-xs font-normal text-muted">
+            <span className="whitespace-nowrap text-xs font-normal tabular-nums text-muted">
               ({r.dni})
             </span>
           </p>
