@@ -23,6 +23,7 @@ app.listen(PORT, () => {
   require("./services/convocatoriasService").startConvocatoriaScheduler();
   // Migration 022: every email the code can send needs a valid template.
   require("./services/correoPlantillas").verificar();
+  require("./services/notificaciones").iniciarEnvios();
   // Migration 025: document types added by the centre.
   require("./services/tiposDocumento")
     .cargar()

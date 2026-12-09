@@ -7,6 +7,7 @@ import { getJSON } from "../../utils/api.js";
 import { useUser } from "../../context/UserContext";
 import { useUrlFilters } from "../../hooks/useUrlFilters.js";
 import { formatFecha } from "../../utils/fechas.js";
+import SaludCorreo from "../Envios/SaludCorreo.jsx";
 
 // Staff dashboard (Phase 4): what needs the centre's attention in one
 // convocatoria, each card opening the list already filtered. Counts come from
@@ -168,14 +169,22 @@ const Panel = () => {
   const { user } = useUser();
   const { filters, setFilter } = useUrlFilters({ convocatoria: "" });
   const [state, setState] = useState({ status: "loading", data: null, error: null });
+  // Administrators also see how email delivery is doing (migration 031).
+  const [salud, setSalud] = useState(null);
+  const esAdmin = user?.rol === "ADMINISTRADOR";
 
   const load = useCallback(() => {
     setState((s) => ({ ...s, status: s.data ? "refreshing" : "loading", error: null }));
+    if (esAdmin) {
+      getJSON("/envios-correo/salud")
+        .then(setSalud)
+        .catch(() => setSalud(null));
+    }
     const query = filters.convocatoria ? `?${qs({ convocatoria: filters.convocatoria })}` : "";
     return getJSON(`/panel/resumen${query}`)
       .then((data) => setState({ status: "ready", data, error: null }))
       .catch((error) => setState((s) => ({ status: s.data ? "ready" : "error", data: s.data, error })));
-  }, [filters.convocatoria]);
+  }, [filters.convocatoria, esAdmin]);
 
   useEffect(() => {
     load();
@@ -256,6 +265,7 @@ const Panel = () => {
               No se pudo actualizar: {error.message}. Se muestran los últimos datos cargados.
             </p>
           )}
+          {esAdmin && <SaludCorreo salud={salud} enlace />}
           {c.convenio && !c.convenio.plantilla_activa && (
             <p role="status" className="m-0 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
               <span>

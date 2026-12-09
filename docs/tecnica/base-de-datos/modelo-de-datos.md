@@ -178,6 +178,7 @@ Asignación de una solicitud de alumno a una oferta.
 | `id_reserva_origen` FK NULL **UQ** (018) | Reserva cancelada a la que sustituye una reasignación. Una reserva solo se reasigna una vez. Las reasignaciones anteriores a la 018 solo constan en `dual_eventos` |
 | `id_estado_reserva` FK, por defecto 1 | **CANCELADA es definitiva**: el trigger rechaza cualquier cambio posterior |
 | `id_tipo_contrato` FK NULL | Se fija en PENDIENTE; obligatorio en CONFIRMADA; **se conserva al cancelar** (018). Las canceladas antes de la 018 lo perdieron |
+| `tipo_contrato_otro` VARCHAR(120) NULL (030) | Qué contrato es cuando el tipo es «Otro» (obligatorio para elegir Otro; lo comprueba el backend). Se muestra como «Otro: …» y se imprime en el Anexo II. Con otro tipo queda NULL |
 | `id_empresa_tutor` FK NULL | Se conserva al cancelar; un intento nuevo empieza sin tutor |
 | `motivo` TEXT | **Solo** en CANCELADA (obligatorio) |
 | `id_solicitud_alumno_confirmada` (generada) | `= id_solicitud_alumno` si `id_estado_reserva = 2`; **UQ** → **una sola reserva confirmada por solicitud de alumno**, garantizado por el motor |
@@ -327,6 +328,25 @@ Adjuntos de cada correo, configurados por Administración. FK `clave_plantilla` 
 | `id_tipo_documento` FK `RESTRICT` | Solo `DOCUMENTO` (`CONVENIO`, `ANEXO_II`, `ANEXO_III`). Se adjunta el documento actual de la solicitud del correo, generado con la plantilla activa de ese tipo. UQ (`clave_plantilla`, `id_tipo_documento`): cada documento una vez por correo. Qué documentos admite cada correo lo fija el código (`correoPlantillas.DOCUMENTOS`) |
 | `nombre_archivo`, `mime_type`, `tamano`, `archivo` MEDIUMBLOB | Solo `ARCHIVO`: el PDF tal como se envía (≤ 5 MB, máx. 5 por correo, comprobado por el backend) |
 | `orden`, `id_usuario_subida` FK `RESTRICT`, `creado_en` | Orden de los adjuntos en el correo y quién lo añadió |
+
+### `dual_correo_envios` (031)
+Registro de cada correo automático: qué se envió, a quién, cuándo y qué pasó. Lo escribe `notificaciones.js` (vía `correoEnvios.js`) y lo lee Configuración › Envíos.
+
+| Columna | Notas |
+| --- | --- |
+| `id_envio` INT PK | |
+| `clave_plantilla` | Qué correo (sin FK: el registro sobrevive a cambios del catálogo) |
+| `destinatario`, `asunto` | Dirección y asunto con que se compuso |
+| `estado` | `PENDIENTE` (enviándose o esperando reintento), `ENVIADO` (el servidor lo aceptó, o se simuló con `MAIL_MODE=log`), `FALLIDO` (error permanente o sin más intentos), `OMITIDO` (sin dirección o correo no configurado) |
+| `modo` | `smtp`, `mailpit` o `log` |
+| `intentos`, `siguiente_intento` | Hasta 4 intentos: el primero y reintentos a 1 min, 10 min y 1 h. Un rechazo 5xx de la dirección no se reintenta; un fallo de acceso al servidor sí |
+| `error`, `message_id` | Frase para el administrador + respuesta del servidor; id que devolvió el servidor |
+| `valores`, `documentos` JSON | Con qué se compone (valores de la plantilla; solicitud de la que se adjuntan documentos). Un reintento o reenvío lo recompone con el texto y los documentos actuales. NULL en `restablecer_contrasena` (su enlace es secreto) |
+| `reenviable` | 0 para `restablecer_contrasena`: ni se reintenta ni se reenvía |
+| `id_envio_origen` FK (a sí misma, `SET NULL`), `id_usuario` | Reenvío manual: el envío fallido del que sale y quién lo reenvió |
+| `creado_en`, `enviado_en`, `actualizado_en` | |
+
+Índices por `(estado, siguiente_intento)` (el trabajo de reintentos), `creado_en`, `(clave_plantilla, creado_en)` e `id_envio_origen`. El backend borra las filas de más de 12 meses una vez al día (la cuenta de la aplicación tiene `DELETE` en esta tabla: `scripts/cuentaApp.js`).
 
 ### `schema_migrations`
 Historial del ejecutor de migraciones: `version` CHAR(3) PK, `name`, `checksum` (SHA-256 del fichero con saltos de línea normalizados), `applied_at`, `applied_by`, `mode` (`RUN` o `MARK`).

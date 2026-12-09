@@ -445,6 +445,8 @@ Es la primera pantalla al entrar. Arriba eliges la **convocatoria** (por defecto
 
 Cada tarjeta tiene **«Ver lista»**, que abre la lista correspondiente **ya filtrada**. Una tarjeta con la etiqueta «Al día» no tiene nada pendiente.
 
+**Administración** ve además una línea sobre el **correo**: cuándo salió el último y cuántos han fallado en 24 horas. Si el servidor de correo no responde o los tres últimos envíos han fallado, la línea se vuelve un **aviso rojo** con **«Ver envíos»** (ver [Envíos de correo](#envios-correo)).
+
 Si no hay **plantilla activa de Convenio**, arriba aparece un aviso con el número de solicitudes de empresa que esperan su convenio y el botón **«Ir a Plantillas»**. Las empresas siguen pudiendo presentar su solicitud y reciben el correo de confirmación, pero sin convenio.
 
 Las peticiones de corrección de datos de los **alumnos** no tienen tarjeta en el Panel: se ven en la lista de [Alumnos](#alumno-correcciones), con la etiqueta **«Cambios pendientes»**.
@@ -940,6 +942,28 @@ Debajo del texto, el apartado **«Adjuntos»** muestra los archivos que salen co
 Cada vez que se guarda queda una versión nueva. Pulsa **«Historial»** (junto a la versión, debajo del nombre del correo) para ver quién cambió qué y cuándo, abrir cualquier versión y **«Restaurar»**la. La **versión 1** es el texto original. Restaurar crea una versión nueva con ese texto: no se borra nada. Restaurar solo recupera el texto: los adjuntos se quedan como están.
 
 Si otra persona guarda el mismo correo mientras lo editas, al guardar se avisa y puedes **«Cargar su versión»** antes de seguir, para no pisar sus cambios.
+
+<a id="envios-correo"></a>
+
+**Envíos de correo**
+
+Pestaña **Configuración › Envíos**. Lista cada correo automático que ha enviado el portal, del más reciente al más antiguo: qué correo, a quién, con qué asunto, cuándo y qué pasó.
+
+| Estado | Qué significa |
+| --- | --- |
+| Enviado | El servidor de correo lo aceptó. |
+| Reintentando | Falló por un problema pasajero (sin conexión, servidor ocupado). Se vuelve a intentar solo al minuto, a los 10 minutos y a la hora; se ve cuándo será el próximo intento. |
+| Fallido | El servidor lo rechazó (por ejemplo, la dirección no existe) o fallaron todos los intentos. Debajo aparece el motivo. |
+| No enviado | No había dirección de correo, o el correo no está configurado en el servidor. |
+| Simulado | El servidor está en modo de registro (pruebas): el correo no sale. |
+
+Se puede filtrar por **destinatario**, **estado**, **correo** y **fechas**.
+
+Para mandar otra vez uno **fallido**, pulsa **«Reenviar»**. Se compone de nuevo con el texto actual del correo y los documentos de ahora. Si la dirección estaba mal escrita, corrígela en la ventana antes de pulsar **«Reenviar»**: solo cambia ese envío, no los datos del alumno o la empresa. El reenvío aparece como una fila nueva; la fallida queda marcada «ya se reenvió».
+
+El correo para **restablecer la contraseña** no se puede reenviar (su enlace es secreto y caduca): la persona puede pedir otro desde «¿Has olvidado tu contraseña?».
+
+Arriba de la lista está el mismo resumen que en el Panel. Los envíos se guardan **12 meses** y después se borran solos.
 
 ---
 

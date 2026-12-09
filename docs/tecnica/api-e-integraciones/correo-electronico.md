@@ -60,8 +60,12 @@ Si un correo lleva adjuntos, y cuáles, también está en la base de datos y lo 
 - Cada función **relee** de la BD los datos que necesita, para no enviar valores de una transacción deshecha.
 - Todo valor se escapa como HTML al renderizar la plantilla (§2).
 - **No** incluyen DNI/NIE, teléfonos ni el motivo libre de cancelación. Los motivos de **rechazo** sí se envían a quien debe corregir. Excepción: el correo de reducción de cupo a la empresa incluye nombre y **DNI** de cada alumno cancelado.
-- Sin dirección de destino → aviso en consola, no se envía.
-- No hay cola, reintentos ni registro persistente de envíos.
+- Sin dirección de destino → aviso en consola y fila `OMITIDO`, no se envía.
+- **Registro (031)**: cada correo deja una fila en `dual_correo_envios` antes de enviarse y se actualiza después (`ENVIADO` con el message-id, `PENDIENTE` con el próximo intento, `FALLIDO` con el error explicado, `OMITIDO` con el motivo). Si la tabla falta, el correo se envía igual y se avisa una vez en el log.
+- **Reintentos**: un error pasajero (sin conexión, tiempo agotado, 4xx, acceso rechazado) se reintenta a 1 min, 10 min y 1 h (`iniciarEnvios`, cada minuto, con `reclamar` para que dos servidores no envíen lo mismo). Un rechazo 5xx de la dirección es definitivo. Cada reintento recompone el correo con el texto y los documentos de ese momento y el `enlace_portal` actual.
+- **Reenvío**: Administración reenvía uno `FALLIDO` u `OMITIDO` desde Configuración › Envíos, si quiere a otra dirección; crea una fila nueva con `id_envio_origen`. `restablecer_contrasena` no guarda valores (el enlace es secreto): ni se reintenta ni se reenvía.
+- **Salud**: al arrancar y cada 30 min se comprueba la conexión con el servidor (`transporter.verificar`, sin enviar). `GET /envios-correo/salud` da el último envío, fallos en 24 h, reintentos pendientes y una `alerta` si la comprobación falla o los tres últimos intentos fallaron; el Panel la muestra a Administración.
+- **Limpieza**: las filas de más de 12 meses se borran a diario.
 
 ## 4. Eventos y destinatarios
 

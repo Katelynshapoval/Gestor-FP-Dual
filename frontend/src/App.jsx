@@ -13,6 +13,7 @@ import AdminCompanyView from "./pages/AdminCompanyView/AdminCompanyView.jsx";
 import Convocatorias from "./pages/Convocatorias/Convocatorias.jsx";
 import Personal from "./pages/Personal/Personal.jsx";
 import Correos from "./pages/Correos/Correos.jsx";
+import Envios from "./pages/Envios/Envios.jsx";
 import TiposDocumento from "./pages/TiposDocumento/TiposDocumento.jsx";
 import Configuracion from "./pages/Configuracion/Configuracion.jsx";
 import StudentMain from "./pages/StudentMain";
@@ -69,6 +70,7 @@ function App() {
                   <Route path="ciclos" element={<Ciclos />} />
                   <Route path="personal" element={<Personal />} />
                   <Route path="correos" element={<Correos />} />
+                  <Route path="envios" element={<Envios />} />
                   <Route path="documentos" element={<TiposDocumento />} />
                   <Route path="firma" element={<FirmaCentro />} />
                   <Route path="*" element={null} />

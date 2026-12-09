@@ -89,6 +89,18 @@ const transporter = {
         }
         return smtp.sendMail(mensaje);
     },
+    // Checks that the mail server answers and accepts the login, without
+    // sending anything. { ok, error } ; in log mode there is nothing to check.
+    async verificar() {
+        if (MODE === 'log') return { ok: true, simulado: true };
+        if (!smtp) return { ok: false, error: 'El correo no está configurado (revisa MAIL_MODE, SMTP_HOST, EMAIL_USER / EMAIL_PASS).' };
+        try {
+            await smtp.verify();
+            return { ok: true };
+        } catch (error) {
+            return { ok: false, error: error.message || String(error), code: error.code || null };
+        }
+    },
 };
 
 console.log(`[correo] modo de envío: ${descripcion()}`);

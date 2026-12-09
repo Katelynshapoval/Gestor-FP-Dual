@@ -1,4 +1,5 @@
-// Editable email templates and their attachments (migrations 022 and 023).
+// Editable email templates and their attachments (migrations 022 and 023), and
+// the record of sent emails (031).
 // Administrators only.
 const { Router } = require('express');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -10,6 +11,10 @@ const router = Router();
 const admin = [requireAuth, requireRole('ADMINISTRADOR')];
 
 router.get('/correos', ...admin, asyncHandler(svc.list));
+// Migration 031: record of sent emails.
+router.get('/envios-correo', ...admin, asyncHandler(svc.envios));
+router.get('/envios-correo/salud', ...admin, asyncHandler(svc.saludEnvios));
+router.post('/envios-correo/:id/reenviar', ...admin, asyncHandler(svc.reenviar));
 router.get('/correos/:clave', ...admin, asyncHandler(svc.get));
 router.put('/correos/:clave', ...admin, asyncHandler(svc.update));
 router.post('/correos/:clave/restaurar', ...admin, asyncHandler(svc.restaurar));

@@ -527,3 +527,37 @@ exports.prueba = async function (req, res) {
 };
 
 exports._internals = { detalle, guardar, nombreArchivo };
+
+// ── Envíos (migration 031) ──────────────────────────────────────────────────
+//   GET  /envios-correo                 the record, newest first (filters: estado,
+//                                       clave, desde, hasta, q, pagina)
+//   GET  /envios-correo/salud           last email, failures, server check, alert
+//   POST /envios-correo/:id/reenviar    send a failed email again, optionally
+//                                       to a corrected address ({ destinatario })
+const envios = require('./correoEnvios');
+const { EMAIL_RE } = require('../helpers/formInput');
+
+exports.envios = async function (req, res) {
+  return res.json(await envios.listar(req.query || {}));
+};
+
+exports.saludEnvios = async function (_req, res) {
+  return res.json(await require('./notificaciones').saludEnvios());
+};
+
+exports.reenviar = async function (req, res) {
+  const id = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id < 1) return res.status(404).json({ error: 'Ese envío no existe.' });
+  const bruto = req.body?.destinatario;
+  if (bruto != null && typeof bruto !== 'string') return res.status(400).json({ error: 'La dirección no es válida.' });
+  const destinatario = String(bruto || '').trim();
+  if (destinatario && (destinatario.length > 254 || !EMAIL_RE.test(destinatario))) {
+    return res.status(400).json({ error: 'La dirección no es un correo electrónico válido.' });
+  }
+  const r = await require('./notificaciones').reenviar(id, { idUsuario: req.user?.id || null, destinatario: destinatario || null });
+  if (r.status) return res.status(r.status).json({ error: r.error });
+  return res.json({
+    enviado: r.ok,
+    message: r.ok ? 'Correo reenviado.' : 'No se ha podido enviar. Queda anotado en la lista con el error.',
+  });
+};

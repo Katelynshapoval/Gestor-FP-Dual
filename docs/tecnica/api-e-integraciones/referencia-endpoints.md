@@ -181,6 +181,9 @@ Todas: ADMINISTRADOR. `:clave` = `dual_correo_plantillas.clave` (`^[a-z][a-z0-9_
 | `POST /correos/:clave/adjuntos/archivo` | multipart: `archivo` (PDF), `version` | Sube un PDF fijo (firma `%PDF-`, ≤ 5 MB, máx. 5 por correo; no en el pie); activa `lleva_adjuntos`. 201 · 400 · 409. Evento `CORREO/ADJUNTO_ANADIR` |
 | `DELETE /correos/:clave/adjuntos/:id?version=` | — | Quita el adjunto (un PDF subido se borra) · 404 si no es de ese correo · 409. Evento `CORREO/ADJUNTO_QUITAR` |
 | `GET /correos/:clave/adjuntos/:id/archivo` | — | Descarga un PDF subido (`application/pdf`, `attachment`) · 404 para documentos generados |
+| `GET /envios-correo?estado=&clave=&desde=&hasta=&q=&pagina=` | — | Registro de correos (031), más reciente primero, 50 por página: `{ envios: [{ id_envio, clave_plantilla, correo, destinatario, asunto, estado, modo, intentos, error, reenviable, siguiente_intento, creado_en, enviado_en, id_envio_origen, reenviado_por, id_reenvio }], total, pagina, por_pagina }` |
+| `GET /envios-correo/salud` | — | `{ modo, ultimo_envio, enviados_24h, fallidos_24h, reintentando, smtp: { ok, error, comprobado_en } | null, alerta }` |
+| `POST /envios-correo/:id/reenviar` | `{ destinatario? }` | Reenvía uno `FALLIDO` u `OMITIDO` (fila nueva con `id_envio_origen`), a la dirección dada si viene. `{ enviado, message }` · 400 dirección no válida · 404 · 409 ya enviado, reintentándose o no reenviable |
 
 ## Panel — `panelRoute`
 

@@ -39,14 +39,21 @@
 //   reduction summary lists the DNI of each cancelled student to the company.
 // - Values are HTML-escaped by the template renderer (SEC-10).
 // - Delivery mode (log / smtp) is decided in mail/config.js.
+// - Every email is recorded in dual_correo_envios (migration 031, correoEnvios.js):
+//   sent, failed with the server's error, or skipped with the reason. A
+//   temporary error is retried by iniciarEnvios' worker (1 min, 10 min, 1 h);
+//   the values are stored so the retry composes it again with the current
+//   attachments. The password reset email stores neither: never retried.
 const pool = require('../db/pool');
+const envios = require('./correoEnvios');
 const { defByClave } = require('./documentCatalogue');
 const plantillas = require('./correoPlantillas');
 const { escapeHtml } = require('../mail/plantilla');
 
 let transporter = null;
+let maskEmail = (v) => (v ? '***' : '(sin destinatario)');
 try {
-  transporter = require('../mail/config').transporter;
+  ({ transporter, maskEmail } = require('../mail/config'));
 } catch {
   /* mail not configured */
 }
@@ -60,27 +67,130 @@ const COORDINADOR = 'coordinador/a';
 // documentos: loader of the generated documents of the request the email is
 // about (documentosDe). Whether any of them go, and which other attachments
 // go, is decided by the administrators (dual_correo_adjuntos).
-async function enviar(clave, to, valores, documentos = null) {
+// opciones: reenviable (false: store no values, never retry or resend),
+// idOrigen and idUsuario (a resend from Configuración › Envíos).
+async function enviar(clave, to, valores, documentos = null, { reenviable = true, idOrigen = null, idUsuario = null } = {}) {
+  const fila = {
+    clave,
+    destinatario: to || null,
+    modo: transporter?.mode || 'log',
+    valores,
+    documentos: documentos?.ref || null,
+    reenviable,
+    idOrigen,
+    idUsuario,
+  };
   if (!to) {
     console.warn(`[notificación] ${clave}: sin dirección de correo, no se envía.`);
+    await envios.crear({ ...fila, estado: 'OMITIDO', error: 'No hay dirección de correo.' });
     return false;
   }
   if (!transporter) {
     console.warn(`[notificación] ${clave}: correo no configurado.`);
+    await envios.crear({ ...fila, estado: 'OMITIDO', error: 'El correo no está configurado en el servidor.' });
     return false;
   }
   const correo = await plantillas.componer(clave, { enlace_portal: enlacePortal(), ...valores }, documentos);
   if (!correo) {
-    console.log(`[notificación] ${clave}: desactivado por administración, no se envía.`);
+    console.error(`[notificación] ${clave}: la plantilla falta o no es válida, no se envía.`);
+    await envios.crear({ ...fila, estado: 'FALLIDO', error: 'La plantilla de este correo falta o no es válida.' });
     return false;
   }
-  await transporter.sendMail({
-    to,
-    subject: correo.asunto,
-    html: correo.html,
-    ...(correo.attachments?.length ? { attachments: correo.attachments } : {}),
-  });
-  return true;
+  const id = await envios.crear({ ...fila, asunto: correo.asunto });
+  return intentar(id, clave, to, correo, { intentos: 0, reintentable: reenviable });
+}
+
+// One delivery attempt of a composed email; records the outcome.
+async function intentar(id, clave, to, correo, { intentos, reintentable }) {
+  try {
+    const info = await transporter.sendMail({
+      to,
+      subject: correo.asunto,
+      html: correo.html,
+      ...(correo.attachments?.length ? { attachments: correo.attachments } : {}),
+    });
+    await envios.marcarEnviado(id, { asunto: correo.asunto, messageId: info?.messageId || null });
+    return true;
+  } catch (err) {
+    const estado = await envios.marcarError(id, err, { intentos, reintentable: reintentable && Boolean(id), asunto: correo.asunto });
+    const luego = estado === 'PENDIENTE' ? ' Se reintentará.' : '';
+    console.error(`[notificación] ${clave}: no se pudo enviar a ${maskEmail(to)}.${luego}`, err.message);
+    return false;
+  }
+}
+
+// ── Retries, resends and health (migration 031) ─────────────────────────────
+
+// Sends again the emails whose next attempt is due. Called every minute.
+async function procesarPendientes() {
+  if (!transporter) return 0;
+  let enviados = 0;
+  for (const f of await envios.vencidos()) {
+    if (!(await envios.reclamar(f))) continue;
+    if (!f.reenviable) {
+      await envios.marcarError(f.id_envio, new Error('Se interrumpió el envío y este correo no se guarda para reintentarlo.'), { intentos: f.intentos, reintentable: false });
+      continue;
+    }
+    try {
+      const documentos = f.documentos ? documentosDe(f.documentos) : null;
+      const correo = await plantillas.componer(f.clave_plantilla, { enlace_portal: enlacePortal(), ...(f.valores || {}) }, documentos);
+      if (!correo) {
+        await envios.marcarError(f.id_envio, new Error('La plantilla de este correo falta o no es válida.'), { intentos: f.intentos, reintentable: false });
+        continue;
+      }
+      if (await intentar(f.id_envio, f.clave_plantilla, f.destinatario, correo, { intentos: f.intentos, reintentable: true })) enviados += 1;
+    } catch (err) {
+      await envios.marcarError(f.id_envio, err, { intentos: f.intentos });
+    }
+  }
+  return enviados;
+}
+
+// An administrator sends a failed email again, from its stored values: a new
+// row pointing at the old one. `destinatario` corrects the address.
+// Returns { ok, error?, status? }.
+async function reenviar(idEnvio, { idUsuario = null, destinatario = null } = {}) {
+  const f = await envios.obtener(idEnvio);
+  if (!f) return { ok: false, status: 404, error: 'Ese envío no existe.' };
+  if (!f.reenviable) {
+    return { ok: false, status: 409, error: 'Este correo no se guarda para reenviarlo (el enlace de contraseña es secreto): la persona puede pedir otro.' };
+  }
+  if (f.estado !== 'FALLIDO' && f.estado !== 'OMITIDO') {
+    return { ok: false, status: 409, error: f.estado === 'PENDIENTE' ? 'Este correo ya se está reintentando.' : 'Este correo ya se envió.' };
+  }
+  const to = destinatario || f.destinatario;
+  const ok = await enviar(f.clave_plantilla, to, f.valores || {}, f.documentos ? documentosDe(f.documentos) : null, { idOrigen: f.id_envio, idUsuario });
+  return { ok };
+}
+
+// Last connection check of the mail server, kept for the health summary.
+let estadoSmtp = null;
+async function comprobarServidor() {
+  if (!transporter?.verificar) return null;
+  const r = await transporter.verificar();
+  if (r.simulado) {
+    estadoSmtp = null;
+    return null;
+  }
+  if (!r.ok && estadoSmtp?.ok !== false) console.error('[envíos] El servidor de correo no responde o no acepta el acceso:', r.error);
+  estadoSmtp = { ok: r.ok, error: r.ok ? null : r.error, comprobado_en: new Date().toISOString() };
+  return estadoSmtp;
+}
+
+const saludEnvios = () => envios.salud(estadoSmtp, transporter?.mode || 'log');
+
+// Started with the server: retries every minute, the connection check at
+// once and every 30 minutes, the 12-month clean-up at once and every day.
+function iniciarEnvios({ cadaMinuto = 60 * 1000, comprobarCada = 30 * 60 * 1000, purgarCada = 24 * 60 * 60 * 1000 } = {}) {
+  const seguro = (nombre, fn) => () => Promise.resolve().then(fn).catch((err) => console.error(`[envíos] ${nombre}:`, err.message));
+  const reintentos = seguro('reintentos', procesarPendientes);
+  const comprobar = seguro('comprobación del servidor', comprobarServidor);
+  const limpiar = seguro('limpieza', envios.purgar);
+  comprobar();
+  limpiar();
+  const timers = [setInterval(reintentos, cadaMinuto), setInterval(comprobar, comprobarCada), setInterval(limpiar, purgarCada)];
+  timers.forEach((t) => t.unref?.());
+  return timers;
 }
 
 // Loader for the generated documents of one request: the convenio of a company
@@ -91,7 +201,7 @@ async function enviar(clave, to, valores, documentos = null) {
 // File name: <DOCUMENTO>_<empresa or alumno>_<year>.pdf, safe characters only.
 function documentosDe({ id_solicitud_alumno = null, id_solicitud_empresa = null, id_reserva = null, nombre = '' }, generados = {}) {
   const seguro = String(nombre || '').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'documento';
-  return async (documento) => {
+  const cargar = async (documento) => {
     const filename = `${documento}_${seguro}_${new Date().getFullYear()}.pdf`;
     if (generados[documento]) return { filename, content: generados[documento] };
     const ambito = defByClave(documento)?.ambito;
@@ -115,6 +225,9 @@ function documentosDe({ id_solicitud_alumno = null, id_solicitud_empresa = null,
     if (!rows[0]?.archivo) return null;
     return { filename, content: Buffer.isBuffer(rows[0].archivo) ? rows[0].archivo : Buffer.from(rows[0].archivo) };
   };
+  // Stored with the email record, so a retry or a resend can load them again.
+  cargar.ref = { id_solicitud_alumno, id_solicitud_empresa, id_reserva, nombre };
+  return cargar;
 }
 
 // Never throws: notifications must not affect the request that triggered them.
@@ -390,9 +503,14 @@ const cupoReducido = safe('cupo_reducido_empresa', async ({ email, empresa, espe
 
 // Password reset link (passwordResetService). Sent to whoever asked, never logged in full.
 const restablecerContrasena = safe('restablecer_contrasena', async (to, nombre, link) =>
-  enviar('restablecer_contrasena', to, { nombre: nombre || '', enlace: link }));
+  enviar('restablecer_contrasena', to, { nombre: nombre || '', enlace: link }, null, { reenviable: false }));
 
 module.exports = {
+  iniciarEnvios,
+  procesarPendientes,
+  reenviar,
+  comprobarServidor,
+  saludEnvios,
   restablecerContrasena,
   solicitudAlumnoRecibida,
   solicitudAlumno,

@@ -9,6 +9,7 @@ export const CONFIG_TABS = [
   { id: "ciclos", label: "Ciclos" },
   { id: "personal", label: "Personal" },
   { id: "correos", label: "Correos" },
+  { id: "envios", label: "Envíos" },
   { id: "documentos", label: "Documentos" },
   { id: "firma", label: "Firma del centro" },
 ];
