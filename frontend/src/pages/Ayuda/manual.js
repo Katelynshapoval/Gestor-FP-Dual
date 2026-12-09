@@ -7,8 +7,13 @@ marked.setOptions({ gfm: true, headerIds: false, mangle: false });
 const ANCHOR = /^<a id="([^"]+)"><\/a>\s*$/;
 const HEADING = /^(#{1,4})\s+(.+?)\s*$/;
 
+// "🔒 Solo Administración" marks what only Administración can do. In titles
+// it is dropped (the side index stays clean); in headings and text it becomes
+// a quiet label: it tells Coordinación what it cannot do.
+const SOLO_ADMIN = /\s*(?:—\s*)?\*{0,2}🔒\s*Solo Administración\*{0,2}/u;
+
 function plainHeading(text) {
-  return text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "");
+  return text.replace(SOLO_ADMIN, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "");
 }
 
 // Rough markdown → text, only for searching and snippets.
@@ -18,6 +23,7 @@ function plainText(markdown) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/^#{1,6}\s+.*$/gm, " ")
+    .replace(/🔒\s*/gu, "")
     .replace(/^\s*(?:[-*>]|\d+\.)\s+/gm, "")
     .replace(/[*_`]/g, "")
     .replace(/\|/g, " ")
@@ -106,7 +112,12 @@ export function manualHtml(markdown) {
   );
   const html = marked
     .parse(withImages)
-    .replace(/<p><a id="([^"]+)"><\/a><\/p>\s*<h(\d)>/g, '<h$2 id="$1">');
+    .replace(/\s*(?:—\s*)?(?:<strong>)?🔒\s*Solo Administración(?:<\/strong>)?/gu, ' <span class="solo-admin">Solo Administración</span>')
+    .replace(/<p><a id="([^"]+)"><\/a><\/p>\s*<h(\d)>/g, '<h$2 id="$1">')
+    // Each table in its own frame: the frame scrolls sideways on a narrow
+    // screen and the table always fills it (no rows stopping short).
+    .replace(/<table>/g, '<div class="manual-tabla"><table>')
+    .replace(/<\/table>/g, "</table></div>");
   // SEC-011: the result goes into dangerouslySetInnerHTML; never trust the
   // Markdown to be free of script, even though today it comes from the repo.
   return DOMPurify.sanitize(html);

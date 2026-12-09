@@ -228,7 +228,7 @@ function ChapterNav({ chapters, active, onGo, loading }) {
                         onClick={(event) => onGo(event, section.id)}
                         className="block break-words py-1 pl-3 text-sm leading-5 text-muted hover:text-charcoal-950"
                       >
-                        {section.title}
+                        {section.title}
                       </a>
                     </li>
                   ))}

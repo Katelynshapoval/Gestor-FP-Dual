@@ -1,6 +1,21 @@
 /* The user manual rendered in Ayuda (markdown → HTML). */
 
 @layer components {
+  /* "Solo Administración": a quiet label instead of a lock emoji. */
+  .solo-admin {
+    display: inline-block;
+    padding: 0 0.4rem;
+    border: 1px solid #e8e6df;
+    border-radius: 0.3rem;
+    background: #f6f5f1;
+    color: #5c5a53;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.15rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    vertical-align: 0.12em;
+  }
   .manual-body {
     max-width: 46rem;
     overflow-wrap: anywhere;
@@ -114,14 +129,16 @@
     font-size: 0.8125rem;
     color: #6b6b61;
   }
-  .manual-body table {
-    display: block;
-    width: 100%;
+  .manual-body .manual-tabla {
     max-width: 100%;
     margin: 1rem 0 1.25rem;
     overflow-x: auto;
     border: 1px solid #e8e6df;
     border-radius: 0.5rem;
+    background: white;
+  }
+  .manual-body table {
+    width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     font-size: 0.875rem;

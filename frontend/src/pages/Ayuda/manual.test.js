@@ -73,3 +73,29 @@ describe("searchManual", () => {
     expect(searchManual(chapters, "  ")).toEqual([]);
   });
 });
+
+describe("Solo Administración", () => {
+  const md = `<a id="staff"></a>
+
+## 5. Personal
+
+<a id="personal"></a>
+
+### 5.3 Personal del centro — 🔒 Solo Administración
+
+**Crear una convocatoria** — 🔒 Solo Administración
+`;
+  test("the index titles drop it; headings and text get a label instead of the emoji", () => {
+    const [cap] = parseManual(md).chapters;
+    expect(cap.sections).toEqual([{ id: "personal", title: "5.3 Personal del centro" }]);
+    const html = manualHtml(cap.markdown);
+    expect(html).not.toContain("🔒");
+    expect(html).toContain('<h3 id="personal">5.3 Personal del centro <span class="solo-admin">Solo Administración</span></h3>');
+    expect(html).toContain('<strong>Crear una convocatoria</strong> <span class="solo-admin">Solo Administración</span>');
+  });
+});
+
+test("each table sits in its own scrolling frame, also inside a list", () => {
+  const html = manualHtml("1. Paso:\n\n   | Perfil | Usuario |\n   | --- | --- |\n   | Alumno | DNI |\n");
+  expect(html).toMatch(/<div class="manual-tabla"><table>[\s\S]*<\/table><\/div>/);
+});
