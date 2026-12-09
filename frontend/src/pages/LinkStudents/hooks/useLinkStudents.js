@@ -250,19 +250,15 @@ export const useLinkStudents = () => {
   const filtered = linkRequests.filter((r) => {
     if (filters.especialidad && r.especialidad !== filters.especialidad) return false;
     if (isEmpresa) {
-      return coincide(filters.q, [r.nombre, r.dni, r.especialidad]);
+      return coincide(filters.q, [r.nombre], [r.dni]);
     }
     if (convocatoriaFiltro && r.convocatoria !== convocatoriaFiltro) return false;
     if (filters.estado && r.estado_validacion !== filters.estado) return false;
     if (filters.reserva && situacionReserva(r) !== filters.reserva) return false;
     if (filters.cambios === "pendiente" && !r.id_cambio_pendiente) return false;
-    return coincide(filters.q, [
-      r.nombre,
-      r.dni,
-      r.email,
-      r.especialidad,
-      ...(r.reservas || []).map((x) => x.empresa),
-    ]);
+    // The ciclo has its own filter: searching it too made «d» find every
+    // student of «Desarrollo de…».
+    return coincide(filters.q, [r.nombre, ...(r.reservas || []).map((x) => x.empresa)], [r.dni, r.email]);
   });
 
   return {

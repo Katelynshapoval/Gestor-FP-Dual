@@ -23,6 +23,7 @@ import ReservaResumenBadges from "../../../components/reservas/ReservaResumenBad
 import CuentaPanel from "../../../components/CuentaPanel.jsx";
 import { label } from "../../../utils/labels.js";
 import LongText from "../../../components/ui/LongText.jsx";
+import Resaltado from "../../../components/ui/Resaltado.jsx";
 import CardActions, { cardHeaderActions, cardHeaderBadges, cardHeaderGrid, cardHeaderName } from "../../../components/ui/CardActions.jsx";
 import {
   isCancelledReserva,
@@ -175,6 +176,7 @@ const StudentCard = ({
   onRechazarSolicitud,
   onReabrirSolicitud,
   user,
+  busqueda = "",
 }) => {
   const isEmpresa = user?.rol === "EMPRESA";
   const confirmedReserva = r.reservas?.find((rv) =>
@@ -194,9 +196,9 @@ const StudentCard = ({
       <div className={cardHeaderGrid} onClick={handleToggle}>
         <div className={cardHeaderName}>
           <p className={`${cardNameClass} break-words`}>
-            <LongText>{r.nombre}</LongText>{" "}
+            <LongText>{busqueda.trim() ? <Resaltado texto={r.nombre} query={busqueda} /> : r.nombre}</LongText>{" "}
             <span className="whitespace-nowrap text-xs font-normal tabular-nums text-muted">
-              ({r.dni})
+              (<Resaltado texto={r.dni} query={busqueda} codigo />)
             </span>
           </p>
           {r.especialidad && (

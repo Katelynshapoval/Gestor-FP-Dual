@@ -87,7 +87,7 @@ const ReservasLista = ({ reservations, onReservationUpdate, activaNombre }) => {
     if (!["activa", "todas"].includes(filters.convocatoria) && r.convocatoria !== filters.convocatoria) return false;
     if (filters.grupo && grupoDe(r) !== filters.grupo) return false;
     if (filters.especialidad && r.especialidad !== filters.especialidad) return false;
-    return coincide(filters.q, [r.alumno, r.dni_alumno, r.empresa, r.especialidad, r.tutor_nombre]);
+    return coincide(filters.q, [r.alumno, r.empresa, r.tutor_nombre], [r.dni_alumno]);
   });
 
   const grupos = {};

@@ -179,6 +179,7 @@ const LinkStudents = () => {
                   onRechazarSolicitud={rejectSolicitud}
                   onReabrirSolicitud={reopenSolicitud}
                   user={user}
+                  busqueda={filters.q}
                 />
               ))}
               <PaginationBar

@@ -175,7 +175,7 @@ const AdminCompanyView = () => {
       if (filterCourse && c.convocatoria !== filterCourse) return false;
       if (filterCambios === "pendiente" && !c.cambio_pendiente) return false;
       if (filterEstado && c.estado_validacion !== filterEstado) return false;
-      return coincide(q, [c.empresa, c.razonSocial, c.cif, c.nombreCoordinador, c.emailCoordinador, c.municipio]);
+      return coincide(q, [c.empresa, c.razonSocial, c.nombreCoordinador, c.municipio], [c.cif, c.emailCoordinador]);
     })
     .sort((a, b) => {
       if (sortBy === "fecha_desc")
