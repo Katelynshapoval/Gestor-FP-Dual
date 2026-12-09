@@ -1,7 +1,7 @@
 // Configuración › Envíos (migration 031): the record of automatic emails, the
 // health line, filters in the address, and resending a failed one.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import Envios from "./Envios.jsx";
+import Envios, { etiquetaCorreo } from "./Envios.jsx";
 import SaludCorreo, { haceCuanto, resumenSalud } from "./SaludCorreo.jsx";
 import { iniciarSesion, renderPagina, simularApi } from "../../testUtils";
 
@@ -88,6 +88,8 @@ test("health: a red alert when sending is broken, a link from the Panel", () => 
 });
 
 test("time and summary texts", () => {
+  expect(etiquetaCorreo({ grupo: "SOLICITUD_EMPRESA", nombre: "Solicitud recibida" })).toBe("Empresa · Solicitud recibida");
+  expect(etiquetaCorreo({ grupo: "GENERAL", nombre: "Pie" })).toBe("Pie");
   const ahora = Date.parse("2026-12-10T10:00:00");
   expect(haceCuanto("2026-12-10T09:59:40", ahora)).toBe("hace un momento");
   expect(haceCuanto("2026-12-10T09:15:00", ahora)).toBe("hace 45 min");

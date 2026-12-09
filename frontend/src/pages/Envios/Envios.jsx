@@ -22,6 +22,11 @@ const ESTADO = {
   OMITIDO: { label: "No enviado", variant: "neutral" },
 };
 
+// Several emails share a name across groups («Solicitud recibida» for students
+// and for companies): the filter says whose it is.
+const GRUPO = { SOLICITUD_ALUMNO: "Alumno", SOLICITUD_EMPRESA: "Empresa", RESERVAS: "Reserva", DOCUMENTOS: "Documento", CUENTA: "Cuenta" };
+export const etiquetaCorreo = (c) => (GRUPO[c.grupo] ? `${GRUPO[c.grupo]} · ${c.nombre}` : c.nombre);
+
 const FILTROS = { estado: "", clave: "", q: "", desde: "", hasta: "", pagina: "1" };
 
 export function fechaHora(valor) {
@@ -199,7 +204,7 @@ export default function Envios() {
       <SaludCorreo salud={salud} className="mb-4" />
 
       <FilterBar count={data ? countLabel(data.total, "envío", "envíos") : ""} onReset={reset} active={active} label="Filtros de envíos">
-        <SearchField label="Destinatario" value={filters.q} onChange={filtrar("q")} placeholder="Parte de la dirección" />
+        <SearchField label="Destinatario" value={filters.q} onChange={filtrar("q")} placeholder="Correo electrónico" />
         <FilterSelect
           label="Estado"
           value={filters.estado}
@@ -212,7 +217,7 @@ export default function Envios() {
           value={filters.clave}
           onChange={filtrar("clave")}
           allLabel="Todos"
-          options={correos.map((c) => ({ value: c.clave, label: c.nombre }))}
+          options={correos.map((c) => ({ value: c.clave, label: etiquetaCorreo(c) }))}
         />
         <FechaFiltro label="Desde" value={filters.desde} onChange={filtrar("desde")} />
         <FechaFiltro label="Hasta" value={filters.hasta} onChange={filtrar("hasta")} />
