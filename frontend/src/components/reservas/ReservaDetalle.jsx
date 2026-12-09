@@ -8,7 +8,7 @@ import DocumentoItem from "../DocumentoItem.jsx";
 import TipoContratoSelect from "../TipoContratoSelect.jsx";
 import TutorAssignSelect from "../TutorAssignSelect.jsx";
 import { useConfirm, useToast } from "../feedback/ToastProvider.jsx";
-import { getJSON, postJSON } from "../../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
 import { tipoContratoLabel } from "../../utils/labels.js";
 import { formatDocumentDate } from "../../utils/documentos.js";
 import LongText from "../ui/LongText.jsx";
@@ -88,7 +88,13 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
       toast.success(res.message || "Reserva confirmada.");
       await changed();
     } catch (err) {
-      toast.error(err.message || "No se pudo confirmar la reserva.");
+      if (esConflicto(err)) {
+        // Cancelled or confirmed by someone else meanwhile: show what is true now.
+        toast.warning(mensajeConflicto(err));
+        await changed();
+      } else {
+        toast.error(err.message || "No se pudo confirmar la reserva.");
+      }
     } finally {
       setBusy(false);
     }
@@ -96,7 +102,16 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
 
   const cancelar = async (motivo) => {
     const via = acciones.cancelar?.via || "cancelar-admin";
-    const res = await postJSON(`/reservas/${r.id_reserva}/${via}`, { motivo });
+    let res;
+    try {
+      res = await postJSON(`/reservas/${r.id_reserva}/${via}`, { motivo });
+    } catch (err) {
+      if (!esConflicto(err)) throw err; // stays in the dialog
+      setDialog(null);
+      toast.warning(mensajeConflicto(err));
+      await changed();
+      return;
+    }
     toast.success(res.message || "Reserva cancelada.");
     setDialog(null);
     await changed();
@@ -349,10 +364,19 @@ function ReasignarDialog({ open, reserva, onClose, onDone }) {
   }, [open, reserva.id_solicitud_alumno, reserva.id_reserva]);
 
   const submit = async (motivo) => {
-    const res = await postJSON(`/reservas/${reserva.id_reserva}/reasignar`, {
-      id_solicitud_empresa_especialidad: Number(idOferta),
-      motivo,
-    });
+    let res;
+    try {
+      res = await postJSON(`/reservas/${reserva.id_reserva}/reasignar`, {
+        id_solicitud_empresa_especialidad: Number(idOferta),
+        motivo,
+      });
+    } catch (err) {
+      if (!esConflicto(err)) throw err;
+      // The reservation or the destination changed: close and show the current state.
+      toast.warning(mensajeConflicto(err));
+      await onDone(null);
+      return;
+    }
     toast.success(res.message || "Alumno reasignado.");
     await onDone(res.id_reserva);
   };

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { postJSON } from "../../../utils/api.js";
+import { esConflicto, mensajeConflicto, postJSON } from "../../../utils/api.js";
 import { sectionLabelClass } from "../../../components/ui/cardStyles";
 import EstadoBadge from "../../../components/ui/EstadoBadge.jsx";
 import MotivoDialog from "../../../components/ui/MotivoDialog.jsx";
@@ -23,14 +23,24 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
     if (onUpdated) await onUpdated();
   };
 
+  // Another reviewer changed the application meanwhile: say so and reload.
+  const conflicto = async (err) => {
+    if (!esConflicto(err)) throw err;
+    setDialog(null);
+    toast.warning(mensajeConflicto(err));
+    await refresh();
+  };
+
   const validar = async () => {
+    if (busy) return;
     setBusy(true);
     try {
       await postJSON(`/solicitudes/empresa/${id}/validar`, {});
       toast.success("Solicitud validada.");
       await refresh();
     } catch (err) {
-      toast.error(err.message || "No se pudo validar la solicitud.");
+      if (esConflicto(err)) await conflicto(err);
+      else toast.error(err.message || "No se pudo validar la solicitud.");
     } finally {
       setBusy(false);
     }
@@ -65,7 +75,7 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
             </button>
           )}
           {estado === "RECHAZADO" && activa && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog("reabrir")}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog("reabrir")} disabled={busy}>
               Reabrir solicitud
             </button>
           )}
@@ -76,7 +86,11 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
         open={dialog === "rechazar"}
         onClose={() => setDialog(null)}
         onConfirm={async (motivo) => {
-          await postJSON(`/solicitudes/empresa/${id}/rechazar`, { motivo });
+          try {
+            await postJSON(`/solicitudes/empresa/${id}/rechazar`, { motivo });
+          } catch (err) {
+            return conflicto(err);
+          }
           setDialog(null);
           toast.success("Solicitud rechazada.");
           await refresh();
@@ -91,7 +105,11 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
         open={dialog === "reabrir"}
         onClose={() => setDialog(null)}
         onConfirm={async (motivo) => {
-          await postJSON(`/solicitudes/empresa/${id}/reabrir`, motivo ? { motivo } : {});
+          try {
+            await postJSON(`/solicitudes/empresa/${id}/reabrir`, motivo ? { motivo } : {});
+          } catch (err) {
+            return conflicto(err);
+          }
           setDialog(null);
           toast.success("Solicitud reabierta: vuelve a estar pendiente de revisión.");
           await refresh();

@@ -80,6 +80,15 @@ export function apiError({ url, status, body = {}, message }) {
   return err;
 }
 
+// 409: the record changed since this screen loaded it (another user, another
+// tab, a double click). The backend's message says what happened; the caller
+// shows it and reloads the data instead of treating it as a failure.
+export const esConflicto = (err) => err?.status === 409;
+
+// Message for a conflict, ending with what the screen did about it.
+export const mensajeConflicto = (err) =>
+  `${String(err?.message || "Estos datos acaban de cambiar.").replace(/\s+$/, "")} Hemos actualizado la información.`;
+
 // Login and password endpoints answer 401 for wrong credentials: that is not an expired session.
 const AUTH_FORM_URLS = ["/auth/login", "/auth/changePassword"];
 

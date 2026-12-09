@@ -10,8 +10,10 @@ const pool = fakePool((sql, params) => {
   if (sql.includes('SELECT d.idempresa FROM dual_usuarios u')) return st.empresa ? [{ idempresa: st.empresa }] : [];
   if (sql.includes('SELECT u.id_alumno FROM dual_usuarios u')) return st.alumno ? [{ id_alumno: st.alumno }] : [];
   // The company's own validated offer in the active convocatoria.
-  if (sql.startsWith('SELECT ee.id_solicitud_empresa_especialidad FROM dual_solicitud_empresa_especialidades ee JOIN')) {
-    return st.ofertaPropia && params[1] === st.empresa ? [{ id_solicitud_empresa_especialidad: params[0] }] : [];
+  if (sql.startsWith('SELECT ee.id_solicitud_empresa_especialidad, c.activa, ev.nombre AS estado_empresa')) {
+    return st.ofertaPropia && params[1] === st.empresa
+      ? [{ id_solicitud_empresa_especialidad: params[0], activa: st.ofertaActiva ?? 1, estado_empresa: st.ofertaEstado || 'VALIDADO' }]
+      : [];
   }
   if (sql.includes('po.plazas_disponibles FROM dual_solicitudes_alumno sa')
     && sql.includes('WHERE sa.id_solicitud_alumno = ?') && !sql.includes('ORDER BY')) {
@@ -98,12 +100,24 @@ test('company booking: only on its own validated offer of the active convocatori
   assert.equal(tx.length, 0);
 });
 
+test('company booking: a convocatoria closed or an application no longer validated since the page loaded is a 409', async () => {
+  const cerrada = await llamar('reservar', { user: EMPRESA, body: BOOK, ofertaActiva: 0 });
+  assert.equal(cerrada.statusCode, 409);
+  assert.equal(cerrada.body.code, 'CONVOCATORIA_CERRADA');
+  assert.match(cerrada.body.error, /convocatoria .*cerrada/);
+  const retirada = await llamar('reservar', { user: EMPRESA, body: BOOK, ofertaEstado: 'BAJA' });
+  assert.equal(retirada.statusCode, 409);
+  assert.equal(retirada.body.code, 'NO_VALIDADO');
+  assert.equal(tx.length, 0);
+});
+
 test('booking rules give readable reasons before the database re-checks them', async () => {
   const casos = [
     [{ objetivo: null }, 404, /No se encontró/],
-    [{ objetivo: { ...OBJETIVO, estado_alumno: 'PENDIENTE' } }, 400, /validados/],
-    [{ objetivo: { ...OBJETIVO, estado_empresa: 'RECHAZADO' } }, 400, /validados/],
-    [{ objetivo: { ...OBJETIVO, activa: 0 } }, 400, /convocatoria activa/],
+    // The student or company changed since the page loaded: 409, the screen reloads.
+    [{ objetivo: { ...OBJETIVO, estado_alumno: 'PENDIENTE' } }, 409, /validados/],
+    [{ objetivo: { ...OBJETIVO, estado_empresa: 'RECHAZADO' } }, 409, /validados/],
+    [{ objetivo: { ...OBJETIVO, activa: 0 } }, 409, /convocatoria activa/],
     [{ objetivo: { ...OBJETIVO, conv_empresa: 6 } }, 400, /misma convocatoria/],
     [{ objetivo: { ...OBJETIVO, esp_oferta: 3 } }, 400, /especialidad/],
   ];
@@ -162,9 +176,9 @@ test('reassign: input, origin and destination are checked', async () => {
     [{ params: { id: '8' }, body: { motivo: 'x' } }, 400],
     [{ params: { id: '8' }, body: { id_solicitud_empresa_especialidad: 5 } }, 400],
     [{ params: { id: '8' }, body: { id_solicitud_empresa_especialidad: 5, motivo: 'x' }, origen: null }, 404],
-    [{ params: { id: '8' }, body: { id_solicitud_empresa_especialidad: 5, motivo: 'x' }, origen: { ...ORIGEN, estado_reserva: 'CANCELADA' } }, 400],
+    [{ params: { id: '8' }, body: { id_solicitud_empresa_especialidad: 5, motivo: 'x' }, origen: { ...ORIGEN, estado_reserva: 'CANCELADA' } }, 409],
     [{ params: { id: '8' }, body: { id_solicitud_empresa_especialidad: 4, motivo: 'x' }, origen: ORIGEN }, 400],
-    [{ params: { id: '8' }, body: { id_solicitud_empresa_especialidad: 5, motivo: 'x' }, origen: ORIGEN, objetivo: { ...OBJETIVO, estado_empresa: 'PENDIENTE' } }, 400],
+    [{ params: { id: '8' }, body: { id_solicitud_empresa_especialidad: 5, motivo: 'x' }, origen: ORIGEN, objetivo: { ...OBJETIVO, estado_empresa: 'PENDIENTE' } }, 409],
   ];
   for (const [args, status] of casos) {
     assert.equal((await llamar('reasignar', args)).statusCode, status, JSON.stringify(args));

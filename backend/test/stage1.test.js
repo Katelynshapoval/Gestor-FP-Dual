@@ -82,7 +82,7 @@ test('mapSqlError: duplicate current document, deadlock and lock timeout become 
     assert.deepEqual([m.status, m.code], [409, 'CONCURRENCIA']);
   }
   const quota = mapSqlError({ sqlState: '45000', message: 'No se pueden reducir las plazas por debajo de las reservas activas.' });
-  assert.equal(quota.status, 400);
+  assert.deepEqual([quota.status, quota.code], [409, 'CUPO_OCUPADO']);
 });
 
 test('mapSqlError: no MySQL wording or schema name reaches the user (028)', () => {

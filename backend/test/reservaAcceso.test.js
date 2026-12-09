@@ -89,7 +89,9 @@ test('company cancel: only its own reservation, and only while pending', async (
   assert.equal(res.statusCode, 404);
   for (const e of ['CONFIRMADA', 'CANCELADA']) {
     res = await cancelar({ motivo: 'Ya no podemos' }, { reserva: reserva({ estado_reserva: e }) });
-    assert.equal(res.statusCode, 400, e);
+    // Confirmed or cancelled since the company's page loaded: a conflict, not a bad request.
+    assert.equal(res.statusCode, 409, e);
+    assert.equal(res.body.code, 'RESERVA_CAMBIADA', e);
   }
   assert.equal(canceladas.length, 0);
   assert.equal(avisos.length, 0);

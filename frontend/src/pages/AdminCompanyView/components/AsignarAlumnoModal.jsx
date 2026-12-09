@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Modal from "../../../components/ui/Modal.jsx";
-import { getJSON, postJSON } from "../../../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../../utils/api.js";
 import { cicloLabel } from "../../../utils/especialidades.js";
 import { useConfirm, useToast } from "../../../components/feedback/ToastProvider.jsx";
 import { InlineLoading } from "../../../components/ui/Loading.jsx";
@@ -75,7 +75,14 @@ export default function AsignarAlumnoModal({ solicitudId, onClose, onAssigned })
       if (onAssigned) await onAssigned();
       onClose();
     } catch (err) {
-      toast.error(err.message || "No se pudo asignar al alumno.");
+      if (esConflicto(err)) {
+        // Place taken or student confirmed elsewhere meanwhile: reload and close.
+        toast.warning(mensajeConflicto(err));
+        if (onAssigned) await onAssigned();
+        onClose();
+      } else {
+        toast.error(err.message || "No se pudo asignar al alumno.");
+      }
     } finally {
       setBusy(false);
     }

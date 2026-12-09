@@ -233,6 +233,38 @@ describe("panel", () => {
     expect(await screen.findByText("Falta validar el Anexo II.")).toBeInTheDocument();
   });
 
+  test("confirming a booking another staff member just cancelled: warns and shows the current state (409)", async () => {
+    let estado = "PENDIENTE";
+    const { llamadas, panel } = await abrir({
+      "GET /reservas/:id/detalle": () => detalle({ estado_reserva: estado, tipo_contrato: "BECA", id_tipo_contrato: 1 }, estado === "PENDIENTE" ? TODO : {}),
+      "POST /reservas/1/confirmar": () => {
+        estado = "CANCELADA";
+        return { status: 409, body: { error: "Esta reserva ya está cancelada: otra persona la acaba de cancelar.", code: "RESERVA_CAMBIADA" } };
+      },
+    });
+    const cargasDetalle = llamadas.filter((l) => l.path === "/reservas/1/detalle").length;
+    fireEvent.click(within(panel).getByRole("button", { name: "Confirmar reserva" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Confirmar reserva" })).getByRole("button", { name: "Confirmar reserva" }));
+    expect(await screen.findByText("Esta reserva ya está cancelada: otra persona la acaba de cancelar. Hemos actualizado la información.")).toBeInTheDocument();
+    await waitFor(() => expect(llamadas.filter((l) => l.path === "/reservas/1/detalle").length).toBe(cargasDetalle + 1));
+    await waitFor(() => expect(within(panel).queryByRole("button", { name: "Confirmar reserva" })).toBeNull());
+    await waitFor(() => expect(llamadas.filter((l) => l.path === "/reservas").length).toBe(2));
+  });
+
+  test("cancelling a booking that changed meanwhile closes the dialog and reloads instead of failing there", async () => {
+    const { llamadas, panel } = await abrir({
+      "GET /reservas/:id/detalle": detalle({}, { cancelar: { permitido: true, via: "cancelar" } }),
+      "POST /reservas/1/cancelar": { status: 409, body: { error: "El centro acaba de confirmar esta reserva.", code: "RESERVA_CAMBIADA" } },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Cancelar reserva" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Cancelar reserva" });
+    fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "Renuncia" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
+    expect(await screen.findByText(/El centro acaba de confirmar esta reserva\. Hemos actualizado/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cancelar reserva" })).toBeNull());
+    await waitFor(() => expect(llamadas.filter((l) => l.path === "/reservas").length).toBe(2));
+  });
+
   test("a confirmed booking offers no confirm button", async () => {
     const { panel } = await abrir({ "GET /reservas/:id/detalle": detalle({ estado_reserva: "CONFIRMADA" }, TODO) });
     expect(within(panel).queryByRole("button", { name: "Confirmar reserva" })).toBeNull();

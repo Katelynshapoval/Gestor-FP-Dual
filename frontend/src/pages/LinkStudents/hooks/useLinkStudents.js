@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../../context/UserContext";
 import { useToast } from "../../../components/feedback/ToastProvider.jsx";
-import { getJSON, postJSON } from "../../../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../../utils/api.js";
 import { useUrlFilters } from "../../../hooks/useUrlFilters.js";
 import { useConvocatoriaEstado } from "../../../hooks/useConvocatoriaEstado.js";
 import { coincide } from "../../../utils/busqueda.js";
@@ -110,31 +110,61 @@ export const useLinkStudents = () => {
     fetchLinkRequests();
   }, [user, navigate, fetchLinkRequests]);
 
+  // A 409 means someone else changed this student or reservation since the
+  // list loaded (another company, another reviewer, another tab): say what
+  // happened, reload the list and resolve with { conflicto: true } so the
+  // caller closes its dialog instead of announcing a success. Other errors are
+  // thrown as before.
+  const siConflicto = useCallback(
+    async (err) => {
+      if (!esConflicto(err)) throw err;
+      toast.warning(mensajeConflicto(err));
+      await fetchLinkRequests();
+      return { conflicto: true };
+    },
+    [toast, fetchLinkRequests],
+  );
+
   const validateAlumno = useCallback(
     async (idSolicitudAlumno) => {
-      await postJSON(`/solicitudes/alumno/${idSolicitudAlumno}/validar`, {});
+      try {
+        await postJSON(`/solicitudes/alumno/${idSolicitudAlumno}/validar`, {});
+      } catch (err) {
+        return siConflicto(err);
+      }
       await fetchLinkRequests();
+      return { ok: true };
     },
-    [fetchLinkRequests],
+    [fetchLinkRequests, siConflicto],
   );
 
   const rejectSolicitud = useCallback(
     async (idSolicitudAlumno, motivo) => {
-      await postJSON(`/solicitudes/alumno/${idSolicitudAlumno}/rechazar`, {
-        motivo,
-      });
+      try {
+        await postJSON(`/solicitudes/alumno/${idSolicitudAlumno}/rechazar`, {
+          motivo,
+        });
+      } catch (err) {
+        return siConflicto(err);
+      }
       await fetchLinkRequests();
+      return { ok: true };
     },
-    [fetchLinkRequests],
+    [fetchLinkRequests, siConflicto],
   );
 
   // D7: staff reopen a rejected application (active convocatoria only).
   const reopenSolicitud = useCallback(
     async (idSolicitudAlumno, motivo) => {
-      await postJSON(`/solicitudes/alumno/${idSolicitudAlumno}/reabrir`, motivo ? { motivo } : {});
+      try {
+        await postJSON(`/solicitudes/alumno/${idSolicitudAlumno}/reabrir`, motivo ? { motivo } : {});
+      } catch (err) {
+        return siConflicto(err);
+      }
       await fetchLinkRequests();
+      return { ok: true };
     },
-    [fetchLinkRequests],
+    [fetchLinkRequests, siConflicto],
   );
 
   const toggleCard = (id) =>
@@ -146,26 +176,38 @@ export const useLinkStudents = () => {
     });
 
   // Company booking with its contract type (beca → Anexo III, other → Anexo II).
-  // Errors are thrown so the booking dialog can show them and stay open.
+  // Errors are thrown so the booking dialog can show them and stay open; a
+  // conflict (the last place was just taken, the student was just confirmed
+  // with another company…) is announced and the list reloaded instead.
   const reserveStudent = async (
     idSolicitudAlumno,
     idSolicitudEmpresaEspecialidad,
     idTipoContrato,
   ) => {
-    await postJSON("/reservas", {
-      id_solicitud_alumno: idSolicitudAlumno,
-      id_solicitud_empresa_especialidad: idSolicitudEmpresaEspecialidad,
-      id_tipo_contrato: idTipoContrato,
-    });
+    try {
+      await postJSON("/reservas", {
+        id_solicitud_alumno: idSolicitudAlumno,
+        id_solicitud_empresa_especialidad: idSolicitudEmpresaEspecialidad,
+        id_tipo_contrato: idTipoContrato,
+      });
+    } catch (err) {
+      return siConflicto(err);
+    }
     toast.success("Reserva creada.");
     await fetchLinkRequests();
+    return { ok: true };
   };
 
   // Company cancels its own pending reservation; errors stay in the dialog.
   const cancelReservation = async (idReserva, motivo) => {
-    await postJSON(`/reservas/${idReserva}/cancelar`, { motivo });
+    try {
+      await postJSON(`/reservas/${idReserva}/cancelar`, { motivo });
+    } catch (err) {
+      return siConflicto(err);
+    }
     toast.success("Reserva cancelada correctamente.");
     await fetchLinkRequests();
+    return { ok: true };
   };
 
   const adminReserve = async (
@@ -180,7 +222,12 @@ export const useLinkStudents = () => {
       toast.success("Reserva creada.");
       await fetchLinkRequests();
     } catch (err) {
-      toast.error(err.message || "Error al reservar el alumno.");
+      if (esConflicto(err)) {
+        toast.warning(mensajeConflicto(err));
+        await fetchLinkRequests();
+      } else {
+        toast.error(err.message || "Error al reservar el alumno.");
+      }
     }
   };
 

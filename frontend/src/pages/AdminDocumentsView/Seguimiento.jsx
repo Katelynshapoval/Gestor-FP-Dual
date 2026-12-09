@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PiMagnifyingGlassBold } from "react-icons/pi";
-import { getJSON, postJSON } from "../../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
 import { avisoRegenerar, formatDocumentDate } from "../../utils/documentos.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
 import EstadoBadge from "../../components/ui/EstadoBadge.jsx";
@@ -224,14 +224,26 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
 
   const reload = () => setReloadToken((value) => value + 1);
 
+  // One action at a time: a second click while one runs is ignored.
+  const runningRef = useRef(false);
   const run = async (key, action) => {
+    if (runningRef.current) return;
+    runningRef.current = true;
     setBusyId(key);
     try {
       const result = await action();
       if (result !== false) reload();
     } catch (err) {
-      toast.error(err.message || "No se pudo completar la acción.");
+      if (esConflicto(err)) {
+        // Another reviewer got there first: show the list as it is now.
+        toast.warning(mensajeConflicto(err));
+        setViewing(null);
+        reload();
+      } else {
+        toast.error(err.message || "No se pudo completar la acción.");
+      }
     } finally {
+      runningRef.current = false;
       setBusyId(null);
     }
   };
@@ -346,7 +358,16 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
         open={Boolean(rejecting)}
         onClose={() => setRejecting(null)}
         onConfirm={async (motivo) => {
-          await postJSON(`/documentos/${rejecting.id_documento}/rechazar`, { motivo });
+          try {
+            await postJSON(`/documentos/${rejecting.id_documento}/rechazar`, { motivo });
+          } catch (err) {
+            if (!esConflicto(err)) throw err;
+            toast.warning(mensajeConflicto(err));
+            setRejecting(null);
+            setViewing(null);
+            reload();
+            return;
+          }
           toast.success("Documento rechazado.");
           setRejecting(null);
           setViewing(null);
@@ -387,12 +408,13 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
               )}
               {viewing.puede_revisar && (
                 <>
-                  <button type="button" className="btn btn-danger btn-sm" onClick={() => setRejecting(viewing)}>
+                  <button type="button" className="btn btn-danger btn-sm" onClick={() => setRejecting(viewing)} disabled={busyId !== null}>
                     Rechazar
                   </button>
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
+                    disabled={busyId !== null}
                     onClick={() =>
                       run(itemKey(viewing), async () => {
                         const data = await postJSON(`/documentos/${viewing.id_documento}/validar`, {});

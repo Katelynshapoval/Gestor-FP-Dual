@@ -9,7 +9,7 @@ import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 
 import { signedBadgeClass } from "../../components/ui/cardStyles";
-import { getJSON, postJSON } from "../../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
 
 import CompanyCard from "./components/CompanyCard";
@@ -104,6 +104,7 @@ const AdminCompanyView = () => {
   // Validation requires the company's signature (Phase 2, D1): the backend
   // explains what is missing and the message is shown as it comes.
   const handleValidateConvenio = async () => {
+    if (convenioBusy) return;
     setConvenioBusy(true);
     try {
       const data = await postJSON(`/documentos/${viewingConvenio.id_documento_convenio}/validar`, {});
@@ -111,7 +112,14 @@ const AdminCompanyView = () => {
       setViewingConvenio(null);
       fetchCompanies();
     } catch (err) {
-      toast.error(err.message || "No se pudo validar el convenio.");
+      if (esConflicto(err)) {
+        // Validated, rejected or replaced by someone else meanwhile.
+        toast.warning(mensajeConflicto(err));
+        setViewingConvenio(null);
+        fetchCompanies();
+      } else {
+        toast.error(err.message || "No se pudo validar el convenio.");
+      }
     } finally {
       setConvenioBusy(false);
     }
@@ -120,7 +128,16 @@ const AdminCompanyView = () => {
   // WF-7: the convenio can be rejected from its viewer. The company application
   // itself is not changed (decision D6 is still open).
   const handleRejectConvenio = async (motivo) => {
-    await postJSON(`/documentos/${viewingConvenio.id_documento_convenio}/rechazar`, { motivo });
+    try {
+      await postJSON(`/documentos/${viewingConvenio.id_documento_convenio}/rechazar`, { motivo });
+    } catch (err) {
+      if (!esConflicto(err)) throw err;
+      toast.warning(mensajeConflicto(err));
+      setRejectingConvenio(false);
+      setViewingConvenio(null);
+      fetchCompanies();
+      return;
+    }
     toast.success("Convenio rechazado. La empresa debe subir uno nuevo.");
     setRejectingConvenio(false);
     setViewingConvenio(null);

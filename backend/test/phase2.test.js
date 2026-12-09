@@ -393,7 +393,7 @@ test('D7: a validated company cannot be rejected through the API; a pending one 
   reset((sql) => (sql.startsWith('SELECT ev.nombre AS estado') ? [{ estado: 'VALIDADO', activa: 1 }] : []));
   let res = mockRes();
   await svc.rechazar(mockReq({ params: { id: '4' }, body: { motivo: 'x' }, user: staff }), res);
-  assert.equal(res.statusCode, 400);
+  assert.equal(res.statusCode, 409, 'no longer pending: another reviewer got there first');
   assert.equal(calls('CALL sp_rechazar_solicitud_empresa').length, 0);
 
   reset((sql) => (sql.startsWith('SELECT ev.nombre AS estado') ? [{ estado: 'PENDIENTE', activa: 1 }] : []));

@@ -56,11 +56,12 @@ async function validateReservaTargets(idSolicitudAlumno, idOferta, { requireActi
   if (!row) {
     return { error: 'No se encontró la solicitud del alumno o la oferta indicada.', status: 404 };
   }
+  // Both can change while a screen is open (rejection, baja, convocatoria closed): 409.
   if (row.estado_alumno !== 'VALIDADO' || row.estado_empresa !== 'VALIDADO') {
-    return { error: 'Solo se pueden reservar alumnos y empresas validados.', status: 400 };
+    return { error: 'El alumno o la empresa ya no están validados, así que no se puede reservar.', status: 409, code: 'NO_VALIDADO' };
   }
   if (requireActive && Number(row.activa) !== 1) {
-    return { error: 'La oferta no pertenece a la convocatoria activa.', status: 400 };
+    return { error: 'La oferta no pertenece a la convocatoria activa.', status: 409, code: 'CONVOCATORIA_CERRADA' };
   }
   if (row.conv_alumno !== row.conv_empresa) {
     return { error: 'Alumno y empresa deben pertenecer a la misma convocatoria.', status: 400 };
@@ -69,6 +70,10 @@ async function validateReservaTargets(idSolicitudAlumno, idOferta, { requireActi
     return { error: 'La especialidad del alumno no coincide con la especialidad solicitada por la empresa.', status: 400 };
   }
   return { ok: true, row };
+}
+
+function sendValidation(res, validation) {
+  return res.status(validation.status).json({ error: validation.error, ...(validation.code ? { code: validation.code } : {}) });
 }
 
 // GET /alumnos/disponibles — validated students without a confirmed placement,
@@ -580,29 +585,32 @@ exports.reservar = async function (req, res) {
   const idEmpresa = await getCompanyIdFromUser(req.user.id);
   if (!idEmpresa) return res.status(404).json({ error: 'No se encontró empresa vinculada a este usuario.' });
 
+  // Ownership first (403); a convocatoria or application that changed since the
+  // page loaded is a 409, so the screen reloads instead of blaming permissions.
   const [ofertaRows] = await pool.query(
-    `SELECT ee.id_solicitud_empresa_especialidad
+    `SELECT ee.id_solicitud_empresa_especialidad, c.activa, ev.nombre AS estado_empresa
        FROM dual_solicitud_empresa_especialidades ee
        JOIN dual_solicitudes_empresa se ON se.id_solicitud_empresa = ee.id_solicitud_empresa
+       JOIN dual_estados_validacion ev ON ev.id_estado_validacion = se.id_estado_validacion
        JOIN dual_convocatorias c ON c.id_convocatoria = se.id_convocatoria
       WHERE ee.id_solicitud_empresa_especialidad = ?
-        AND se.id_empresa = ?
-        AND c.activa = 1
-        AND se.id_estado_validacion = (
-              SELECT id_estado_validacion FROM dual_estados_validacion WHERE nombre = 'VALIDADO' LIMIT 1
-            )`,
+        AND se.id_empresa = ?`,
     [idOferta, idEmpresa]
   );
 
   if (!ofertaRows[0]) {
     return res.status(403).json({ error: 'No tienes permiso para usar esta oferta o no está aprobada.' });
   }
+  if (Number(ofertaRows[0].activa) !== 1) {
+    return res.status(409).json({ error: 'La convocatoria de esta oferta ya está cerrada: no se pueden hacer reservas nuevas.', code: 'CONVOCATORIA_CERRADA' });
+  }
+  if (ofertaRows[0].estado_empresa !== 'VALIDADO') {
+    return res.status(409).json({ error: 'La solicitud de tu empresa ya no está validada: no se pueden hacer reservas.', code: 'NO_VALIDADO' });
+  }
 
   // Readable messages first; the procedure and trg_dr_bi_reglas re-check under lock.
   const validation = await validateReservaTargets(idSolicitudAlumno, idOferta, { requireActive: true });
-  if (!validation.ok) {
-    return res.status(validation.status).json({ error: validation.error });
-  }
+  if (!validation.ok) return sendValidation(res, validation);
 
   return transicion(res, async (conn) => {
     const idReserva = await tx.reservar(conn, { idSolicitudAlumno, idOferta, idTipoContrato, user: req.user });
@@ -623,9 +631,7 @@ exports.reservarAdmin = async function (req, res) {
   }
 
   const validation = await validateReservaTargets(idSolicitudAlumno, idOferta, { requireActive: false });
-  if (!validation.ok) {
-    return res.status(validation.status).json({ error: validation.error });
-  }
+  if (!validation.ok) return sendValidation(res, validation);
 
   return transicion(res, async (conn) => {
     const idReserva = await tx.reservar(conn, { idSolicitudAlumno, idOferta, user: req.user });
@@ -667,7 +673,12 @@ exports.cancelar = async function (req, res) {
     return res.status(403).json({ error: 'No tienes permiso para cancelar esta reserva.' });
   }
   if (check[0].estado_reserva !== ESTADOS_RESERVA.PENDIENTE) {
-    return res.status(400).json({ error: 'Solo puede cancelar una reserva pendiente propia.' });
+    return res.status(409).json({
+      error: check[0].estado_reserva === ESTADOS_RESERVA.CONFIRMADA
+        ? 'El centro acaba de confirmar esta reserva: una reserva confirmada solo la puede cancelar el centro.'
+        : 'Esta reserva ya está cancelada.',
+      code: 'RESERVA_CAMBIADA',
+    });
   }
 
   return transicion(res, async (conn) => {
@@ -722,16 +733,14 @@ exports.reasignar = async function (req, res) {
     return res.status(404).json({ error: 'La reserva de origen no existe.' });
   }
   if (origen[0].estado_reserva === ESTADOS_RESERVA.CANCELADA) {
-    return res.status(400).json({ error: 'No se puede reasignar una reserva cancelada.' });
+    return res.status(409).json({ error: 'No se puede reasignar una reserva cancelada.', code: 'RESERVA_CAMBIADA' });
   }
   if (origen[0].id_solicitud_empresa_especialidad === idOferta) {
     return res.status(400).json({ error: 'La oferta de destino debe ser distinta a la actual.' });
   }
 
   const validation = await validateReservaTargets(origen[0].id_solicitud_alumno, idOferta, { requireActive: false });
-  if (!validation.ok) {
-    return res.status(validation.status).json({ error: validation.error });
-  }
+  if (!validation.ok) return sendValidation(res, validation);
 
   return transicion(res, async (conn) => {
     const { idNueva } = await tx.reasignar(conn, { idReservaOrigen, idOferta, motivo, user: req.user });

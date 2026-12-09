@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getJSON, postJSON } from "../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../utils/api.js";
 import { formatFecha } from "../utils/fechas.js";
 import { label } from "../utils/labels.js";
 import MotivoDialog from "./ui/MotivoDialog.jsx";
@@ -42,9 +42,10 @@ export default function BajaControls({ tipo, id, s, nombre, onChanged, className
         tipo={tipo}
         nombre={nombre}
         onClose={() => setDialog(null)}
-        onDone={async (message) => {
+        onDone={async (message, { conflicto = false } = {}) => {
           setDialog(null);
-          toast.success(message);
+          if (conflicto) toast.warning(message);
+          else toast.success(message);
           if (onChanged) await onChanged();
         }}
       />
@@ -52,7 +53,17 @@ export default function BajaControls({ tipo, id, s, nombre, onChanged, className
         open={dialog === "reactivar"}
         onClose={() => setDialog(null)}
         onConfirm={async (motivo) => {
-          const res = await postJSON(`${base}/reactivar`, motivo ? { motivo } : {});
+          let res;
+          try {
+            res = await postJSON(`${base}/reactivar`, motivo ? { motivo } : {});
+          } catch (err) {
+            if (!esConflicto(err)) throw err;
+            // Reactivated by someone else meanwhile.
+            setDialog(null);
+            toast.warning(mensajeConflicto(err));
+            if (onChanged) await onChanged();
+            return;
+          }
           setDialog(null);
           toast.success(res.message || "Solicitud reactivada.");
           if (onChanged) await onChanged();
@@ -92,7 +103,14 @@ function BajaDialog({ open, base, tipo, nombre, onClose, onDone }) {
       open={open}
       onClose={onClose}
       onConfirm={async (motivo) => {
-        const res = await postJSON(`${base}/baja`, { motivo });
+        let res;
+        try {
+          res = await postJSON(`${base}/baja`, { motivo });
+        } catch (err) {
+          if (!esConflicto(err)) throw err;
+          await onDone(mensajeConflicto(err), { conflicto: true });
+          return;
+        }
         await onDone(res.message || "Baja registrada.");
       }}
       title={tipo === "alumno" ? "Dar de baja al alumno" : "Dar de baja a la empresa"}

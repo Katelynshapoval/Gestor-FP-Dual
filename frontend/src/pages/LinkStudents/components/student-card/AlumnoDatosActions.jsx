@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { getJSON, postJSON, putJSON } from "../../../../utils/api.js";
-import AlumnoEditForm, { ALUMNO_SECTIONS, datosToAlumnoForm } from "../../../StudentMain/AlumnoEditForm.jsx";
+import { esConflicto, getJSON, mensajeConflicto, postJSON, putJSON } from "../../../../utils/api.js";
+import AlumnoEditForm, { ALUMNO_SECTIONS, datosToAlumnoForm, payload as alumnoPayload } from "../../../StudentMain/AlumnoEditForm.jsx";
+import { avisoDatosCambiados, fusionarConActual } from "../../../../utils/edicion.js";
 import CambioDiff from "../../../CompanyView/CambioDiff.jsx";
 import EditDialog, { countChanges } from "../../../../components/forms/EditDialog.jsx";
 import MotivoDialog from "../../../../components/ui/MotivoDialog.jsx";
@@ -95,12 +96,27 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
     }
     setSubmitting(true);
     try {
-      await putJSON(`/solicitudes/alumno/${id}/datos`, body);
+      // esperado: what the form was opened with, so a stale form never puts back
+      // values someone else corrected meanwhile (409 DATOS_CAMBIADOS instead).
+      await putJSON(`/solicitudes/alumno/${id}/datos`, { ...body, esperado: alumnoPayload(inicial) });
       setEditing(false);
       toast.success("Datos actualizados.");
       onUpdated?.();
       await loadCambio();
     } catch (err) {
+      if (err.code === "DATOS_CAMBIADOS") {
+        toast.warning(avisoDatosCambiados(err));
+        try {
+          const data = await loadDatos();
+          const actual = datosToAlumnoForm(data.datos);
+          setForm((prev) => fusionarConActual(prev, inicial, actual));
+          setInicial(actual);
+        } catch {
+          // The warning is enough; the next save is compared again.
+        }
+        onUpdated?.();
+        return;
+      }
       if (err.body?.errores) setErrores(err.body.errores);
       if (err.body?.reservas) setInfo((i) => ({ ...i, reservas_activas: err.body.reservas }));
       toast.error(err.message || "Error al guardar.");
@@ -122,7 +138,13 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
       await loadCambio();
     } catch (err) {
       if (err.status === 409 && err.body?.requires_confirm) setConflict(err.body);
-      else toast.error(err.message || "Error al aprobar.");
+      else if (esConflicto(err)) {
+        // Another admin resolved it meanwhile.
+        setConflict(null);
+        toast.warning(mensajeConflicto(err));
+        onUpdated?.();
+        await loadCambio();
+      } else toast.error(err.message || "Error al aprobar.");
     } finally {
       setSubmitting(false);
     }
@@ -144,14 +166,28 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
       onUpdated?.();
       await loadCambio();
     } catch (err) {
-      toast.error(err.message || "Error al rechazar.");
+      if (esConflicto(err)) {
+        setConflict(null);
+        toast.warning(mensajeConflicto(err));
+        onUpdated?.();
+        await loadCambio();
+      } else toast.error(err.message || "Error al rechazar.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const cancelarReserva = async (motivoCancelacion) => {
-    await postJSON(`/reservas/${cancelando.id_reserva}/cancelar-admin`, { motivo: motivoCancelacion });
+    try {
+      await postJSON(`/reservas/${cancelando.id_reserva}/cancelar-admin`, { motivo: motivoCancelacion });
+    } catch (err) {
+      if (!esConflicto(err)) throw err;
+      toast.warning(mensajeConflicto(err));
+      setCancelando(null);
+      await loadDatos();
+      onUpdated?.();
+      return;
+    }
     toast.success("Reserva cancelada.");
     setCancelando(null);
     await loadDatos();

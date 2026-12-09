@@ -143,7 +143,8 @@ test('reservation endpoint: a refused transition rolls back and sends nothing', 
   };
   const res = mockRes();
   await svc.cancelarAdmin(mockReq({ params: { id: '7' }, body: { motivo: 'x' }, user: { id: 1, rol: 'ADMINISTRADOR' } }), res);
-  assert.equal(res.statusCode, 400);
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, 'RESERVA_CAMBIADA');
   assert.match(res.body.error, /ya está cancelada/);
   const sqls = pool.calls.map((c) => c.sql);
   assert.ok(sqls.includes('ROLLBACK'));

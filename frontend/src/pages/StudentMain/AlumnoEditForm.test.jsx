@@ -6,7 +6,8 @@ import AlumnoDatosActions from "../LinkStudents/components/student-card/AlumnoDa
 import MisDatos from "./MisDatos.jsx";
 import { getJSON, postJSON, publicJSON, putJSON } from "../../utils/api.js";
 
-vi.mock("../../utils/api.js", () => ({
+vi.mock("../../utils/api.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   getJSON: vi.fn(),
   postJSON: vi.fn(),
   putJSON: vi.fn(),
@@ -139,4 +140,38 @@ test("student: sends a correction for review and sees it pending", async () => {
   expect(body.dni).toBeUndefined();
   expect(await screen.findByText("Corrección enviada para revisión")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Cambiar mi corrección" })).toBeInTheDocument();
+});
+
+test("direct edit from a stale form: sends what it was opened with; a 409 reloads the current values and keeps the user's edits", async () => {
+  adminPanel();
+  await screen.findByRole("dialog");
+  fireEvent.change(screen.getByLabelText(/Código postal/), { target: { value: "50002" } });
+
+  // Meanwhile another admin changed the phone and the postcode.
+  const actuales = { ...datos, telalumno: "611111111", cp: "50009" };
+  getJSON.mockImplementation((url) =>
+    Promise.resolve(url.endsWith("/datos") ? { dni: "12345678Z", editable: true, datos: actuales, reservas_activas: [] } : { pending: null, ultimo: null }),
+  );
+  putJSON.mockRejectedValueOnce(Object.assign(new Error("Otra persona ha cambiado estos datos mientras los editabas. Revisa los valores actuales y vuelve a guardar."), {
+    status: 409,
+    code: "DATOS_CAMBIADOS",
+    body: { code: "DATOS_CAMBIADOS", conflictos: [{ field: "cp", label: "Código postal" }] },
+  }));
+  fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+  await waitFor(() => expect(putJSON).toHaveBeenCalledTimes(1));
+  const [, body] = putJSON.mock.calls[0];
+  expect(body.cp).toBe("50002");
+  expect(body.esperado).toMatchObject({ cp: "50001", telalumno: "600000000" });
+
+  expect(await screen.findByText(/Otra persona ha cambiado estos datos.*Campos: Código postal\./)).toBeInTheDocument();
+  // The dialog stays open: the other admin's phone is shown, this user's postcode kept.
+  await waitFor(() => expect(screen.getAllByRole("textbox").find((el) => el.name === "telalumno" || el.id.endsWith("telalumno"))).toHaveValue("611111111"));
+  expect(screen.getByLabelText(/Código postal/)).toHaveValue("50002");
+
+  // Saving again compares with the values just loaded.
+  putJSON.mockResolvedValueOnce({});
+  fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+  await waitFor(() => expect(putJSON).toHaveBeenCalledTimes(2));
+  expect(putJSON.mock.calls[1][1].esperado).toMatchObject({ cp: "50009", telalumno: "611111111" });
 });

@@ -2,7 +2,7 @@
 // application of the active convocatoria with filters; a company only sees
 // students once its application is validated, and errors are never shown as
 // "not validated". Actions reload the list.
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { User } from "../../context/UserContext";
 import { ToastProvider } from "../../components/feedback/ToastProvider.jsx";
@@ -164,14 +164,14 @@ describe("company", () => {
       "GET /solicitudes/empresa/mia": { estado_validacion: "VALIDADO" },
       "GET /alumnos/disponibles": [sol(1)],
       "GET /cupos/empresa": [],
-      "POST /reservas": (req) => (req.body.id_solicitud_alumno === 9 ? { status: 409, body: { error: "Sin plazas." } } : { id_reserva: 8 }),
+      "POST /reservas": (req) => (req.body.id_solicitud_alumno === 9 ? { status: 400, body: { error: "Tipo de contrato no válido." } } : { id_reserva: 8 }),
       "POST /reservas/8/cancelar": {},
     });
     const { result } = montar();
     await waitFor(() => expect(result.current.status).toBe("ready"));
     await act(() => result.current.reserveStudent(1, 5, 1));
     // A refusal is thrown so the booking dialog keeps it on screen.
-    await act(() => expect(result.current.reserveStudent(9, 5, 2)).rejects.toThrow("Sin plazas."));
+    await act(() => expect(result.current.reserveStudent(9, 5, 2)).rejects.toThrow("Tipo de contrato no válido."));
     await act(() => result.current.cancelReservation(8, "Ya no"));
     const posts = llamadas.filter((l) => l.method === "POST");
     expect(posts.map((p) => [p.path, p.body])).toEqual([
@@ -179,6 +179,54 @@ describe("company", () => {
       ["/reservas", { id_solicitud_alumno: 9, id_solicitud_empresa_especialidad: 5, id_tipo_contrato: 2 }],
       ["/reservas/8/cancelar", { motivo: "Ya no" }],
     ]);
+  });
+});
+
+describe("someone else got there first (409)", () => {
+  beforeEach(() => iniciarSesion({ id: 3, rol: "EMPRESA" }));
+
+  test("booking the last place another booking just took: warns, reloads the list, the dialog can close", async () => {
+    let disponibles = [sol(1), sol(2)];
+    const { llamadas } = simularApi({
+      "GET /solicitudes/empresa/mia": { estado_validacion: "VALIDADO" },
+      "GET /alumnos/disponibles": () => disponibles,
+      "GET /cupos/empresa": [],
+      "POST /reservas": () => {
+        disponibles = [sol(1)];
+        return { status: 409, body: { error: "Ya no quedan plazas libres en esta oferta: otra reserva acaba de ocupar la última.", code: "SIN_PLAZAS" } };
+      },
+    });
+    const { result } = montar();
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    const cargasAntes = llamadas.filter((l) => l.path === "/alumnos/disponibles").length;
+
+    let out;
+    await act(async () => {
+      out = await result.current.reserveStudent(2, 5, 1);
+    });
+    expect(out).toEqual({ conflicto: true });
+    expect(llamadas.filter((l) => l.path === "/alumnos/disponibles").length).toBe(cargasAntes + 1);
+    await waitFor(() => expect(result.current.linkRequests.map((r) => r.id_solicitud_alumno)).toEqual([1]));
+    expect(await screen.findByText(/otra reserva acaba de ocupar la última\. Hemos actualizado la información\./)).toBeInTheDocument();
+    expect(screen.queryByText("Reserva creada.")).not.toBeInTheDocument();
+  });
+
+  test("cancelling a reservation the centre has just confirmed: warns and reloads instead of failing", async () => {
+    const { llamadas } = simularApi({
+      "GET /solicitudes/empresa/mia": { estado_validacion: "VALIDADO" },
+      "GET /alumnos/disponibles": [sol(1)],
+      "GET /cupos/empresa": [],
+      "POST /reservas/8/cancelar": { status: 409, body: { error: "El centro acaba de confirmar esta reserva.", code: "RESERVA_CAMBIADA" } },
+    });
+    const { result } = montar();
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    let out;
+    await act(async () => {
+      out = await result.current.cancelReservation(8, "Ya no");
+    });
+    expect(out).toEqual({ conflicto: true });
+    expect(llamadas.filter((l) => l.path === "/alumnos/disponibles").length).toBe(2);
+    expect(await screen.findByText(/El centro acaba de confirmar esta reserva\./)).toBeInTheDocument();
   });
 });
 

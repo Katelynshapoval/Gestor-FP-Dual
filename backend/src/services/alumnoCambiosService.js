@@ -180,7 +180,7 @@ async function lockCambio(conn, id, idCambio) {
   );
   if (!rows[0]) throw alumnoDatos.httpError(404, 'NO_ENCONTRADA', 'Petición de cambio no encontrada.');
   if (rows[0].estado !== 'PENDIENTE') {
-    throw alumnoDatos.httpError(400, 'YA_RESUELTA', 'Esta petición de cambio ya está resuelta.');
+    throw alumnoDatos.httpError(409, 'YA_RESUELTA', 'Otra persona acaba de resolver esta petición de cambio.');
   }
   return rows[0];
 }

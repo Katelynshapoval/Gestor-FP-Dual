@@ -383,8 +383,15 @@ exports.getEmpresaDocumentos = async function (req, res) {
 // then the document — the order of uploads (documentosStore) and confirmations
 // (migration 018); taking the document first could deadlock with them. The
 // parent of a document never changes, so a plain read finds it.
+//
+// That read goes through the pool, NOT the transaction: under REPEATABLE READ
+// the first plain read of a transaction fixes its snapshot, and doing it before
+// waiting for the parent lock would hide whatever the transaction we waited for
+// committed. Two signers at the same moment then each stamped their image onto
+// the file as it was BEFORE the other one signed, and the second write dropped
+// the first signature from the PDF (same rule as documentosStore.saveByClave).
 async function lockDocumento(conn, id) {
-  const [[padre]] = await conn.query(
+  const [[padre]] = await pool.query(
     "SELECT id_solicitud_alumno, id_solicitud_empresa, id_reserva FROM dual_documentos WHERE id_documento = ?",
     [id],
   );

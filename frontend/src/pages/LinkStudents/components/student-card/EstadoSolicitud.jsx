@@ -44,8 +44,8 @@ const EstadoSolicitud = ({ r, onValidar, onRechazar, onReabrir }) => {
     if (!ok) return;
     setSubmitting(true);
     try {
-      await onValidar(r.id_solicitud_alumno);
-      toast.success("Solicitud validada.");
+      const out = await onValidar(r.id_solicitud_alumno);
+      if (!out?.conflicto) toast.success("Solicitud validada.");
     } catch (err) {
       toast.error(err.message || "No se pudo validar la solicitud.");
     } finally {
@@ -98,9 +98,9 @@ const EstadoSolicitud = ({ r, onValidar, onRechazar, onReabrir }) => {
         open={dialog === "rechazar"}
         onClose={() => setDialog(null)}
         onConfirm={async (motivo) => {
-          await onRechazar(r.id_solicitud_alumno, motivo);
+          const out = await onRechazar(r.id_solicitud_alumno, motivo);
           setDialog(null);
-          toast.success("Solicitud rechazada.");
+          if (!out?.conflicto) toast.success("Solicitud rechazada.");
         }}
         title="Rechazar solicitud"
         description={`Esto rechaza la candidatura de ${r.nombre}, no un documento concreto. El alumno verá el motivo.`}
@@ -113,9 +113,9 @@ const EstadoSolicitud = ({ r, onValidar, onRechazar, onReabrir }) => {
         open={dialog === "reabrir"}
         onClose={() => setDialog(null)}
         onConfirm={async (motivo) => {
-          await onReabrir(r.id_solicitud_alumno, motivo);
+          const out = await onReabrir(r.id_solicitud_alumno, motivo);
           setDialog(null);
-          toast.success("Solicitud reabierta: vuelve a estar pendiente de revisión.");
+          if (!out?.conflicto) toast.success("Solicitud reabierta: vuelve a estar pendiente de revisión.");
         }}
         title="Reabrir solicitud"
         description="La solicitud vuelve a «Pendiente de revisión». Solo es posible en la convocatoria activa y queda registrado."

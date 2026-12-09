@@ -340,14 +340,14 @@ test('DB-10: places cannot drop below the active reservations', opts, async () =
   assert.match(await sqlError(setPlazas(0)), /por debajo de las reservas activas/);
 });
 
-test('DB-10: the backend maps the refusal to HTTP 400', opts, async () => {
+test('DB-10: the backend maps the refusal to HTTP 409 (places taken meanwhile)', opts, async () => {
   const { mapSqlError } = require('../../src/helpers/dbHelpers');
   const msg = await sqlError(conn.query('UPDATE dual_solicitud_empresa_especialidades SET cantidad_alumnos = 0 WHERE id_solicitud_empresa_especialidad = ?', [fx.emp1.ofertas[fx.espA]]));
   assert.match(msg, /por debajo/);
   try {
     await conn.query('UPDATE dual_solicitud_empresa_especialidades SET cantidad_alumnos = 0 WHERE id_solicitud_empresa_especialidad = ?', [fx.emp1.ofertas[fx.espA]]);
   } catch (err) {
-    assert.equal(mapSqlError(err).status, 400);
+    assert.deepEqual([mapSqlError(err).status, mapSqlError(err).code], [409, 'CUPO_OCUPADO']);
   }
 });
 

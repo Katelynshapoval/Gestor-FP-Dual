@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getJSON, postJSON } from "../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../utils/api.js";
 import { useConfirm, useToast } from "./feedback/ToastProvider.jsx";
 
 // One request per page load for the contract-type catalogue.
@@ -76,7 +76,13 @@ const TipoContratoSelect = ({ idReserva, idTipoContrato, onSaved, familiaFija = 
       if (onSaved) await onSaved();
     } catch (err) {
       setValue(prev);
-      toast.error(err.message || "No se pudo guardar el tipo de contrato.");
+      if (esConflicto(err)) {
+        // Confirmed, cancelled or its annex changed meanwhile: show the current state.
+        toast.warning(mensajeConflicto(err));
+        if (onSaved) await onSaved();
+      } else {
+        toast.error(err.message || "No se pudo guardar el tipo de contrato.");
+      }
     } finally {
       setSaving(false);
     }

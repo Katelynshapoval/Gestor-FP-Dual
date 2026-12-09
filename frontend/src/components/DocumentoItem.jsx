@@ -2,7 +2,7 @@ import { avisoRegenerar } from "../utils/documentos.js";
 import { PiFileArrowUpBold } from "react-icons/pi";
 import { formatBytes, problemaPdf } from "../utils/formatValidation.js";
 import { useRef, useState } from "react";
-import { postForm, postJSON } from "../utils/api.js";
+import { esConflicto, mensajeConflicto, postForm, postJSON } from "../utils/api.js";
 import EstadoBadge from "./ui/EstadoBadge.jsx";
 import InlineNotice from "./ui/InlineNotice.jsx";
 import PdfViewer from "./ui/PdfViewer.jsx";
@@ -57,7 +57,14 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
       await refresh();
       return true;
     } catch (err) {
-      toast.error(err.message || "No se pudo completar la acción.");
+      if (esConflicto(err)) {
+        // Validated, rejected, replaced or retired by someone else meanwhile.
+        toast.warning(mensajeConflicto(err));
+        setViewing(false);
+        await refresh();
+      } else {
+        toast.error(err.message || "No se pudo completar la acción.");
+      }
       return false;
     } finally {
       setBusy(false);
@@ -100,8 +107,18 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
   };
 
   const handleRechazar = async (motivo) => {
-    // Errors are shown inside the dialog, which then stays open.
-    await postJSON(`/documentos/${doc.id_documento}/rechazar`, { motivo });
+    // Errors are shown inside the dialog, which then stays open; a conflict
+    // (someone reviewed or replaced it meanwhile) closes it and reloads.
+    try {
+      await postJSON(`/documentos/${doc.id_documento}/rechazar`, { motivo });
+    } catch (err) {
+      if (!esConflicto(err)) throw err;
+      toast.warning(mensajeConflicto(err));
+      setRejecting(false);
+      setViewing(false);
+      await refresh();
+      return;
+    }
     toast.success("Documento rechazado.");
     setRejecting(false);
     setViewing(false);

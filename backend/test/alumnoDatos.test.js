@@ -40,6 +40,9 @@ const pool = fakePool((sql, params) => {
     const codigo = db.especialidades[params[0]];
     return codigo && codigo !== 'OFF' ? [{ id_especialidad: params[0], codigo }] : [];
   }
+  if (sql.startsWith('SELECT id_especialidad, nombre FROM dual_especialidades WHERE id_especialidad IN')) {
+    return params[0].map((id) => ({ id_especialidad: id, nombre: db.especialidades[id] }));
+  }
   if (sql.startsWith('UPDATE')) {
     db.writes.push({ sql, params });
     return { affectedRows: 1 };
@@ -217,4 +220,30 @@ test('GET datos returns the snapshot, the DNI read-only and the blocking reserva
   assert.equal(res.body.datos.preferencias, undefined);
   assert.equal(res.body.reservas_activas.length, 1);
   assert.equal(pool.calls.some((c) => c.sql.includes('FOR UPDATE')), false);
+});
+
+// ── Stale edit forms (edicionConcurrente) ──────────────────────────────────
+
+test('stale form: a field only another admin changed is not put back; only this form\'s change is written', async () => {
+  setup();
+  db.sol.telalumno = '699999999'; // changed by someone else after the form loaded
+  const res = await put({
+    telalumno: '600000000', cp: '50002',
+    esperado: { telalumno: '600000000', cp: '50001' },
+  });
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(res.body.campos, ['cp']);
+  const [upd] = writes('UPDATE gf_alumnosfct');
+  assert.equal(upd.sql, 'UPDATE gf_alumnosfct SET cp = ? WHERE idalumno = ?');
+});
+
+test('stale form: the same field changed by both is a 409 DATOS_CAMBIADOS and nothing is written', async () => {
+  setup();
+  db.sol.cp = '50009';
+  const res = await put({ cp: '50002', esperado: { cp: '50001' } });
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, 'DATOS_CAMBIADOS');
+  assert.deepEqual(res.body.conflictos.map((c) => [c.field, c.actual, c.solicitado]), [['cp', '50009', '50002']]);
+  assert.equal(db.writes.length, 0);
+  assert.ok(pool.calls.some((c) => c.sql === 'ROLLBACK'));
 });

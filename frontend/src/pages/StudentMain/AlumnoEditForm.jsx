@@ -64,7 +64,9 @@ export function applyPropuesta(datos, propuesta) {
   return datosToAlumnoForm({ ...datos, ...(propuesta || {}) });
 }
 
-function payload(form) {
+// The request body for a form's values (also used for `esperado`, the values
+// the form was opened with: see utils/edicion.js).
+export function payload(form) {
   const body = {};
   for (const k of TEXT_FIELDS) body[k] = form[k].trim();
   for (const k of BOOL_FIELDS) body[k] = form[k] === "" ? null : form[k] === "true";

@@ -1309,8 +1309,8 @@ exports.sustituirConvenio = async function (req, res) {
     const sol = rows[0];
     let denegado = null;
     if (!sol) denegado = [404, "Solicitud no encontrada."];
-    else if (Number(sol.activa) !== 1) denegado = [400, "Solo se sustituye el convenio de solicitudes de la convocatoria activa."];
-    else if (sol.estado === "RECHAZADO" || sol.estado === "BAJA") denegado = [400, "La solicitud no está activa."];
+    else if (Number(sol.activa) !== 1) denegado = [409, "Solo se sustituye el convenio de solicitudes de la convocatoria activa."];
+    else if (sol.estado === "RECHAZADO" || sol.estado === "BAJA") denegado = [409, "La solicitud no está activa."];
     else if (await conveniosEmpresa.renovacionAbierta(conn, id)) {
       denegado = [409, "Ya hay una renovación del convenio en curso: genera, firma y valida el convenio nuevo."];
     } else {

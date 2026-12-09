@@ -213,8 +213,11 @@ test('WF-12: the backend refuses an invalid CIF, DNI or short password before wr
 test('error codes: SQL rule errors and auth failures carry a stable code', async () => {
   const { sendSqlError } = load('src/helpers/dbHelpers');
   let res = mockRes();
-  sendSqlError(res, Object.assign(new Error('Solo una reserva PENDIENTE puede confirmarse.'), { sqlState: '45000' }));
+  sendSqlError(res, Object.assign(new Error('Debe indicar el motivo de la cancelación.'), { sqlState: '45000' }));
   assert.deepEqual([res.statusCode, res.body.code], [400, 'REGLA_NEGOCIO']);
+  res = mockRes();
+  sendSqlError(res, Object.assign(new Error('Solo una reserva PENDIENTE puede confirmarse.'), { sqlState: '45000' }));
+  assert.deepEqual([res.statusCode, res.body.code], [409, 'RESERVA_CAMBIADA']);
   res = mockRes();
   sendSqlError(res, Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' }));
   assert.deepEqual([res.statusCode, res.body.code], [409, 'DUPLICADO']);

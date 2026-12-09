@@ -9,6 +9,7 @@ const {
 const {
   resolveSolicitudForUser,
 } = require("./solicitudEmpresaComun");
+const { resolverEdicion, MENSAJE_CONFLICTO } = require("./edicionConcurrente");
 
 async function transportLabelMap(conn) {
   const [rows] = await conn.query(
@@ -77,13 +78,38 @@ exports.putDatos = async function (req, res) {
   try {
     await conn.beginTransaction();
 
-    const snapshot = empresaDatos.pickSnapshot(datos);
-
     const proposedAll = empresaDatos.sanitizeProposed(req.body, {
       allowCif: true,
     });
 
-    const proposed = empresaDatos.diffProposed(snapshot, proposedAll);
+    // Compared with the data as it is now, under lock (another admin may have
+    // saved since `datos` was read): only the fields this form changed are
+    // applied, and a field both changed is a conflict (edicionConcurrente).
+    const esperadoRaw = req.body?.esperado;
+    const esperado = esperadoRaw && typeof esperadoRaw === "object" && !Array.isArray(esperadoRaw)
+      ? empresaDatos.sanitizeProposed(esperadoRaw, { allowCif: true })
+      : null;
+    const live = await empresaDatos.loadEmpresaDatos(conn, id);
+    const liveSnap = empresaDatos.pickSnapshot(live || datos);
+    const { aplicar, conflictos } = resolverEdicion({
+      esperado,
+      propuesto: proposedAll,
+      live: liveSnap,
+      diff: empresaDatos.diffProposed,
+      conflictos: empresaDatos.detectConflicts,
+    });
+
+    if (conflictos.length) {
+      await conn.rollback();
+
+      return res.status(409).json({
+        error: MENSAJE_CONFLICTO,
+        code: "DATOS_CAMBIADOS",
+        conflictos: conflictos.map((c) => ({ field: c.field, label: c.label })),
+      });
+    }
+
+    const proposed = empresaDatos.diffProposed(liveSnap, aplicar);
 
     if (!Object.keys(proposed).length) {
       await conn.rollback();
@@ -323,8 +349,8 @@ exports.aprobarCambio = async function (req, res) {
       await conn.rollback();
 
       return res
-        .status(400)
-        .json({ error: "Esta solicitud de cambio ya está resuelta." });
+        .status(409)
+        .json({ error: "Otra persona acaba de resolver esta solicitud de cambio.", code: "CAMBIO_RESUELTO" });
     }
 
     const payload = empresaDatos.parsePayload(cambio.payload) || {};
@@ -429,8 +455,8 @@ exports.rechazarCambio = async function (req, res) {
 
   if (rows[0].estado !== empresaDatos.ESTADOS_CAMBIO.PENDIENTE) {
     return res
-      .status(400)
-      .json({ error: "Esta solicitud de cambio ya está resuelta." });
+      .status(409)
+      .json({ error: "Otra persona acaba de resolver esta solicitud de cambio.", code: "CAMBIO_RESUELTO" });
   }
 
   // Only a change still PENDIENTE is rejected: if someone resolved it in the
@@ -447,7 +473,7 @@ exports.rechazarCambio = async function (req, res) {
     [empresaDatos.ESTADOS_CAMBIO.RECHAZADO, req.user.id, motivo, idCambio, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
   );
   if (!upd.affectedRows) {
-    return res.status(409).json({ error: "Esta solicitud de cambio ya está resuelta.", code: "CAMBIO_RESUELTO" });
+    return res.status(409).json({ error: "Otra persona acaba de resolver esta solicitud de cambio.", code: "CAMBIO_RESUELTO" });
   }
 
   return res.json({

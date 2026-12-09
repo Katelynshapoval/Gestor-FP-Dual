@@ -9,6 +9,7 @@ const alumnoDatos = require('./alumnoDatos');
 const { recordEvent } = require('./auditLog');
 const { campoNoEscalar } = require('../helpers/formInput');
 const firmas = require('./firmasService');
+const { resolverEdicion, MENSAJE_CONFLICTO } = require('./edicionConcurrente');
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_OBSERVACIONES = 2000;
 // Student fields of the public form that the admin correction also edits.
@@ -530,6 +531,7 @@ function sendDatosError(res, err) {
     const body = { error: err.message, code: err.code };
     if (err.errores) body.errores = err.errores;
     if (err.reservas) body.reservas = err.reservas;
+    if (err.conflictos) body.conflictos = err.conflictos;
     return res.status(err.status).json(body);
   }
   return sendSqlError(res, err);
@@ -567,8 +569,13 @@ exports.putDatos = async function (req, res) {
   if (!id) return res.status(400).json({ error: 'Solicitud no válida.' });
 
   let proposed;
+  let esperado = null;
   try {
     proposed = alumnoDatos.sanitizeProposed(req.body);
+    // The values the form was opened with (see edicionConcurrente).
+    if (req.body?.esperado && typeof req.body.esperado === 'object' && !Array.isArray(req.body.esperado)) {
+      esperado = alumnoDatos.sanitizeProposed(req.body.esperado);
+    }
   } catch (err) {
     return sendDatosError(res, err);
   }
@@ -580,7 +587,19 @@ exports.putDatos = async function (req, res) {
     const row = await alumnoDatos.loadDatos(conn, id, { lock: true });
     alumnoDatos.assertEditable(row);
 
-    const { changes, campos } = await alumnoDatos.corregir(conn, row, proposed);
+    const live = alumnoDatos.pickSnapshot(row);
+    const { aplicar, conflictos } = resolverEdicion({
+      esperado, propuesto: proposed, live,
+      diff: alumnoDatos.diffProposed, conflictos: alumnoDatos.detectConflicts,
+    });
+    if (conflictos.length) {
+      const names = await alumnoDatos.nombres(conn, [live, esperado, aplicar]);
+      throw alumnoDatos.httpError(409, 'DATOS_CAMBIADOS', MENSAJE_CONFLICTO, {
+        conflictos: alumnoDatos.labelConflicts(conflictos, names),
+      });
+    }
+
+    const { changes, campos } = await alumnoDatos.corregir(conn, row, aplicar);
     changed = campos;
     // Field names and ciclo ids only: never the values themselves.
     await recordEvent(conn, {

@@ -280,9 +280,10 @@ test('sign: refused for missing files, old versions, rejected files, cancelled r
     [null, 404],
     [{ ...DOC, tiene_archivo: 0 }, 404],
     [{ ...DOC, es_actual: 0 }, 409],
-    [{ ...DOC, estado_validacion: 'RECHAZADO' }, 400],
-    [{ ...DOC, estado_validacion: 'VALIDADO' }, 400],
-    [{ ...DOC, estado_reserva: 'CANCELADA' }, 400],
+    // Rejected, validated or cancelled since the signer's page loaded: 409.
+    [{ ...DOC, estado_validacion: 'RECHAZADO' }, 409],
+    [{ ...DOC, estado_validacion: 'VALIDADO' }, 409],
+    [{ ...DOC, estado_reserva: 'CANCELADA' }, 409],
     [{ ...DOC, tipo: 'CV' }, 400],
   ];
   for (const [doc, status] of casos) {

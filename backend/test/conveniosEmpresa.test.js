@@ -140,7 +140,7 @@ test('replace: a reason is required; only a current convenio of an active applic
   assert.equal((await sustituir({}, [SOL, CONVENIO])).statusCode, 400);
   assert.equal((await sustituir({ motivo: 'x'.repeat(301) }, [SOL, CONVENIO])).statusCode, 400);
   let res = await sustituir({ motivo: 'Nuevo representante' }, [[SOL[0], [{ ...SOL[1][0], activa: 0 }]], CONVENIO]);
-  assert.equal(res.statusCode, 400);
+  assert.equal(res.statusCode, 409, 'the convocatoria closed after the page loaded');
   assert.match(res.body.error, /convocatoria activa/);
   res = await sustituir({ motivo: 'Nuevo representante' }, [SOL]);
   assert.match(res.body.error, /todavía no tiene convenio/);

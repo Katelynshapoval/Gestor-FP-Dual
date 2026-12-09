@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getJSON, postJSON, putJSON } from "../../../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, postJSON, putJSON } from "../../../utils/api.js";
+import { avisoDatosCambiados, fusionarConActual } from "../../../utils/edicion.js";
 import CompanyEditForm, {
   COMPANY_SECTIONS,
   datosToForm,
@@ -81,7 +82,8 @@ const EmpresaDatosActions = ({
     if (submitting) return;
     setSubmitting(true);
     try {
-      await putJSON(`/solicitudes/empresa/${id}/datos`, body);
+      // esperado: the values the form was opened with (see utils/edicion.js).
+      await putJSON(`/solicitudes/empresa/${id}/datos`, { ...body, esperado: inicial });
       setEditing(false);
       setForm(null);
       if (onEditingChange) {
@@ -91,7 +93,20 @@ const EmpresaDatosActions = ({
       if (onUpdated) onUpdated();
       await loadCambio();
     } catch (err) {
-      toast.error(err.message || "Error al guardar.");
+      if (err.code === "DATOS_CAMBIADOS") {
+        // Another admin saved meanwhile: show their values, keep this user's edits.
+        toast.warning(avisoDatosCambiados(err));
+        try {
+          const actual = datosToForm(await getJSON(`/solicitudes/empresa/${id}/datos`));
+          setForm((prev) => fusionarConActual(prev, inicial, actual));
+          setInicial(actual);
+        } catch {
+          // The warning is enough; the next save is compared again.
+        }
+        if (onUpdated) onUpdated();
+      } else {
+        toast.error(err.message || "Error al guardar.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -114,6 +129,12 @@ const EmpresaDatosActions = ({
     } catch (err) {
       if (err.status === 409 && err.body?.requires_confirm) {
         setConflict(err.body);
+      } else if (esConflicto(err)) {
+        // Another admin resolved it meanwhile.
+        setConflict(null);
+        toast.warning(mensajeConflicto(err));
+        if (onUpdated) onUpdated();
+        await loadCambio();
       } else {
         toast.error(err.message || "Error al aprobar.");
       }
@@ -143,7 +164,14 @@ const EmpresaDatosActions = ({
       if (onUpdated) onUpdated();
       await loadCambio();
     } catch (err) {
-      toast.error(err.message || "Error al rechazar.");
+      if (esConflicto(err)) {
+        setConflict(null);
+        toast.warning(mensajeConflicto(err));
+        if (onUpdated) onUpdated();
+        await loadCambio();
+      } else {
+        toast.error(err.message || "Error al rechazar.");
+      }
     } finally {
       setSubmitting(false);
     }

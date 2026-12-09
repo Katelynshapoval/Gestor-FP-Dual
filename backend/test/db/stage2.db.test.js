@@ -431,7 +431,8 @@ test('D2/D5: cancel, then re-book — a NEW row; the cancelled attempt keeps con
 
   // A second active attempt for the same pair is refused (procedure and unique key).
   const dup = await api(svc().reservarAdmin, { body: { id_solicitud_alumno: al.idSolicitud, id_solicitud_empresa_especialidad: oferta } });
-  assert.equal(dup.statusCode, 400);
+  assert.equal(dup.statusCode, 409);
+  assert.equal(dup.body.code, 'RESERVA_DUPLICADA');
   const raw = await conn.query('INSERT INTO dual_reservas (id_solicitud_alumno, id_solicitud_empresa_especialidad) VALUES (?, ?)', [al.idSolicitud, oferta])
     .then(() => null, (e) => e.code);
   assert.equal(raw, 'ER_DUP_ENTRY');
@@ -450,7 +451,8 @@ test('D2: a cancelled reservation cannot be reactivated or edited', opts, async 
   assert.match(await sqlError(conn.query('UPDATE dual_reservas SET id_empresa_tutor = NULL WHERE id_reserva = ?', [id])), /cancelada es definitiva/);
   assert.equal(await sqlError(conn.query('UPDATE dual_reservas SET motivo = motivo WHERE id_reserva = ?', [id])), null, 'a no-op is allowed');
   const tipo = await api(svc().setTipoContrato, { params: { id: String(id) }, body: { id_tipo_contrato: 2 } });
-  assert.equal(tipo.statusCode, 400);
+  assert.equal(tipo.statusCode, 409);
+  assert.equal(tipo.body.code, 'RESERVA_CANCELADA');
 });
 
 test('invalid transitions are refused', opts, async () => {

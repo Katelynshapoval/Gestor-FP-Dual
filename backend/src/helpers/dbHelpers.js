@@ -142,6 +142,79 @@ const RESTRICCIONES = {
   chk_tipos_documento_generado: 'Un documento añadido por el centro se genera desde una plantilla y debe indicar a quién pertenece.',
 };
 
+// SIGNALs (triggers and procedures) that mean "someone changed this a moment
+// ago": the request was fine when the page loaded, but another user or tab got
+// there first. They answer 409 so the screen reloads its data, with a message
+// that says what happened. Keys are the procedure texts without accents and in
+// lower case (migration 028 added accents to some of them).
+const CONFLICTOS_SIGNAL = [
+  {
+    textos: ['el alumno ya tiene una reserva confirmada.'],
+    code: 'ALUMNO_YA_ASIGNADO',
+    message: 'El centro acaba de confirmar a este alumno con otra empresa, así que ya no se puede reservar.',
+  },
+  {
+    textos: ['el alumno ya tiene una reserva activa con esta oferta.', 'el alumno ya tiene una reserva activa con esa oferta.'],
+    code: 'RESERVA_DUPLICADA',
+    message: 'Este alumno ya tiene una reserva activa en esta oferta: se acaba de crear desde otra sesión o pestaña.',
+  },
+  {
+    textos: [
+      'no quedan plazas disponibles para esta especialidad.',
+      'no quedan plazas disponibles para esta especialidad de empresa.',
+      'no quedan plazas disponibles en la oferta de destino.',
+    ],
+    code: 'SIN_PLAZAS',
+    message: 'Ya no quedan plazas libres en esta oferta: otra reserva acaba de ocupar la última.',
+  },
+  {
+    textos: [
+      'solo una reserva pendiente existente puede cancelarse.',
+      'solo una reserva pendiente puede confirmarse.',
+      'solo una reserva pendiente puede pasar a confirmada.',
+      'el estado de la reserva no permite cancelacion administrativa.',
+    ],
+    code: 'RESERVA_CAMBIADA',
+    message: 'Esta reserva acaba de cambiar de estado (otra persona la ha confirmado o cancelado).',
+  },
+  {
+    textos: [
+      'la reserva ya esta cancelada.',
+      'no se puede reasignar una reserva cancelada.',
+      'una reserva cancelada es definitiva y no se puede modificar. crea una reserva nueva.',
+    ],
+    code: 'RESERVA_CAMBIADA',
+    message: 'Esta reserva ya está cancelada: otra persona la acaba de cancelar.',
+  },
+  {
+    textos: ['solo se pueden reservar alumnos y empresas validados.'],
+    code: 'NO_VALIDADO',
+    message: 'El alumno o la empresa ya no están validados, así que no se puede reservar.',
+  },
+  {
+    textos: ['no se pueden reducir las plazas por debajo de las reservas activas.'],
+    code: 'CUPO_OCUPADO',
+    message: 'Se acaban de ocupar más plazas de esta oferta: no se pueden reducir por debajo de las reservas activas.',
+  },
+  {
+    textos: ['no se puede cambiar la especialidad de una solicitud con reservas activas.'],
+    code: 'CON_RESERVAS',
+    message: 'El alumno acaba de recibir una reserva: el ciclo no se puede cambiar mientras tenga reservas activas.',
+  },
+  {
+    textos: ['solo se pueden crear solicitudes en la convocatoria activa.'],
+    code: 'CONVOCATORIA_CERRADA',
+    message: 'La convocatoria acaba de cerrarse: ya no se pueden crear solicitudes en ella.',
+  },
+];
+
+const sinAcentos = (texto) => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+
+function conflictoSignal(err) {
+  const texto = sinAcentos(err.sqlMessage || err.message);
+  return CONFLICTOS_SIGNAL.find((c) => c.textos.includes(texto)) || null;
+}
+
 const nombreRestriccion = (err) => (String(err.sqlMessage || err.message).match(/(?:key|constraint) '([^']+)'/) || [])[1] || '';
 const sinPrefijoTabla = (nombre) => nombre.split('.').pop();
 
@@ -150,6 +223,8 @@ const sinPrefijoTabla = (nombre) => nombre.split('.').pop();
 function mapSqlError(err) {
   // SIGNAL from triggers and procedures: their messages are written for users.
   if (err.sqlState === '45000') {
+    const conflicto = conflictoSignal(err);
+    if (conflicto) return { status: 409, message: conflicto.message, code: conflicto.code };
     return { status: 400, message: err.message, code: 'REGLA_NEGOCIO' };
   }
   if (err.code === 'ER_DUP_ENTRY') {

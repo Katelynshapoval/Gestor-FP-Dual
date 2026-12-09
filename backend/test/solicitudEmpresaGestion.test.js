@@ -314,7 +314,8 @@ test('approve: unknown or already resolved requests are refused', async () => {
   let res = await llamar('aprobarCambio', { params: { idCambio: '7' } });
   assert.equal(res.statusCode, 404);
   res = await llamar('aprobarCambio', { params: { idCambio: '7' }, respuestas: [['FOR UPDATE', CAMBIO({ estado: 'APROBADO' })]] });
-  assert.equal(res.statusCode, 400);
+  assert.equal(res.statusCode, 409, 'another reviewer resolved it first');
+  assert.equal(res.body.code, 'CAMBIO_RESUELTO');
   assert.equal(aplicados.length, 0);
 });
 
@@ -344,7 +345,7 @@ test('approve: if someone changed the same field meanwhile, ask first (409), app
 test('reject: needs a reason; only pending requests; the reason is stored', async () => {
   assert.equal((await llamar('rechazarCambio', { params: { idCambio: '7' }, body: {} })).statusCode, 400);
   assert.equal((await llamar('rechazarCambio', { params: { idCambio: '7' }, body: { motivo: 'No' } })).statusCode, 404);
-  assert.equal((await llamar('rechazarCambio', { params: { idCambio: '7' }, body: { motivo: 'No' }, respuestas: [['SELECT id_cambio, estado', [{ id_cambio: 7, estado: 'RECHAZADO' }]]] })).statusCode, 400);
+  assert.equal((await llamar('rechazarCambio', { params: { idCambio: '7' }, body: { motivo: 'No' }, respuestas: [['SELECT id_cambio, estado', [{ id_cambio: 7, estado: 'RECHAZADO' }]]] })).statusCode, 409);
   const pendiente = [['SELECT id_cambio, estado', [{ id_cambio: 7, estado: 'PENDIENTE' }]]];
   const res = await llamar('rechazarCambio', { params: { idCambio: '7' }, body: { motivo: ' Datos falsos ' }, respuestas: [...pendiente, ['UPDATE dual_empresa_cambios', { affectedRows: 1 }]] });
   assert.equal(res.statusCode, 200);
