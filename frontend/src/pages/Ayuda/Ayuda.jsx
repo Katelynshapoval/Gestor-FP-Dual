@@ -49,7 +49,7 @@ function ProfileCards({ perfiles, onGo }) {
             <a
               href={perfil.href}
               onClick={(event) => onGo(event, perfil.href.slice(1))}
-              className="group flex h-full min-w-0 flex-col rounded-lg border border-surface-200 bg-white p-4 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30"
+              className="group flex h-full min-w-0 flex-col rounded-lg border border-surface-200 bg-white p-4 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-brand-200 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30"
             >
               <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-600 group-hover:text-white">
                 <Icon aria-hidden="true" className="h-4 w-4" />
@@ -58,7 +58,7 @@ function ProfileCards({ perfiles, onGo }) {
               <span className="mb-3 hidden text-sm leading-5 text-muted sm:block">{perfil.text}</span>
               <span className="mt-auto hidden items-center sm:inline-flex gap-1.5 text-sm font-semibold text-brand-700">
                 Ver la guía
-                <FaArrowRight aria-hidden="true" className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                <FaArrowRight aria-hidden="true" className="h-3 w-3 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </span>
             </a>
           </li>

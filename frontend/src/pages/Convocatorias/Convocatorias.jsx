@@ -255,10 +255,13 @@ export default function Convocatorias() {
                         ) : (
                           <StatusBadge variant="neutral" className="w-20 justify-center">Cerrada</StatusBadge>
                         )}
-                        {editable && (
+                        {editable ? (
                           <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(c)}>
                             Editar
                           </button>
+                        ) : (
+                          // Keeps the status badges in one column on every row.
+                          <span aria-hidden="true" className="hidden w-[3.6rem] sm:block" />
                         )}
                       </div>
                     </div>

@@ -19,8 +19,18 @@
     margin-inline: min(0px, calc((100% - min(100rem, 100cqw - 4rem)) / 2));
   }
 
+  /* A section intro inside a wide section stays on the page's text column,
+     in line with the tabs above it (page content = min(column, 72rem) minus
+     the md gutters, 2rem each side). */
+  @media (min-width: 768px) {
+    .contenido-amplio .seccion-intro {
+      margin-inline: max(0px, calc((100% - (min(100cqw, 72rem) - 4rem)) / 2));
+    }
+  }
+
   .page-title {
     @apply m-0 break-words text-2xl font-semibold tracking-normal text-charcoal-950 md:text-[1.75rem];
+    text-wrap: balance;
   }
 
   .page-subtitle {

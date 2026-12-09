@@ -16,7 +16,7 @@ const RequestFilters = ({ filters, setFilter, onReset, active, specialities, con
       label="Buscar"
       value={filters.q}
       onChange={(v) => setFilter("q", v)}
-      placeholder={isEmpresa ? "Nombre o DNI/NIE" : "Nombre, DNI/NIE o empresa"}
+      placeholder={isEmpresa ? "Nombre o DNI/NIE" : "Nombre, DNI o empresa"}
 
     />
     {!isEmpresa && (

@@ -179,7 +179,7 @@ const CambiarPassword = () => {
                 <span className="font-medium text-charcoal-800">{fuerza ? fuerza.label : "—"}</span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-100" aria-hidden="true">
-                {fuerza && <div className={`h-full rounded-full transition-all duration-300 ${fuerza.color} ${fuerza.width}`} />}
+                {fuerza && <div className={`h-full rounded-full transition-[width,background-color] duration-[250ms] ease-out ${fuerza.color} ${fuerza.width}`} />}
               </div>
             </div>
             <ul id="pwd-requisitos" className="m-0 mt-4 list-none space-y-2.5 p-0">

@@ -24,7 +24,7 @@ function FilaTipo({ tipo, onEditar, onActivo, ocupado }) {
           {tipo.es_sistema && <StatusBadge variant="neutral">Del sistema</StatusBadge>}
           {!tipo.activo && <StatusBadge variant="neutral">Desactivado</StatusBadge>}
           {tipo.requerido && <StatusBadge variant="brand">Obligatorio</StatusBadge>}
-          {familia && <StatusBadge variant="info">{familia}</StatusBadge>}
+          {familia && <StatusBadge variant="neutral">{familia}</StatusBadge>}
         </div>
         <p className="mt-1 text-sm text-muted">
           {tipo.generado
@@ -134,7 +134,7 @@ export default function TiposDocumento() {
           !loadError && (
             <>
               <StatusBadge variant="neutral">{tipos.filter((t) => t.es_sistema).length} del sistema</StatusBadge>
-              <StatusBadge variant="brand">
+              <StatusBadge variant="neutral">
                 {propios.length} {propios.length === 1 ? "añadido" : "añadidos"} por el centro
               </StatusBadge>
             </>

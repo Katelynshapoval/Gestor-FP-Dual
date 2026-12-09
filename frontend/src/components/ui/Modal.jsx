@@ -162,7 +162,7 @@ export default function Modal({
             </button>
           </div>
         </div>
-        <div ref={bodyRef} className={`min-h-0 flex-1 ${full ? "overflow-hidden" : "overflow-y-auto px-4 py-4 sm:px-5"} ${bodyClassName}`}>
+        <div ref={bodyRef} className={`min-h-0 flex-1 overscroll-contain ${full ? "overflow-hidden" : "overflow-y-auto px-4 py-4 sm:px-5"} ${bodyClassName}`}>
           {children}
         </div>
         {footer && (

@@ -161,7 +161,7 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
         {fase === "creando" || !qr ? (
           <InlineLoading>Generando código…</InlineLoading>
         ) : (
-          <img src={qr} alt="Código QR para firmar con el móvil" className="h-full w-full" />
+          <img src={qr} alt="Código QR para firmar con el móvil" width={240} height={240} className="h-full w-full" />
         )}
       </div>
       <div className="min-w-0">

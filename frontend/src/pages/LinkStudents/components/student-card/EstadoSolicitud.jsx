@@ -84,7 +84,7 @@ const EstadoSolicitud = ({ r, onValidar, onRechazar, onReabrir }) => {
             type="button"
             onClick={handleValidar}
             disabled={!canValidar || submitting}
-            className={`btn btn-outline-brand btn-sm`}
+            className="btn btn-primary btn-sm"
           >
             {submitting ? "Validando…" : "Validar alumno"}
           </button>

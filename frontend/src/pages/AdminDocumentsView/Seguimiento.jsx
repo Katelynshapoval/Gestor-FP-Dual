@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { FaMagnifyingGlass } from "react-icons/fa6";
 import { getJSON, postJSON } from "../../utils/api.js";
 import { avisoRegenerar, formatDocumentDate } from "../../utils/documentos.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
@@ -436,12 +437,16 @@ function FilterPanel({
     <div className="space-y-3 rounded-lg border border-surface-200 bg-white p-3 shadow-card sm:p-4">
       <div className="grid gap-3 md:grid-cols-[minmax(0,1.7fr)_minmax(12rem,0.8fr)]">
         <Field label="Buscar">
-          <input
-            className={CONTROL_CLASS}
-            placeholder="Buscar alumno, empresa, DNI o CIF"
-            value={searchInput}
-            onChange={(event) => onSearch(event.target.value)}
-          />
+          <span className="relative block">
+            <FaMagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              className={`${CONTROL_CLASS} pl-9`}
+              placeholder="Alumno, empresa, DNI o CIF"
+              value={searchInput}
+              onChange={(event) => onSearch(event.target.value)}
+            />
+          </span>
         </Field>
         <Field label="Convocatoria">
           <Select
@@ -708,7 +713,7 @@ function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onReje
   }
   if (item.puede_revisar) {
     buttons.push(
-      <button key="validar" type="button" className="btn btn-outline-brand btn-sm" disabled={busy} onClick={onValidate}>
+      <button key="validar" type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={onValidate}>
         Validar
       </button>,
     );

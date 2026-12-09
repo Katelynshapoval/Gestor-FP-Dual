@@ -272,7 +272,7 @@ const AdminCompanyView = () => {
         <SearchField
           value={q}
           onChange={(v) => setFilter("q", v)}
-          placeholder="Empresa, CIF, coordinador o municipio"
+          placeholder="Empresa, CIF o municipio"
 
         />
         <FilterSelect
@@ -396,7 +396,7 @@ const AdminCompanyView = () => {
               <button type="button" className="btn btn-danger btn-sm" onClick={() => setRejectingConvenio(true)} disabled={convenioBusy}>
                 Rechazar convenio
               </button>
-              <button type="button" className="btn btn-outline-brand btn-sm" onClick={handleValidateConvenio} disabled={convenioBusy}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={handleValidateConvenio} disabled={convenioBusy}>
                 Validar convenio
               </button>
             </>

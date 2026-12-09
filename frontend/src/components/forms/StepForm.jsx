@@ -328,7 +328,7 @@ export const FileField = ({ name, label, file, onChange, error, hint, required, 
       hint={hint || `PDF de hasta ${formatBytes(MAX_PDF_BYTES)}.`}
       error={shown}
     >
-      <label className={`file-upload ${shown ? "border-red-400" : file ? "border-emerald-300 bg-emerald-50/40" : ""}`}>
+      <label className={`file-upload ${shown ? "border-red-400" : file ? "border-green-300 bg-green-50/40" : ""}`}>
         <FaFileArrowUp aria-hidden="true" className="file-upload-icon" />
         <span className="file-upload-text">
           {file ? (

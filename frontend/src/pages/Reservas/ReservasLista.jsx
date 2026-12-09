@@ -51,7 +51,9 @@ const FilaReserva = ({ r, onOpen }) => (
         </p>
       </div>
     </div>
-    <div className="flex flex-wrap items-center gap-3 md:shrink-0">
+    {/* Fixed width from md up, so the alumno / empresa columns line up on
+        every row however many status icons a reserva shows. */}
+    <div className="flex flex-wrap items-center gap-3 md:w-[15rem] md:shrink-0 md:justify-end">
       <ReservaResumenBadges compact estado={r.estado_reserva} resumen={r.documentos_resumen} />
       <button
         type="button"

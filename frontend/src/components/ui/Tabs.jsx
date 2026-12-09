@@ -114,8 +114,10 @@ const Tabs = ({ label, tabs, value, onChange, children, className = "" }) => {
         {bar && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute h-0.5 rounded-full bg-brand-600 transition-[left,width,top] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
-            style={{ left: bar.left, width: bar.width, top: bar.top }}
+            // A 1px bar moved and stretched with transform only: it slides on
+            // the compositor instead of re-laying-out the tab row each frame.
+            className="pointer-events-none absolute left-0 top-0 h-0.5 w-px origin-top-left bg-brand-600 transition-transform duration-200 ease-in-out motion-reduce:transition-none"
+            style={{ transform: `translate(${bar.left}px, ${bar.top}px) scaleX(${bar.width})` }}
           />
         )}
       </div>

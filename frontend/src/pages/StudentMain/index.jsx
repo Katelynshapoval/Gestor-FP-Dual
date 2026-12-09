@@ -58,7 +58,7 @@ export function pendientesAlumno({ solicitud, reservas, documentos, irA, abrirRe
       items.push({
         key: `firma-${r.id_reserva}`,
         tone: "action",
-        title: `Firma el ${anexoNombre(anexo.clave)} de ${r.empresa}.`,
+        title: `Firma el ${anexoNombre(anexo.clave)} de ${r.empresa}${/\.$/.test(r.empresa || "") ? "" : "."}`, // "S.L." already ends the sentence
         text: "Ábrelo, revísalo y pulsa Firmar.",
         action: { label: "Abrir reserva", onClick: () => abrirReserva(r.id_reserva) },
       });

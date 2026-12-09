@@ -44,7 +44,7 @@ const PageLayout = ({ children }) => {
   // layout is a full-height column whose content area (flex-1) takes the rest.
   return (
     <div
-      className={`flex min-h-screen flex-col bg-surface-50 text-foreground md:grid md:grid-rows-[4rem_minmax(0,1fr)] md:transition-[grid-template-columns] md:duration-200 md:ease-out motion-reduce:transition-none ${
+      className={`flex min-h-screen flex-col bg-surface-50 text-foreground md:grid md:grid-rows-[4rem_minmax(0,1fr)] md:transition-[grid-template-columns] md:duration-200 md:ease-in-out motion-reduce:transition-none ${
         sidebarCollapsed ? "md:grid-cols-[4.5rem_minmax(0,1fr)]" : "md:grid-cols-[16rem_minmax(0,1fr)]"
       }`}
     >

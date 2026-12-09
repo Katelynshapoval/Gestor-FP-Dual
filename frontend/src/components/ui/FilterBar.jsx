@@ -116,7 +116,7 @@ const FilterBar = ({ children, count, onReset, active, label = "Filtros" }) => {
         )}
         <div
           id={panelId}
-          className={`grid w-full transition-[grid-template-rows,opacity] duration-300 ease-out sm:contents ${
+          className={`grid w-full transition-[grid-template-rows,opacity] duration-[250ms] ease-out sm:contents ${
             open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 sm:opacity-100"
           }`}
         >

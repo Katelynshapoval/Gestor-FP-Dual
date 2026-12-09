@@ -53,7 +53,7 @@ export default function Configuracion() {
 // page header the three pages had when they were separate).
 export function SeccionIntro({ children, meta }) {
   return (
-    <div className="mb-6">
+    <div className="seccion-intro mb-6">
       <p className="page-subtitle mb-0">{children}</p>
       {meta && <div className="mt-3 flex flex-wrap gap-2">{meta}</div>}
     </div>

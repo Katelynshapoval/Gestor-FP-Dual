@@ -57,15 +57,25 @@ module.exports = {
         brand: "0 10px 18px -12px rgb(224 31 22 / .65)",
         shell: "0 20px 45px -30px rgb(17 17 16 / .45)",
       },
-      // Short, soft and interruptible; all of it is switched off for people
-      // who ask for reduced motion (main.css).
+      // Motion tokens (Emil Kowalski's curves). The default ease-out and
+      // ease-in-out are too weak; these replace them app-wide, so every
+      // `ease-out` / `ease-in-out` class gets the strong curve. The same
+      // values live as CSS variables in theme.css for raw CSS.
+      transitionTimingFunction: {
+        out: "cubic-bezier(0.23, 1, 0.32, 1)",
+        "in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+        drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+      },
+      // Entrances only, all under 250ms (modals are allowed a little more).
+      // Under reduced motion they become plain fades (main.css).
       animation: {
-        "slide-in": "slideIn 0.2s ease-out",
-        "slide-down": "slideIn 0.28s cubic-bezier(.2,.8,.2,1)",
-        "fade-in": "fadeIn 0.3s ease-out",
-        "page-in": "pageIn 0.32s cubic-bezier(.2,.8,.2,1) backwards",
-        "scale-in": "scaleIn 0.18s cubic-bezier(.2,.8,.2,1) backwards",
-        "rise-in": "pageIn 0.36s cubic-bezier(.2,.8,.2,1) backwards",
+        "slide-in": "slideIn 0.2s cubic-bezier(0.23, 1, 0.32, 1)",
+        "slide-down": "slideIn 0.24s cubic-bezier(0.23, 1, 0.32, 1)",
+        "fade-in": "fadeIn 0.2s cubic-bezier(0.23, 1, 0.32, 1)",
+        // Every navigation plays this, so it stays short and small.
+        "page-in": "pageIn 0.22s cubic-bezier(0.23, 1, 0.32, 1) backwards",
+        "scale-in": "scaleIn 0.22s cubic-bezier(0.23, 1, 0.32, 1) backwards",
+        "rise-in": "pageIn 0.24s cubic-bezier(0.23, 1, 0.32, 1) backwards",
       },
       keyframes: {
         slideIn: {
@@ -74,15 +84,18 @@ module.exports = {
         },
         fadeIn: { from: { opacity: "0" }, to: { opacity: "1" } },
         pageIn: {
-          from: { transform: "translateY(8px)", opacity: "0" },
+          from: { transform: "translateY(6px)", opacity: "0" },
           to: { transform: "translateY(0)", opacity: "1" },
         },
         scaleIn: {
-          from: { transform: "scale(.97)", opacity: "0" },
+          from: { transform: "scale(.96)", opacity: "0" },
           to: { transform: "scale(1)", opacity: "1" },
         },
       },
     },
   },
+  // Hover styles only on devices that really hover: a tap on a phone no
+  // longer leaves a card lifted or a button tinted.
+  future: { hoverOnlyWhenSupported: true },
   plugins: [],
 };

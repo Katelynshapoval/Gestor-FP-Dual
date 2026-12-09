@@ -260,7 +260,7 @@ const StudentCard = ({
 
       {/* Expandable details panel */}
       <div
-        className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+        className={`grid transition-[grid-template-rows] duration-[250ms] ease-in-out motion-reduce:transition-none ${
           isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
         }`}
       >

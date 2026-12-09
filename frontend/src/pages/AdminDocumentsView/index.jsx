@@ -129,7 +129,7 @@ function SummaryCards({ summary }) {
           </div>
           {progress != null && (
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-100 sm:mt-3" aria-hidden="true">
-              <div className="h-full rounded-full bg-green-600 transition-[width] duration-300" style={{ width: `${progress}%` }} />
+              <div className="h-full rounded-full bg-green-600 transition-[width] duration-[250ms] ease-out" style={{ width: `${progress}%` }} />
             </div>
           )}
           <p className={`m-0 hidden text-xs text-muted sm:block ${progress != null ? "mt-2" : "mt-3"}`}>{hint}</p>

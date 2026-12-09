@@ -31,7 +31,7 @@ function ToastCard({ toast, onDismiss }) {
   return (
     <div
       role={assertive ? "alert" : "status"}
-      className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-card animate-slide-in ${TOAST_CLASS[toast.type] || TOAST_CLASS.info}`}
+      className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-card toast ${TOAST_CLASS[toast.type] || TOAST_CLASS.info}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

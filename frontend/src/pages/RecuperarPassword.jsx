@@ -17,7 +17,7 @@ const Card = ({ title, subtitle, children }) => (
   <div className="login-page">
     <div className="login-card">
       <div className="logo-mark">
-        <img src="/logo.png" alt="" />
+        <img src="/logo.png" alt="" width={38} height={38} />
       </div>
       <h1>{title}</h1>
       <p className="subtitle">{subtitle}</p>

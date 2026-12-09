@@ -64,7 +64,7 @@ export default function HistorialDialog({
                 {actual && <StatusBadge variant="success">Actual</StatusBadge>}
                 {!h.activa && <StatusBadge>Desactivado</StatusBadge>}
                 {h.lleva_adjuntos && h.adjuntos && (
-                  <StatusBadge variant="info">Con adjuntos</StatusBadge>
+                  <StatusBadge variant="neutral">Con adjuntos</StatusBadge>
                 )}
                 {!actual && (
                   <button

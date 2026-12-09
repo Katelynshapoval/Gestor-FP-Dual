@@ -478,7 +478,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
                       onClick={() => setIndice(i)}
                       aria-label={`Documento ${i + 1}: ${item.nombre}${contexto(item) ? `, ${contexto(item)}` : ""}`}
                       aria-current={i === posicion ? "true" : undefined}
-                      className={`h-2 rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                      className={`h-2 rounded-full transition-[width,background-color] duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
                         i === posicion ? "w-6 bg-brand-700" : excluidos.has(item.id_documento) ? "w-2 bg-surface-300" : "w-2 bg-charcoal-300 hover:bg-charcoal-500"
                       }`}
                     />
@@ -634,7 +634,7 @@ function Flecha({ lado, onClick, disabled }) {
       onClick={onClick}
       disabled={disabled}
       aria-label={izquierda ? "Documento anterior" : "Documento siguiente"}
-      className={`absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-surface-200 bg-white text-charcoal-800 shadow-[0_6px_18px_-8px_rgb(17_17_16/0.45)] transition-[transform,opacity,color] duration-150 hover:scale-105 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:pointer-events-none disabled:opacity-0 ${
+      className={`absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-surface-200 bg-white text-charcoal-800 shadow-[0_6px_18px_-8px_rgb(17_17_16/0.45)] transition-[transform,opacity,color] duration-150 ease-out hover:scale-105 active:scale-95 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:pointer-events-none disabled:opacity-0 ${
         izquierda ? "left-2 sm:left-4" : "right-2 sm:right-4"
       }`}
     >

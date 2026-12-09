@@ -16,6 +16,17 @@
 html {
   overflow-y: scroll;
 }
+/* No 300ms double-tap-zoom wait on controls; pinch zoom still works. */
+a,
+button,
+label,
+input,
+select,
+textarea,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
 html,
 body,
 #root {
@@ -59,7 +70,7 @@ a {
   max-width: 380px;
   overflow-wrap: anywhere;
   box-shadow: 0 18px 55px -42px rgb(17 17 16 / 0.85);
-  animation: fadeIn 0.35s ease-out;
+  animation: scaleIn 0.3s var(--ease-out) backwards;
   text-align: center;
 }
 .login-card .logo-mark {
@@ -108,7 +119,10 @@ a {
   justify-content: center;
   cursor: pointer;
   font-size: 0.85rem;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, transform 0.15s var(--ease-out);
+}
+.modal-close:active {
+  transform: scale(0.94);
 }
 .modal-close:hover {
   @apply border-brand-500 text-brand-500;
@@ -138,14 +152,80 @@ a {
     opacity: 1;
   }
 }
+@keyframes scaleIn {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
 
+/* Toasts enter with a transition, not a keyframe: several can arrive in a
+   row and a transition retargets instead of restarting. */
+.toast {
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+}
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+/* Card lists (cardStyles.js) arrive as one cascade instead of all at once:
+   short, uneven gaps for the first few, the rest together. Decorative only,
+   the cards can be used straight away. */
+.animate-rise-in:nth-child(2) {
+  animation-delay: 30ms;
+}
+.animate-rise-in:nth-child(3) {
+  animation-delay: 55ms;
+}
+.animate-rise-in:nth-child(4) {
+  animation-delay: 75ms;
+}
+.animate-rise-in:nth-child(n + 5) {
+  animation-delay: 90ms;
+}
+
+/* Tooltip (components/ui/Tooltip.jsx): grows from its trigger; after the
+   first one, the next opens with no animation. */
+.tooltip {
+  transition:
+    opacity 0.125s var(--ease-out),
+    transform 0.125s var(--ease-out);
+}
+@starting-style {
+  .tooltip {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.tooltip[data-instant] {
+  transition-duration: 0s;
+}
+
+/* Reduced motion means gentler, not none: entrances keep their fade and lose
+   their movement; colour and opacity changes stay, since they explain state. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
+  html {
     scroll-behavior: auto;
-    transition-duration: 0.01ms;
+  }
+  .animate-slide-in,
+  .animate-slide-down,
+  .animate-page-in,
+  .animate-scale-in,
+  .animate-rise-in,
+  .login-card {
+    animation-name: fadeIn;
+  }
+  .animate-ping {
+    animation: none;
+  }
+  @starting-style {
+    .toast {
+      transform: none;
+    }
   }
 }

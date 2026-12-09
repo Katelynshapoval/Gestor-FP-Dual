@@ -55,7 +55,7 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
       {(estado === "PENDIENTE" || (estado === "RECHAZADO" && activa)) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {estado === "PENDIENTE" && Boolean(empresa.convenio_validado) && (
-            <button type="button" className="btn btn-outline-brand btn-sm" onClick={validar} disabled={busy}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={validar} disabled={busy}>
               {busy ? "Validando…" : "Validar solicitud"}
             </button>
           )}

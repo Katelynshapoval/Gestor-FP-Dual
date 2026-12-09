@@ -113,7 +113,7 @@ const LinkStudents = () => {
 
         <div className="space-y-4" aria-busy={status === "loading" || refreshing}>
           {isEmpresa && ready && (
-            <p className="rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-medium leading-6 text-brand-800">
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium leading-6 text-amber-900">
               Una reserva no es definitiva hasta que el centro la confirma, con el Anexo II o III firmado y validado.
               Hasta entonces, otras empresas también pueden reservar al alumno.
             </p>

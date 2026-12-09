@@ -57,7 +57,7 @@ test("chips and search filter the list; clearing shows everything again", async 
   fireEvent.click(screen.getByRole("button", { name: /1 sin convenio/ }));
   await waitFor(() => expect(tarjetas()).toHaveLength(2));
   const buscar = (texto) => {
-    const input = screen.getByPlaceholderText("Empresa, CIF, coordinador o municipio");
+    const input = screen.getByPlaceholderText("Empresa, CIF o municipio");
     fireEvent.change(input, { target: { value: texto } });
     fireEvent.keyDown(input, { key: "Enter" });
   };

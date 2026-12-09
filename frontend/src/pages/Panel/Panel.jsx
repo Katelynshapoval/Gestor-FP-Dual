@@ -104,14 +104,14 @@ const TareaCard = ({ t }) => {
     <li className="flex min-w-0 flex-[1_1_15rem]">
       <Link
         to={t.to}
-        className={`group flex h-full w-full flex-col gap-3 rounded-lg border bg-white px-4 py-3 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30 sm:p-5 ${
+        className={`group flex h-full w-full flex-col gap-3 rounded-lg border bg-white px-4 py-3 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30 sm:p-5 ${
           done ? "border-surface-200" : "border-amber-300"
         }`}
       >
         {/* Phones: one compact row — number, what it is, and an arrow. */}
         <div className="flex items-center gap-3 sm:hidden">
           <span
-            className={`w-10 shrink-0 text-2xl font-semibold leading-none ${done ? "text-charcoal-500" : "text-charcoal-950"}`}
+            className={`w-10 shrink-0 text-2xl font-semibold leading-none tabular-nums ${done ? "text-charcoal-500" : "text-charcoal-950"}`}
           >
             {t.n}
           </span>
@@ -144,7 +144,7 @@ const TareaCard = ({ t }) => {
           )}
         </div>
         <p className="m-0 hidden sm:block">
-          <span className={`block text-3xl font-semibold leading-none ${done ? "text-charcoal-700" : "text-charcoal-950"}`}>
+          <span className={`block text-3xl font-semibold leading-none tabular-nums ${done ? "text-charcoal-700" : "text-charcoal-950"}`}>
             {t.n}
           </span>
           <span className="mt-1.5 block text-sm font-semibold text-charcoal-900">{t.n === 1 ? t.singular : t.plural}</span>

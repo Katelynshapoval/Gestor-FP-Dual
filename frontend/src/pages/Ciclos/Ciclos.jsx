@@ -32,7 +32,7 @@ function FilaCiclo({ ciclo, onEditar, onActiva, ocupado }) {
         <div className="flex flex-wrap items-center gap-2">
           <p className={`m-0 break-words font-semibold ${ciclo.activa ? "text-charcoal-900" : "text-muted"}`}>{ciclo.nombre}</p>
           <StatusBadge variant="neutral">{ciclo.codigo}</StatusBadge>
-          <StatusBadge variant="info">{turnoTexto(ciclo.turno)}</StatusBadge>
+          <StatusBadge variant="neutral">{turnoTexto(ciclo.turno)}</StatusBadge>
           {!ciclo.activa && <StatusBadge variant="neutral">Desactivado</StatusBadge>}
         </div>
         <p className="mt-1 text-sm text-muted">{usoTexto(ciclo)}</p>
@@ -275,7 +275,7 @@ export default function Ciclos() {
           !loading &&
           !loadError && (
             <>
-              <StatusBadge variant="brand">
+              <StatusBadge variant="success">
                 {activos.length} {activos.length === 1 ? "activo" : "activos"}
               </StatusBadge>
               {inactivos.length > 0 && (

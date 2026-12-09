@@ -350,7 +350,7 @@ export default function Personal() {
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge variant="brand">
+                        <StatusBadge variant="neutral">
                           {ROL_LABEL[persona.rol] || persona.rol}
                         </StatusBadge>
                         {persona.activo ? (
