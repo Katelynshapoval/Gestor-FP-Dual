@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaHourglassHalf, FaLock, FaRegCircleCheck, FaRegCircleXmark, FaRegClock } from "react-icons/fa6";
+import { PiCheckCircleBold, PiClockBold, PiHourglassMediumBold, PiLockSimpleBold, PiXCircleBold } from "react-icons/pi";
 
 import {
   cardBodyClass,
@@ -55,13 +55,13 @@ const ReservasChips = ({ reservas, excludeId }) => {
           title={`${rv.empresa} · ${label("reserva", rv.estado_reserva)}`}
         >
           {isConfirmedReserva(rv.estado_reserva) && (
-            <FaRegCircleCheck className="text-green-600 text-xs" />
+            <PiCheckCircleBold className="text-green-600 text-xs" />
           )}
           {isPendingReserva(rv.estado_reserva) && (
-            <FaRegClock className="text-amber-600 text-xs" />
+            <PiClockBold className="text-amber-600 text-xs" />
           )}
           {isCancelledReserva(rv.estado_reserva) && (
-            <FaRegCircleXmark className="text-red-500 text-xs" />
+            <PiXCircleBold className="text-red-500 text-xs" />
           )}
           <span className="truncate">{rv.empresa}</span>
         </span>
@@ -86,7 +86,7 @@ const ReservaButton = ({ r, companyOffers, onReserve, onCancel }) => {
   if (reservaConfirmada || r.asignado_definitivo) {
     return (
       <span className="flex items-center gap-1.5 rounded-lg border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-medium text-muted">
-        <FaLock className="shrink-0" aria-hidden="true" />
+        <PiLockSimpleBold className="shrink-0" aria-hidden="true" />
         Plaza confirmada en otra empresa
       </span>
     );
@@ -214,7 +214,7 @@ const StudentCard = ({
             <>
               {r.id_cambio_pendiente ? (
                 <span className={`${signedBadgeClass} max-w-full bg-amber-100 text-amber-800`}>
-                  <FaHourglassHalf className="text-sm" />
+                  <PiHourglassMediumBold className="text-sm" />
                   Cambios pendientes
                 </span>
               ) : null}

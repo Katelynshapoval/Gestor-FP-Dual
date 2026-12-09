@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { FaArrowsRotate, FaCheck, FaMobileScreenButton } from "react-icons/fa6";
+import { PiArrowsClockwiseBold, PiCheckBold, PiDeviceMobileBold } from "react-icons/pi";
 import { InlineLoading } from "../ui/Loading.jsx";
 import InlineNotice from "../ui/InlineNotice.jsx";
 import {
@@ -117,14 +117,14 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
     return (
       <div className="animate-fade-in">
         <div className="flex items-center gap-2 text-sm font-semibold text-green-800">
-          <FaCheck aria-hidden="true" className="h-3.5 w-3.5" /> Firma recibida del móvil
+          <PiCheckBold aria-hidden="true" className="h-4 w-4" /> Firma recibida del móvil
         </div>
         <div className="firma-papel mt-3 flex h-44 items-center justify-center rounded-xl border border-surface-200 p-4">
           <img src={imagen} alt="Firma recibida" className="max-h-full max-w-full object-contain" />
         </div>
         <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" className="btn btn-secondary" onClick={repetir} disabled={ocupado}>
-            <FaArrowsRotate aria-hidden="true" className="h-3.5 w-3.5" /> Repetir
+            <PiArrowsClockwiseBold aria-hidden="true" className="h-4 w-4" /> Repetir
           </button>
           <button
             type="button"
@@ -149,7 +149,7 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
           {fase === "error" ? error : "Por seguridad cada código dura 10 minutos y sirve una sola vez."}
         </p>
         <button type="button" className="btn btn-secondary btn-sm" onClick={repetir}>
-          <FaArrowsRotate aria-hidden="true" className="h-3 w-3" /> Generar otro código
+          <PiArrowsClockwiseBold aria-hidden="true" className="h-3.5 w-3.5" /> Generar otro código
         </button>
       </div>
     );
@@ -184,7 +184,7 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
         </p>
         {enlace && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname) && (
           <p className="m-0 mt-2 flex items-center gap-1.5 text-xs text-muted">
-            <FaMobileScreenButton aria-hidden="true" className="h-3 w-3 shrink-0" />
+            <PiDeviceMobileBold aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             El móvil tiene que estar en la misma red que esta dirección.
           </p>
         )}

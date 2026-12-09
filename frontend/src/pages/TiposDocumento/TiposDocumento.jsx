@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FaPlus } from "react-icons/fa6";
+import { PiPlusBold } from "react-icons/pi";
 import { getJSON, postJSON, putJSON } from "../../utils/api.js";
 import { SeccionIntro } from "../Configuracion/Configuracion.jsx";
 import StatusBadge from "../../components/ui/StatusBadge.jsx";
@@ -163,7 +163,7 @@ export default function TiposDocumento() {
           <span />
         )}
         <button type="button" className="btn btn-primary shrink-0 shadow-none" onClick={() => setDialogo({ tipo: null })}>
-          <FaPlus aria-hidden="true" className="text-xs" />
+          <PiPlusBold aria-hidden="true" className="text-xs" />
           Nuevo documento
         </button>
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { FaCircleCheck } from "react-icons/fa6";
+import { PiCheckCircleBold } from "react-icons/pi";
 
 // Confirmation that replaces a public form after a successful submission.
 const SubmitSuccess = ({ title, children, onAnother, anotherLabel }) => {
@@ -8,7 +8,7 @@ const SubmitSuccess = ({ title, children, onAnother, anotherLabel }) => {
   useEffect(() => ref.current?.focus(), []);
   return (
     <div className="form-card text-center" role="status">
-      <FaCircleCheck aria-hidden="true" className="mx-auto h-10 w-10 text-green-700" />
+      <PiCheckCircleBold aria-hidden="true" className="mx-auto h-12 w-12 text-green-700" />
       <h2 ref={ref} tabIndex={-1} className="mb-0 mt-4 text-xl font-semibold text-charcoal-950 outline-none">
         {title}
       </h2>

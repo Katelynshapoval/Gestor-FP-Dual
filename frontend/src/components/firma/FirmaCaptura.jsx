@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FaMobileScreenButton, FaPenNib } from "react-icons/fa6";
+import { PiDeviceMobileBold, PiPenNibBold } from "react-icons/pi";
 import FirmaPad from "./FirmaPad.jsx";
 import FirmaConMovil from "./FirmaConMovil.jsx";
 import InlineNotice from "../ui/InlineNotice.jsx";
@@ -12,8 +12,8 @@ const prefiereMovil = () =>
   && !(navigator.maxTouchPoints > 0);
 
 const MODOS = [
-  { id: "movil", label: "Con el móvil", Icon: FaMobileScreenButton },
-  { id: "dibujar", label: "Dibujar aquí", Icon: FaPenNib },
+  { id: "movil", label: "Con el móvil", Icon: PiDeviceMobileBold },
+  { id: "dibujar", label: "Dibujar aquí", Icon: PiPenNibBold },
 ];
 
 // The whole "make a signature" step: draw it here or on a phone through a QR.
@@ -53,7 +53,7 @@ export default function FirmaCaptura({ onListo, textoAceptar = "Guardar firma", 
               modo === id ? "bg-white text-charcoal-950 shadow-card" : "text-muted hover:text-charcoal-900"
             }`}
           >
-            <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+            <Icon aria-hidden="true" className="h-4 w-4" />
             {label}
           </button>
         ))}

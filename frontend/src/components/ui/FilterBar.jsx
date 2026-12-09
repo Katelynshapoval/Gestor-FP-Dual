@@ -1,5 +1,5 @@
 import { Children, isValidElement, useEffect, useId, useState } from "react";
-import { FaChevronDown, FaMagnifyingGlass, FaSliders, FaXmark } from "react-icons/fa6";
+import { PiCaretDownBold, PiMagnifyingGlassBold, PiSlidersHorizontalBold, PiXBold } from "react-icons/pi";
 
 // One filter pattern for every staff list (Phase 4): a search box, labelled
 // selects, the result count (announced politely to screen readers) and a
@@ -44,7 +44,7 @@ export const SearchField = ({ label = "Buscar", value, onChange, placeholder, cl
         {label}
       </label>
       <div className="relative">
-        <FaMagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+        <PiMagnifyingGlassBold aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
         <input
           id={id}
           type="search"
@@ -66,7 +66,7 @@ export const SearchField = ({ label = "Buscar", value, onChange, placeholder, cl
             }}
             className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
           >
-            <FaXmark aria-hidden="true" />
+            <PiXBold aria-hidden="true" />
           </button>
         )}
       </div>
@@ -108,10 +108,10 @@ const FilterBar = ({ children, count, onReset, active, label = "Filtros" }) => {
             aria-controls={panelId}
             onClick={() => setOpen((v) => !v)}
           >
-            <FaSliders aria-hidden="true" />
+            <PiSlidersHorizontalBold aria-hidden="true" />
             Filtros
             {active && <span className="h-2 w-2 rounded-full bg-brand-600" aria-label="(hay filtros aplicados)" />}
-            <FaChevronDown aria-hidden="true" className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+            <PiCaretDownBold aria-hidden="true" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
           </button>
         )}
         <div
@@ -131,7 +131,7 @@ const FilterBar = ({ children, count, onReset, active, label = "Filtros" }) => {
         </p>
         {active && (
           <button type="button" className="btn btn-ghost btn-sm animate-fade-in" onClick={onReset}>
-            <FaXmark aria-hidden="true" /> Quitar filtros
+            <PiXBold aria-hidden="true" /> Quitar filtros
           </button>
         )}
       </div>

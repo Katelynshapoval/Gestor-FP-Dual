@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaKey } from "react-icons/fa6";
+import { PiKeyBold } from "react-icons/pi";
 import { postJSON } from "../utils/api.js";
 import { useConfirm, useToast } from "./feedback/ToastProvider.jsx";
 
@@ -42,7 +42,7 @@ export default function ResetPasswordButton({ idUsuario, nombre }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="btn btn-secondary btn-sm" onClick={reset} disabled={busy}>
-        <FaKey aria-hidden="true" className="h-3 w-3" />
+        <PiKeyBold aria-hidden="true" className="h-3.5 w-3.5" />
         {busy ? "Restableciendo…" : "Resetear contraseña"}
       </button>
       {password && (

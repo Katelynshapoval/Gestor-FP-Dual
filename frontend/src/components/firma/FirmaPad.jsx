@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import SignaturePad from "signature_pad";
-import { FaEraser, FaRotateLeft } from "react-icons/fa6";
+import { PiArrowCounterClockwiseBold, PiEraserBold } from "react-icons/pi";
 import { TINTA, recortarFirma } from "../../utils/firma.js";
 
 // The drawing surface: finger, stylus or mouse, with smooth pressure-aware
@@ -107,10 +107,10 @@ const FirmaPad = forwardRef(function FirmaPad(
         <p className="m-0 text-xs text-muted">{tinta ? "Si no te convence, borra y repite." : "Hazla como en papel: se usará en tus documentos."}</p>
         <div className="flex shrink-0 gap-1.5">
           <button type="button" className="btn btn-ghost btn-sm" onClick={deshacer} disabled={!tinta}>
-            <FaRotateLeft aria-hidden="true" className="h-3 w-3" /> Deshacer
+            <PiArrowCounterClockwiseBold aria-hidden="true" className="h-3.5 w-3.5" /> Deshacer
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={limpiar} disabled={!tinta}>
-            <FaEraser aria-hidden="true" className="h-3 w-3" /> Borrar
+            <PiEraserBold aria-hidden="true" className="h-3.5 w-3.5" /> Borrar
           </button>
         </div>
       </div>

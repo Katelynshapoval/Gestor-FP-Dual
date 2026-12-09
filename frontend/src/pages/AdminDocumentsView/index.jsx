@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useConvocatoriaEstado } from "../../hooks/useConvocatoriaEstado.js";
-import { FaBuildingColumns, FaFileLines, FaHourglassHalf } from "react-icons/fa6";
+import { PiBankBold, PiFileTextBold, PiHourglassMediumBold } from "react-icons/pi";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import Seguimiento from "./Seguimiento.jsx";
@@ -95,7 +95,7 @@ function SummaryCards({ summary }) {
       label: "Documentos",
       value: total,
       hint: alDia == null ? "En seguimiento" : `${alDia} completados · ${pct}%`,
-      Icon: FaFileLines,
+      Icon: PiFileTextBold,
       tone: "bg-surface-100 text-charcoal-700",
       progress: pct,
     },
@@ -103,14 +103,14 @@ function SummaryCards({ summary }) {
       label: "Pendientes",
       value: pendientes,
       hint: "Por generar, subir, firmar o validar",
-      Icon: FaHourglassHalf,
+      Icon: PiHourglassMediumBold,
       tone: "bg-amber-50 text-amber-700",
     },
     {
       label: "Acción del centro",
       value: summary?.accionCentro,
       hint: "Esperan a que el centro actúe",
-      Icon: FaBuildingColumns,
+      Icon: PiBankBold,
       tone: "bg-brand-50 text-brand-700",
     },
   ];
@@ -120,7 +120,7 @@ function SummaryCards({ summary }) {
         <div key={label} className="min-w-0 rounded-lg border border-surface-200 bg-white p-3 shadow-card sm:p-4">
           <div className="flex items-start gap-3">
             <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:flex ${tone}`}>
-              <Icon aria-hidden="true" className="h-4 w-4" />
+              <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
             </span>
             <div className="min-w-0">
               <p className="m-0 text-xs font-medium leading-tight text-charcoal-700 sm:text-sm">{label}</p>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaClock, FaXmark } from "react-icons/fa6";
+import { PiClockBold, PiXBold } from "react-icons/pi";
 import { useUser } from "../../context/UserContext";
 
 // Shown in the last minutes of a session (tokens last 8 hours): whatever is
@@ -25,7 +25,7 @@ export default function SessionWarning() {
       role="status"
       className="animate-slide-down sticky top-0 z-30 mx-4 mt-3 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-card md:mx-6"
     >
-      <FaClock aria-hidden="true" className="mt-0.5 shrink-0 text-amber-600" />
+      <PiClockBold aria-hidden="true" className="mt-0.5 shrink-0 text-amber-600" />
       <p className="m-0 flex-1">
         <strong>Tu sesión termina a las {hora}</strong> (en {minutos} min). Guarda lo que estés
         editando: después tendrás que volver a entrar.
@@ -36,7 +36,7 @@ export default function SessionWarning() {
         aria-label="Cerrar aviso"
         onClick={() => setClosedFor(expiresSoon)}
       >
-        <FaXmark aria-hidden="true" />
+        <PiXBold aria-hidden="true" />
       </button>
     </div>
   );

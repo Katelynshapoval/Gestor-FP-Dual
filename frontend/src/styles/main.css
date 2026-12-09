@@ -42,6 +42,14 @@ body {
   /* Lets <details> (and anything else) animate to and from height: auto. */
   interpolate-size: allow-keywords;
 }
+/* Icons are Phosphor (Bold), whose glyphs sit inside a padded 256 grid:
+   at 1em they look a size smaller than the text, so unsized icons get
+   1.15em. :where() keeps this at zero specificity, so size classes win. */
+:where(svg[viewBox="0 0 256 256"]) {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+}
 /* No single orphaned word at the end of a paragraph. */
 p,
 li,

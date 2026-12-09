@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FaArrowsRotate, FaCircleCheck } from "react-icons/fa6";
+import { PiArrowsClockwiseBold, PiCheckCircleBold } from "react-icons/pi";
 import MotivoDialog from "../../../components/ui/MotivoDialog.jsx";
 import { postJSON } from "../../../utils/api.js";
 import { useToast } from "../../../components/feedback/ToastProvider.jsx";
@@ -62,7 +62,7 @@ export default function RenovacionConvenio({ empresa, convenioStatus, onUpdated 
               className="btn btn-secondary btn-sm mt-2"
               onClick={() => setSustituyendo(true)}
             >
-              <FaArrowsRotate aria-hidden="true" className="text-xs text-brand-600" />
+              <PiArrowsClockwiseBold aria-hidden="true" className="text-xs text-brand-600" />
               Sustituir convenio
             </button>
             <span onClick={(e) => e.stopPropagation()}>
@@ -91,7 +91,7 @@ export default function RenovacionConvenio({ empresa, convenioStatus, onUpdated 
   return (
     <section aria-label="Renovación del convenio" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
       <p className="m-0 flex items-center gap-2 font-semibold">
-        <FaArrowsRotate aria-hidden="true" className="shrink-0 text-amber-700" />
+        <PiArrowsClockwiseBold aria-hidden="true" className="shrink-0 text-amber-700" />
         Convenio por renovar
       </p>
       <p className="m-0 mt-1 break-words text-xs leading-5">
@@ -119,7 +119,7 @@ export default function RenovacionConvenio({ empresa, convenioStatus, onUpdated 
         {pasos.map((p, i) => (
           <li key={p.texto} className={`flex items-start gap-2 text-xs leading-5 ${p.hecho ? "text-amber-800/70 line-through decoration-amber-400" : ""}`}>
             {p.hecho ? (
-              <FaCircleCheck aria-label="Hecho" className="mt-0.5 shrink-0 text-green-700" />
+              <PiCheckCircleBold aria-label="Hecho" className="mt-0.5 shrink-0 text-green-700" />
             ) : (
               <span
                 aria-hidden="true"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FaFileArrowUp, FaStamp } from "react-icons/fa6";
+import { PiFileArrowUpBold, PiStampBold } from "react-icons/pi";
 import { SeccionIntro } from "./Configuracion.jsx";
 import InlineNotice from "../../components/ui/InlineNotice.jsx";
 import { InlineLoading } from "../../components/ui/Loading.jsx";
@@ -123,7 +123,7 @@ export default function FirmaCentro() {
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-surface-300 bg-surface-50 px-6 py-12 text-center">
               <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-700 shadow-card">
-                <FaStamp className="h-4 w-4" />
+                <PiStampBold className="h-[18px] w-[18px]" />
               </span>
               <p className="m-0 max-w-sm text-sm leading-6 text-charcoal-800">
                 Todavía no hay firma del centro. Hasta que la subas, el personal no puede firmar documentos.
@@ -138,7 +138,7 @@ export default function FirmaCentro() {
             Un PNG o JPG con la firma y el sello juntos, como quedan en papel. Cuanto más ajustada al dibujo, mejor.
           </p>
           <label className="file-upload min-h-11 px-3 py-2.5">
-            <FaFileArrowUp className="file-upload-icon" aria-hidden="true" />
+            <PiFileArrowUpBold className="file-upload-icon" aria-hidden="true" />
             <span className="file-upload-text text-sm">{archivo ? archivo.name : "Seleccionar imagen (PNG o JPG)"}</span>
             <input ref={inputRef} type="file" accept="image/png,image/jpeg" aria-label="Imagen de la firma del centro" onChange={elegir} />
           </label>

@@ -1,6 +1,6 @@
 
 import { sectionLabelClass } from "../../../../components/ui/cardStyles";
-import { FaCar, FaPhone, FaRegCircleCheck, FaRegCircleXmark, FaRegEnvelope } from "react-icons/fa6";
+import { PiCarBold, PiCheckCircleBold, PiEnvelopeSimpleBold, PiPhoneBold, PiXCircleBold } from "react-icons/pi";
 import LongText from "../../../../components/ui/LongText.jsx";
 
 const BoolChip = ({ active, label }) => (
@@ -9,7 +9,7 @@ const BoolChip = ({ active, label }) => (
       active ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
     }`}
   >
-    {active ? <FaRegCircleCheck /> : <FaRegCircleXmark />}
+    {active ? <PiCheckCircleBold /> : <PiXCircleBold />}
     {label}
   </span>
 );
@@ -29,11 +29,11 @@ const DatosRapidos = ({ r }) => (
     <p className={sectionLabelClass}>Datos rápidos</p>
 
     <div className="flex flex-col gap-5 rounded-lg border border-surface-200 bg-white p-4 text-sm">
-      <ContactField icon={FaRegEnvelope} label="Email" value={r.email} />
-      <ContactField icon={FaPhone} label="Teléfono" value={r.telalumno} />
+      <ContactField icon={PiEnvelopeSimpleBold} label="Email" value={r.email} />
+      <ContactField icon={PiPhoneBold} label="Teléfono" value={r.telalumno} />
 
       <div className="flex items-start gap-3">
-        <FaCar className="mt-1 flex-shrink-0 text-xl text-red-500" />
+        <PiCarBold className="mt-1 flex-shrink-0 text-xl text-red-500" />
         <div className="flex flex-col gap-2">
           <span className="text-xs font-semibold text-muted">Movilidad</span>
           <div className="flex flex-wrap gap-2">

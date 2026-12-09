@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
+import { PiCaretLeftBold, PiCaretRightBold } from "react-icons/pi";
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -67,7 +67,7 @@ const PaginationBar = ({ pagination, page, disabled = false, onPage, onPageSize,
               disabled={disabled || page <= 1}
               onClick={() => onPage(page - 1)}
             >
-              <FaChevronLeft aria-hidden="true" className="h-3 w-3" />
+              <PiCaretLeftBold aria-hidden="true" className="h-3.5 w-3.5" />
               <span className="sr-only">Anterior</span>
             </button>
 
@@ -110,7 +110,7 @@ const PaginationBar = ({ pagination, page, disabled = false, onPage, onPageSize,
               onClick={() => onPage(page + 1)}
             >
               <span className="sr-only">Siguiente</span>
-              <FaChevronRight aria-hidden="true" className="h-3 w-3" />
+              <PiCaretRightBold aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           </nav>
         )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaHourglassHalf, FaRegCircleCheck, FaRegCircleXmark } from "react-icons/fa6";
+import { PiCheckCircleBold, PiHourglassMediumBold, PiXCircleBold } from "react-icons/pi";
 import { useUrlFilters } from "../../hooks/useUrlFilters.js";
 import { useConvocatoriaEstado } from "../../hooks/useConvocatoriaEstado.js";
 import { coincide } from "../../utils/busqueda.js";
@@ -192,21 +192,21 @@ const AdminCompanyView = () => {
   // Each chip toggles its filter; clicking the active one clears it.
   const chips = [
     // The same four states as the badge on each card, so the numbers add up.
-    { key: "convenio", value: "validado", tone: "bg-green-500/10 text-green-800", Icon: FaRegCircleCheck, text: plural(totalValidado, "convenio validado", "convenios validados") },
+    { key: "convenio", value: "validado", tone: "bg-green-500/10 text-green-800", Icon: PiCheckCircleBold, text: plural(totalValidado, "convenio validado", "convenios validados") },
     ...(totalPendiente
-      ? [{ key: "convenio", value: "pendiente", tone: "bg-amber-100 text-amber-800", Icon: FaHourglassHalf, text: `${totalPendiente} por validar` }]
+      ? [{ key: "convenio", value: "pendiente", tone: "bg-amber-100 text-amber-800", Icon: PiHourglassMediumBold, text: `${totalPendiente} por validar` }]
       : []),
     ...(totalRechazado
-      ? [{ key: "convenio", value: "rechazado", tone: "bg-red-500/10 text-red-800", Icon: FaRegCircleXmark, text: plural(totalRechazado, "rechazado", "rechazados") }]
+      ? [{ key: "convenio", value: "rechazado", tone: "bg-red-500/10 text-red-800", Icon: PiXCircleBold, text: plural(totalRechazado, "rechazado", "rechazados") }]
       : []),
     ...(totalSin
-      ? [{ key: "convenio", value: "sin_convenio", tone: "bg-surface-100 text-charcoal-700", Icon: FaRegCircleXmark, text: `${totalSin} sin convenio` }]
+      ? [{ key: "convenio", value: "sin_convenio", tone: "bg-surface-100 text-charcoal-700", Icon: PiXCircleBold, text: `${totalSin} sin convenio` }]
       : []),
     ...(totalRenovar
-      ? [{ key: "convenio", value: "renovar", tone: "bg-amber-100 text-amber-900", Icon: FaHourglassHalf, text: plural(totalRenovar, "convenio por renovar", "convenios por renovar") }]
+      ? [{ key: "convenio", value: "renovar", tone: "bg-amber-100 text-amber-900", Icon: PiHourglassMediumBold, text: plural(totalRenovar, "convenio por renovar", "convenios por renovar") }]
       : []),
     ...(totalCambios
-      ? [{ key: "cambios", value: "pendiente", tone: "bg-amber-100 text-amber-800", Icon: FaHourglassHalf, text: plural(totalCambios, "cambio pendiente", "cambios pendientes") }]
+      ? [{ key: "cambios", value: "pendiente", tone: "bg-amber-100 text-amber-800", Icon: PiHourglassMediumBold, text: plural(totalCambios, "cambio pendiente", "cambios pendientes") }]
       : []),
   ];
 

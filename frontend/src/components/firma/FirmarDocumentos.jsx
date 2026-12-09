@@ -1,9 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  FaArrowUpRightFromSquare, FaCheck, FaChevronLeft, FaChevronRight, FaCircleCheck, FaCircleXmark,
-  FaMagnifyingGlassMinus, FaMagnifyingGlassPlus, FaPenNib, FaRegClock,
-} from "react-icons/fa6";
+import { PiArrowSquareOutBold, PiCaretLeftBold, PiCaretRightBold, PiCheckBold, PiCheckCircleBold, PiClockBold, PiMagnifyingGlassMinusBold, PiMagnifyingGlassPlusBold, PiPenNibBold, PiXCircleBold } from "react-icons/pi";
 import Modal from "../ui/Modal.jsx";
 import InlineNotice from "../ui/InlineNotice.jsx";
 import { InlineLoading } from "../ui/Loading.jsx";
@@ -76,7 +73,7 @@ export function FirmarTodoBoton({ onDone, className = "btn btn-primary", childre
   if (!n) return null;
   return (
     <button type="button" className={className} onClick={() => abrirFirma({ onDone })}>
-      <FaPenNib aria-hidden="true" className="h-3.5 w-3.5" />
+      <PiPenNibBold aria-hidden="true" className="h-4 w-4" />
       {children || (n === 1 ? "Firmar 1 documento" : `Firmar ${n} documentos`)}
     </button>
   );
@@ -309,7 +306,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
     size = "md";
     cuerpo = (
       <div className="py-8 text-center">
-        <FaCircleCheck aria-hidden="true" className="mx-auto h-10 w-10 text-green-600" />
+        <PiCheckCircleBold aria-hidden="true" className="mx-auto h-12 w-12 text-green-600" />
         <p className="m-0 mt-4 font-semibold text-charcoal-950">
           {uno ? "Este documento ya no está pendiente de tu firma." : "No tienes documentos pendientes de firma."}
         </p>
@@ -353,7 +350,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
       <div>
         <div className="mb-5 flex items-start gap-3 rounded-lg border border-surface-200 bg-surface-50 px-4 py-3">
           <span aria-hidden="true" className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-            <FaPenNib className="h-3.5 w-3.5" />
+            <PiPenNibBold className="h-4 w-4" />
           </span>
           <div className="min-w-0">
             <p className="m-0 text-sm font-semibold text-charcoal-950">
@@ -391,9 +388,9 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
             return (
               <li key={r.id_documento} className="flex items-start gap-3 px-4 py-3">
                 {r.ok ? (
-                  <FaCircleCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                  <PiCheckCircleBold aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-green-600" />
                 ) : (
-                  <FaCircleXmark aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <PiXCircleBold aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-red-600" />
                 )}
                 <div className="min-w-0">
                   <p className="m-0 text-sm font-semibold text-charcoal-950">
@@ -468,7 +465,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
               aria-label={ampliada ? "Ver la página entera" : "Ampliar la página"}
               title={ampliada ? "Ver la página entera" : "Ampliar"}
             >
-              {ampliada ? <FaMagnifyingGlassMinus aria-hidden="true" className="h-3.5 w-3.5" /> : <FaMagnifyingGlassPlus aria-hidden="true" className="h-3.5 w-3.5" />}
+              {ampliada ? <PiMagnifyingGlassMinusBold aria-hidden="true" className="h-4 w-4" /> : <PiMagnifyingGlassPlusBold aria-hidden="true" className="h-4 w-4" />}
             </button>
           </div>
           {visibles.length > 1 && (
@@ -512,9 +509,9 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
               {(actual.firmas || []).map((f) => (
                 <li key={f.rol} className="flex items-center gap-2 text-sm">
                   {f.estado === "FIRMADO" ? (
-                    <FaCheck aria-hidden="true" className="h-3 w-3 shrink-0 text-green-600" />
+                    <PiCheckBold aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-green-600" />
                   ) : (
-                    <FaRegClock aria-hidden="true" className="h-3 w-3 shrink-0 text-amber-600" />
+                    <PiClockBold aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                   )}
                   <span className="font-semibold text-charcoal-800">{f.rol_label}</span>
                   <span className={f.estado === "FIRMADO" ? "text-green-700" : "text-amber-800"}>
@@ -533,7 +530,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
             )}
 
             <button type="button" className="btn btn-secondary btn-sm w-full" onClick={verCompleto}>
-              <FaArrowUpRightFromSquare aria-hidden="true" className="h-3 w-3" /> Ver el documento completo
+              <PiArrowSquareOutBold aria-hidden="true" className="h-3.5 w-3.5" /> Ver el documento completo
             </button>
 
             {visibles.length > 1 && (
@@ -586,7 +583,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
               disabled={firmando || !seleccion.length}
               onClick={() => firmar()}
             >
-              <FaPenNib aria-hidden="true" className="h-3.5 w-3.5" />
+              <PiPenNibBold aria-hidden="true" className="h-4 w-4" />
               {firmando
                 ? "Firmando…"
                 : seleccion.length === 1
@@ -631,7 +628,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
 
 function Flecha({ lado, onClick, disabled }) {
   const izquierda = lado === "izquierda";
-  const Icono = izquierda ? FaChevronLeft : FaChevronRight;
+  const Icono = izquierda ? PiCaretLeftBold : PiCaretRightBold;
   return (
     <button
       type="button"

@@ -1,5 +1,5 @@
 import { avisoRegenerar } from "../utils/documentos.js";
-import { FaFileArrowUp } from "react-icons/fa6";
+import { PiFileArrowUpBold } from "react-icons/pi";
 import { formatBytes, problemaPdf } from "../utils/formatValidation.js";
 import { useRef, useState } from "react";
 import { postForm, postJSON } from "../utils/api.js";
@@ -215,7 +215,7 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
         <div className="mt-3 border-t border-surface-200 pt-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label className="file-upload min-h-10 flex-1 px-3 py-2">
-              <FaFileArrowUp className="file-upload-icon" aria-hidden="true" />
+              <PiFileArrowUpBold className="file-upload-icon" aria-hidden="true" />
               <span className="file-upload-text text-sm">{file ? `${file.name} · ${formatBytes(file.size)}` : `Seleccionar PDF de ${doc.nombre} (máx. 10 MB)`}</span>
               <input
                 ref={inputRef}

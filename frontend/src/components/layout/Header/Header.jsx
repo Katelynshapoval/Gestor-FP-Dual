@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { label } from "../../../utils/labels.js";
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "../../../context/UserContext";
-import { FaAnglesLeft, FaAnglesRight, FaBars, FaKey, FaPenNib, FaRightFromBracket, FaXmark } from "react-icons/fa6";
+import { PiCaretDoubleLeftBold, PiCaretDoubleRightBold, PiKeyBold, PiListBold, PiPenNibBold, PiSignOutBold, PiXBold } from "react-icons/pi";
 import { homeForRole, isActivePath, navForUser } from "../../../navigation.js";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, textarea, [tabindex]:not([tabindex="-1"])';
@@ -48,7 +48,7 @@ const SidebarLink = ({ item, active, collapsed }) => {
       />
       <Icon
         aria-hidden="true"
-        className={`absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors duration-150 ease-out motion-reduce:transition-none ${
+        className={`absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 transition-colors duration-150 ease-out motion-reduce:transition-none ${
           active ? "text-brand-300" : "text-white/55 group-hover:text-white"
         }`}
       />
@@ -76,7 +76,7 @@ const DrawerLink = ({ item, active, onNavigate }) => {
           : "border-transparent text-white/80 hover:border-white/10 hover:bg-white/5 hover:text-white"
       }`}
     >
-      <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${active ? "text-brand-300" : "text-white/55"}`} />
+      <Icon aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${active ? "text-brand-300" : "text-white/55"}`} />
       <span className="truncate">{text}</span>
     </Link>
   );
@@ -174,7 +174,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
               sidebarCollapsed ? "left-1/2 -translate-x-1/2 -translate-y-1/2" : "right-0 -translate-y-1/2"
             }`}
           >
-            {sidebarCollapsed ? <FaAnglesRight aria-hidden="true" /> : <FaAnglesLeft aria-hidden="true" />}
+            {sidebarCollapsed ? <PiCaretDoubleRightBold aria-hidden="true" /> : <PiCaretDoubleLeftBold aria-hidden="true" />}
           </button>
         </div>
 
@@ -195,13 +195,13 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
           <div className="mt-5 flex flex-col gap-1.5 border-t border-white/10 pt-4">
             {tieneFirma && (
               <SidebarLink
-                item={{ to: "/mi-firma", label: "Mi firma", Icon: FaPenNib }}
+                item={{ to: "/mi-firma", label: "Mi firma", Icon: PiPenNibBold }}
                 active={pathname === "/mi-firma"}
                 collapsed={sidebarCollapsed}
               />
             )}
             <SidebarLink
-              item={{ to: "/cambiarPassword", label: "Cambiar contraseña", Icon: FaKey }}
+              item={{ to: "/cambiarPassword", label: "Cambiar contraseña", Icon: PiKeyBold }}
               active={pathname === "/cambiarPassword"}
               collapsed={sidebarCollapsed}
             />
@@ -235,7 +235,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
               onClick={handleLogout}
               className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 text-sm font-semibold text-white/90 outline-none transition-[background-color,border-color,color] duration-150 ease-out hover:border-brand-400/50 hover:bg-brand-500/15 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none"
             >
-              <FaRightFromBracket aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <PiSignOutBold aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
               <span>Salir</span>
             </button>
           </div>
@@ -254,7 +254,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
           aria-controls="menu-movil"
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-2xl outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none"
         >
-          <FaBars aria-hidden="true" />
+          <PiListBold aria-hidden="true" />
         </button>
       </header>
 
@@ -291,7 +291,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
             aria-label="Cerrar menú"
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-2xl outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none"
           >
-            <FaXmark aria-hidden="true" />
+            <PiXBold aria-hidden="true" />
           </button>
         </div>
 
@@ -318,13 +318,13 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
             <div className="mt-auto flex flex-col gap-1.5 border-t border-white/10 pt-4">
               {tieneFirma && (
                 <DrawerLink
-                  item={{ to: "/mi-firma", label: "Mi firma", Icon: FaPenNib }}
+                  item={{ to: "/mi-firma", label: "Mi firma", Icon: PiPenNibBold }}
                   active={pathname === "/mi-firma"}
                   onNavigate={closeDrawer}
                 />
               )}
               <DrawerLink
-                item={{ to: "/cambiarPassword", label: "Cambiar contraseña", Icon: FaKey }}
+                item={{ to: "/cambiarPassword", label: "Cambiar contraseña", Icon: PiKeyBold }}
                 active={pathname === "/cambiarPassword"}
                 onNavigate={closeDrawer}
               />
@@ -333,7 +333,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
                 onClick={handleLogout}
                 className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 text-sm font-semibold text-white/90 outline-none transition-[background-color,border-color,color] duration-150 ease-out hover:border-brand-400/50 hover:bg-brand-500/15 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none"
               >
-                <FaRightFromBracket aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <PiSignOutBold aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
                 <span>Cerrar sesión</span>
               </button>
             </div>

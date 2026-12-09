@@ -1,6 +1,6 @@
 import { formatBytes, MAX_PDF_BYTES, problemaPdf } from "../../utils/formatValidation.js";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { FaCheck, FaFileArrowUp } from "react-icons/fa6";
+import { PiCheckBold, PiFileArrowUpBold } from "react-icons/pi";
 
 // Building blocks for the public multi-step forms (Phase 4, D.3):
 // - every field has a visible label, a required marker, an optional hint and
@@ -145,7 +145,7 @@ export const Stepper = ({ steps, current, onGoTo }) => (
                       : "border-surface-300 bg-white text-muted"
                 }`}
               >
-                {done ? <FaCheck aria-hidden="true" className="h-3.5 w-3.5" /> : i + 1}
+                {done ? <PiCheckBold aria-hidden="true" className="h-4 w-4" /> : i + 1}
               </span>
               <span
                 className={`mt-2 hidden max-w-[8rem] text-center text-xs leading-4 md:block ${
@@ -335,7 +335,7 @@ export const FileField = ({ name, label, file, onChange, error, hint, required, 
       error={shown}
     >
       <label className={`file-upload ${shown ? "border-red-400" : file ? "border-green-300 bg-green-50/40" : ""}`}>
-        <FaFileArrowUp aria-hidden="true" className="file-upload-icon" />
+        <PiFileArrowUpBold aria-hidden="true" className="file-upload-icon" />
         <span className="file-upload-text">
           {file ? (
             <>

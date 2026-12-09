@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { FaXmark } from "react-icons/fa6";
+import { PiXBold } from "react-icons/pi";
 import Modal from "../ui/Modal.jsx";
 
 const FeedbackContext = createContext(null);
@@ -43,7 +43,7 @@ function ToastCard({ toast, onDismiss }) {
         onClick={() => onDismiss(toast.id)}
         aria-label="Cerrar aviso"
       >
-        <FaXmark aria-hidden="true" className="h-3.5 w-3.5" />
+        <PiXBold aria-hidden="true" className="h-4 w-4" />
       </button>
     </div>
   );

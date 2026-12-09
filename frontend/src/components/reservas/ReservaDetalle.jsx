@@ -1,15 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  FaBuilding,
-  FaCalendarDays,
-  FaClockRotateLeft,
-  FaCodeBranch,
-  FaFileContract,
-  FaFileSignature,
-  FaGraduationCap,
-  FaUserGraduate,
-  FaUserTie,
-} from "react-icons/fa6";
+import { PiBuildingsBold, PiCalendarDotsBold, PiClockCounterClockwiseBold, PiGitBranchBold, PiGraduationCapBold, PiScrollBold, PiSignatureBold, PiStudentBold, PiUserBold } from "react-icons/pi";
 import Modal from "../ui/Modal.jsx";
 import MotivoDialog from "../ui/MotivoDialog.jsx";
 import EstadoBadge from "../ui/EstadoBadge.jsx";
@@ -170,7 +160,7 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
               {/* Main column: the documents of the reservation */}
               <div className="min-w-0 space-y-6">
-                <Section title="Documentos de la reserva" Icon={FaFileSignature}>
+                <Section title="Documentos de la reserva" Icon={PiSignatureBold}>
                   {r.estado_reserva === "CANCELADA" ? (
                     <Hint>La reserva está cancelada: sus documentos solo se pueden consultar.</Hint>
                   ) : (
@@ -190,7 +180,7 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
                 </Section>
 
                 {data.historial.length > 0 && (
-                  <Section title="Historial de documentos" Icon={FaClockRotateLeft}>
+                  <Section title="Historial de documentos" Icon={PiClockCounterClockwiseBold}>
                     <ul className="m-0 list-none divide-y divide-surface-200 overflow-hidden rounded-lg border border-surface-200 p-0">
                       {data.historial.map((h) => (
                         <li key={h.id_documento} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -218,7 +208,7 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
 
               {/* Side column: contract type and tutor */}
               <aside className="space-y-4" aria-label="Tipo de contrato y tutor">
-                <Card title="Tipo de contrato" Icon={FaFileContract}>
+                <Card title="Tipo de contrato" Icon={PiScrollBold}>
                   {acciones.cambiar_tipo?.permitido ? (
                     <>
                       <TipoContratoSelect
@@ -250,7 +240,7 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
                 </Card>
 
                 {data.relacionadas?.length > 0 && (
-                  <Card title="Intentos relacionados" Icon={FaCodeBranch}>
+                  <Card title="Intentos relacionados" Icon={PiGitBranchBold}>
                     <ul className="m-0 list-none space-y-2 p-0">
                       {data.relacionadas.map((x) => (
                         <li key={x.id_reserva} className="flex items-start justify-between gap-2">
@@ -275,7 +265,7 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
                   </Card>
                 )}
 
-                <Card title="Tutor de empresa" Icon={FaUserTie}>
+                <Card title="Tutor de empresa" Icon={PiUserBold}>
                   {acciones.asignar_tutor?.permitido ? (
                     <TutorAssignSelect
                       idReserva={r.id_reserva}
@@ -423,11 +413,11 @@ const RELACION_LABEL = {
 // Header strip: who and where, with the reservation state on the right.
 function Resumen({ r }) {
   const items = [
-    { Icon: FaUserGraduate, term: "Alumno", value: r.alumno, extra: r.dni },
-    { Icon: FaBuilding, term: "Empresa", value: r.empresa },
-    { Icon: FaGraduationCap, term: "Especialidad", value: r.especialidad },
+    { Icon: PiStudentBold, term: "Alumno", value: r.alumno, extra: r.dni },
+    { Icon: PiBuildingsBold, term: "Empresa", value: r.empresa },
+    { Icon: PiGraduationCapBold, term: "Especialidad", value: r.especialidad },
     {
-      Icon: FaCalendarDays,
+      Icon: PiCalendarDotsBold,
       term: "Convocatoria",
       value: r.convocatoria,
       extra: r.convocatoria_activa ? "Activa" : null,
@@ -443,7 +433,7 @@ function Resumen({ r }) {
           {items.map(({ Icon, term, value, extra }) => (
             <div key={term} className="flex min-w-0 items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-surface-200 bg-white text-charcoal-600">
-                <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+                <Icon aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{term}</dt>
@@ -470,7 +460,7 @@ function Section({ title, Icon, children }) {
   return (
     <section>
       <h3 className="mb-3 mt-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-        {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5 text-brand-700" />}
+        {Icon && <Icon aria-hidden="true" className="h-4 w-4 text-brand-700" />}
         {title}
       </h3>
       {children}
@@ -483,7 +473,7 @@ function Card({ title, Icon, children }) {
   return (
     <section className="rounded-lg border border-surface-200 bg-white p-4">
       <h3 className="mb-3 mt-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted">
-        {Icon && <Icon aria-hidden="true" className="h-3 w-3 text-brand-700" />}
+        {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5 text-brand-700" />}
         {title}
       </h3>
       {children}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FaLock } from "react-icons/fa6";
+import { PiLockSimpleBold } from "react-icons/pi";
 import Modal from "../ui/Modal.jsx";
 import { useConfirm } from "../feedback/ToastProvider.jsx";
 
@@ -220,7 +220,7 @@ export const LockedField = ({ label, value, hint, className = "" }) => (
     <p className="mb-2 block text-sm font-semibold text-charcoal-800">{label}</p>
     <div className="flex min-h-[38px] items-center justify-between gap-2 rounded-lg border border-dashed border-surface-300 bg-surface-50 px-3 py-2 text-sm text-charcoal-800">
       <span className="min-w-0 break-words">{value || "—"}</span>
-      <FaLock aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400" />
+      <PiLockSimpleBold aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-charcoal-400" />
     </div>
     {hint && <p className="mb-0 mt-1.5 text-xs leading-5 text-muted">{hint}</p>}
   </div>

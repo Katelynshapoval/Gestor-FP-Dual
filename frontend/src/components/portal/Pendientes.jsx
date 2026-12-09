@@ -1,4 +1,4 @@
-import { FaCircleCheck, FaCircleExclamation, FaCircleInfo, FaHourglassHalf } from "react-icons/fa6";
+import { PiCheckCircleBold, PiHourglassMediumBold, PiInfoBold, PiWarningCircleBold } from "react-icons/pi";
 
 // "Qué tienes pendiente" block at the top of the company and student portals
 // (Phase 4, D.3). Items are built by each portal from the data it already
@@ -6,10 +6,10 @@ import { FaCircleCheck, FaCircleExclamation, FaCircleInfo, FaHourglassHalf } fro
 //   tone: "action" (you must do something) · "waiting" (someone else acts)
 //         "info" · "done"
 const TONES = {
-  action: { Icon: FaCircleExclamation, cls: "border-amber-300 bg-amber-50", icon: "text-amber-700", tag: "Te toca" },
-  waiting: { Icon: FaHourglassHalf, cls: "border-surface-200 bg-white", icon: "text-muted", tag: "En espera" },
-  info: { Icon: FaCircleInfo, cls: "border-surface-200 bg-white", icon: "text-charcoal-700", tag: null },
-  done: { Icon: FaCircleCheck, cls: "border-green-200 bg-green-50", icon: "text-green-700", tag: null },
+  action: { Icon: PiWarningCircleBold, cls: "border-amber-300 bg-amber-50", icon: "text-amber-700", tag: "Te toca" },
+  waiting: { Icon: PiHourglassMediumBold, cls: "border-surface-200 bg-white", icon: "text-muted", tag: "En espera" },
+  info: { Icon: PiInfoBold, cls: "border-surface-200 bg-white", icon: "text-charcoal-700", tag: null },
+  done: { Icon: PiCheckCircleBold, cls: "border-green-200 bg-green-50", icon: "text-green-700", tag: null },
 };
 
 const Pendientes = ({ items, titulo = "Qué tienes pendiente" }) => {
@@ -31,7 +31,7 @@ const Pendientes = ({ items, titulo = "Qué tienes pendiente" }) => {
           const t = TONES[item.tone] || TONES.info;
           return (
             <li key={item.key} className={`flex gap-3 rounded-lg border px-4 py-3 ${t.cls}`}>
-              <t.Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${t.icon}`} />
+              <t.Icon aria-hidden="true" className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${t.icon}`} />
               <div className="min-w-0 flex-1">
                 <p className="m-0 text-sm font-semibold text-charcoal-950">
                   {t.tag && <span className="sr-only">{t.tag}: </span>}

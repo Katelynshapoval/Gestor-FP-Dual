@@ -7,16 +7,7 @@ import {
   useState,
 } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-  FaBold,
-  FaCheck,
-  FaClockRotateLeft,
-  FaLink,
-  FaMagnifyingGlass,
-  FaPaperclip,
-  FaPaperPlane,
-  FaTriangleExclamation,
-} from "react-icons/fa6";
+import { PiCheckBold, PiClockCounterClockwiseBold, PiLinkSimpleBold, PiMagnifyingGlassBold, PiPaperPlaneTiltBold, PiPaperclipBold, PiTextBBold, PiWarningBold } from "react-icons/pi";
 import { SeccionIntro } from "../Configuracion/Configuracion.jsx";
 import StatusBadge from "../../components/ui/StatusBadge";
 import InlineNotice from "../../components/ui/InlineNotice";
@@ -90,9 +81,9 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
           Buscar correo
         </label>
         <div className="relative">
-          <FaMagnifyingGlass
+          <PiMagnifyingGlassBold
             aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-charcoal-400"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal-400"
           />
           <input
             id="correos-buscar"
@@ -146,15 +137,15 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
                           />
                         )}
                         {c.lleva_adjuntos && c.n_adjuntos > 0 && (
-                          <FaPaperclip
+                          <PiPaperclipBold
                             title={`Lleva ${c.n_adjuntos === 1 ? "1 adjunto" : `${c.n_adjuntos} adjuntos`}`}
-                            className="h-3 w-3 shrink-0 text-charcoal-500"
+                            className="h-3.5 w-3.5 shrink-0 text-charcoal-500"
                           />
                         )}
                         {c.problemas.length > 0 && (
-                          <FaTriangleExclamation
+                          <PiWarningBold
                             title="Tiene errores: no se envía"
-                            className="h-3.5 w-3.5 shrink-0 text-red-600"
+                            className="h-4 w-4 shrink-0 text-red-600"
                           />
                         )}
                       </span>
@@ -213,7 +204,7 @@ function Chips({ variables, usadas, campo, onInsert }) {
               }`}
             >
               {usada ? (
-                <FaCheck aria-hidden="true" className="h-2.5 w-2.5" />
+                <PiCheckBold aria-hidden="true" className="h-3 w-3" />
               ) : (
                 <span aria-hidden="true" className="text-[0.95em] leading-none">
                   +
@@ -297,7 +288,7 @@ function VistaPrevia({ correo, preview, cargando }) {
                   key={a.id ?? a.nombre}
                   className="inline-flex items-center gap-1 rounded border border-surface-200 bg-white px-2 py-0.5 text-xs text-charcoal-800"
                 >
-                  <FaPaperclip aria-hidden="true" className="h-2.5 w-2.5" />
+                  <PiPaperclipBold aria-hidden="true" className="h-3 w-3" />
                   {a.nombre}
                 </span>
               ))}
@@ -774,9 +765,9 @@ export default function Correos() {
                           onClick={() => setHistorial(true)}
                           className="inline-flex items-center gap-1 font-semibold text-brand-700 underline-offset-2 hover:text-brand-800 hover:underline"
                         >
-                          <FaClockRotateLeft
+                          <PiClockCounterClockwiseBold
                             aria-hidden="true"
-                            className="h-3 w-3"
+                            className="h-3.5 w-3.5"
                           />
                           Historial
                         </button>
@@ -884,7 +875,7 @@ export default function Correos() {
                             onClick={negrita}
                             title="Negrita: **texto**"
                           >
-                            <FaBold aria-hidden="true" /> Negrita
+                            <PiTextBBold aria-hidden="true" /> Negrita
                           </button>
                           <button
                             type="button"
@@ -893,7 +884,7 @@ export default function Correos() {
                             onClick={enlace}
                             title="Enlace: [texto](https://…)"
                           >
-                            <FaLink aria-hidden="true" /> Enlace
+                            <PiLinkSimpleBold aria-hidden="true" /> Enlace
                           </button>
                         </div>
                       </div>
@@ -1026,7 +1017,7 @@ export default function Correos() {
                       disabled={probando || errores.length > 0}
                       title="Te envía este texto, con datos de ejemplo, a tu correo"
                     >
-                      <FaPaperPlane aria-hidden="true" />
+                      <PiPaperPlaneTiltBold aria-hidden="true" />
                       {probando ? "Enviando…" : "Enviarme una prueba"}
                     </button>
                   </footer>

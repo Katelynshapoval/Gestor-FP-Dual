@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { FaLock, FaPenNib, FaUserShield } from "react-icons/fa6";
+import { PiLockSimpleBold, PiPenNibBold, PiShieldCheckBold } from "react-icons/pi";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import { InlineLoading } from "../components/ui/Loading.jsx";
 import FirmaDialog from "../components/firma/FirmaDialog.jsx";
@@ -38,7 +38,7 @@ function TarjetaFirma({ titulo, ayuda, firma, vacio, onCambiar, onEliminar, ocup
       ) : (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-surface-300 bg-surface-50 px-6 py-10 text-center">
           <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-700 shadow-card">
-            <FaPenNib className="h-4 w-4" />
+            <PiPenNibBold className="h-[18px] w-[18px]" />
           </span>
           <p className="m-0 max-w-sm text-sm leading-6 text-charcoal-800">{vacio}</p>
           <button type="button" className="btn btn-primary btn-sm" onClick={onCambiar}>
@@ -140,7 +140,7 @@ export default function MiFirma() {
           <aside className="space-y-4" aria-label="Cómo se usa tu firma">
             <section className="rounded-lg border border-surface-200 bg-white p-5 shadow-card">
               <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-                <FaPenNib aria-hidden="true" className="h-4 w-4 text-brand-700" />
+                <PiPenNibBold aria-hidden="true" className="h-[18px] w-[18px] text-brand-700" />
                 Cómo se usa
               </h2>
               <ul className="m-0 mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-charcoal-700">
@@ -151,7 +151,7 @@ export default function MiFirma() {
             </section>
             <section className="rounded-lg border border-surface-200 bg-surface-50 p-5">
               <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-                <FaLock aria-hidden="true" className="h-4 w-4 text-charcoal-700" />
+                <PiLockSimpleBold aria-hidden="true" className="h-[18px] w-[18px] text-charcoal-700" />
                 Privacidad
               </h2>
               <p className="m-0 mt-3 text-sm leading-6 text-charcoal-700">
@@ -162,7 +162,7 @@ export default function MiFirma() {
             {estado.requiere_tutor && (
               <section className="rounded-lg border border-amber-200 bg-amber-50 p-5">
                 <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-amber-950">
-                  <FaUserShield aria-hidden="true" className="h-4 w-4" />
+                  <PiShieldCheckBold aria-hidden="true" className="h-[18px] w-[18px]" />
                   Menores de edad
                 </h2>
                 <p className="m-0 mt-3 text-sm leading-6 text-amber-950">

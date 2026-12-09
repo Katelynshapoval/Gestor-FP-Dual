@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaCheck, FaEye, FaEyeSlash, FaLightbulb, FaShieldHalved } from "react-icons/fa6";
+import { PiCheckBold, PiEyeBold, PiEyeSlashBold, PiLightbulbBold, PiShieldBold } from "react-icons/pi";
 import { postJSON } from "../utils/api.js";
 import { useUser } from "../context/UserContext.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
@@ -50,7 +50,7 @@ const PasswordInput = ({ id, label, value, onChange, autoComplete, placeholder, 
           aria-label={visible ? `Ocultar ${label.toLowerCase()}` : `Mostrar ${label.toLowerCase()}`}
           aria-pressed={visible}
         >
-          {visible ? <FaEyeSlash aria-hidden="true" className="h-4 w-4" /> : <FaEye aria-hidden="true" className="h-4 w-4" />}
+          {visible ? <PiEyeSlashBold aria-hidden="true" className="h-[18px] w-[18px]" /> : <PiEyeBold aria-hidden="true" className="h-[18px] w-[18px]" />}
         </button>
       </div>
     </div>
@@ -65,7 +65,7 @@ const Requisito = ({ ok, children }) => (
       }`}
       aria-hidden="true"
     >
-      {ok && <FaCheck className="h-2.5 w-2.5" />}
+      {ok && <PiCheckBold className="h-3 w-3" />}
     </span>
     {children}
     <span className="sr-only">{ok ? " (cumplido)" : " (pendiente)"}</span>
@@ -170,7 +170,7 @@ const CambiarPassword = () => {
         <aside className="space-y-4" aria-label="Requisitos y consejos">
           <section className="rounded-lg border border-surface-200 bg-white p-5 shadow-card">
             <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-              <FaShieldHalved aria-hidden="true" className="h-4 w-4 text-brand-700" />
+              <PiShieldBold aria-hidden="true" className="h-[18px] w-[18px] text-brand-700" />
               Tu nueva contraseña
             </h2>
             <div className="mt-4">
@@ -191,7 +191,7 @@ const CambiarPassword = () => {
 
           <section className="rounded-lg border border-surface-200 bg-surface-50 p-5">
             <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-              <FaLightbulb aria-hidden="true" className="h-4 w-4 text-amber-600" />
+              <PiLightbulbBold aria-hidden="true" className="h-[18px] w-[18px] text-amber-600" />
               Consejos
             </h2>
             <ul className="m-0 mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-charcoal-700">

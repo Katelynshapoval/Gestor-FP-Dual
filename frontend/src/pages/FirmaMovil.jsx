@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FaCircleCheck, FaTriangleExclamation } from "react-icons/fa6";
+import { PiCheckCircleBold, PiWarningBold } from "react-icons/pi";
 import FirmaPad from "../components/firma/FirmaPad.jsx";
 import { InlineLoading } from "../components/ui/Loading.jsx";
 import { enviarFirmaMovil, estadoSesionMovil } from "../utils/firma.js";
@@ -96,9 +96,9 @@ export default function FirmaMovil() {
         ) : (
           <div className="animate-scale-in">
             {fase === "enviada" ? (
-              <FaCircleCheck aria-hidden="true" className="mx-auto h-14 w-14 text-green-600" />
+              <PiCheckCircleBold aria-hidden="true" className="mx-auto h-16 w-16 text-green-600" />
             ) : (
-              <FaTriangleExclamation aria-hidden="true" className="mx-auto h-12 w-12 text-amber-500" />
+              <PiWarningBold aria-hidden="true" className="mx-auto h-14 w-14 text-amber-500" />
             )}
             <h1 className="m-0 mt-5 font-display text-xl font-semibold text-charcoal-950">{titulo}</h1>
             <p className="m-0 mx-auto mt-2 max-w-xs text-sm leading-6 text-charcoal-700">{texto}</p>

@@ -1,4 +1,4 @@
-import { FaCalendarCheck, FaCalendarXmark } from "react-icons/fa6";
+import { PiCalendarCheckBold, PiCalendarXBold } from "react-icons/pi";
 import { formatFecha } from "../utils/fechas.js";
 
 // "Abierto / cerrado" notice for visitors (D.1, Phase 4), from
@@ -25,7 +25,7 @@ const ConvocatoriaBanner = ({ estado, className = "" }) => {
   if (abierta) {
     return (
       <div className={`flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-900 ${className}`}>
-        <FaCalendarCheck aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+        <PiCalendarCheckBold aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0" />
         <p className="m-0 text-sm leading-6">
           <strong className="font-semibold">Plazo abierto · convocatoria {activa.nombre}.</strong> Se admiten solicitudes del{" "}
           {formatFecha(activa.fecha_inicio)} al {formatFecha(activa.fecha_fin)}.
@@ -35,7 +35,7 @@ const ConvocatoriaBanner = ({ estado, className = "" }) => {
   }
   return (
     <div className={`flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950 ${className}`}>
-      <FaCalendarXmark aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+      <PiCalendarXBold aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0" />
       <p className="m-0 text-sm leading-6">
         <strong className="font-semibold">El plazo de solicitudes está cerrado.</strong>{" "}
         {proxima

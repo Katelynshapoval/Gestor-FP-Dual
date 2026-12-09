@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FaMagnifyingGlass } from "react-icons/fa6";
+import { PiMagnifyingGlassBold } from "react-icons/pi";
 import { getJSON, postJSON } from "../../utils/api.js";
 import { avisoRegenerar, formatDocumentDate } from "../../utils/documentos.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
@@ -438,7 +438,7 @@ function FilterPanel({
       <div className="grid gap-3 md:grid-cols-[minmax(0,1.7fr)_minmax(12rem,0.8fr)]">
         <Field label="Buscar">
           <span className="relative block">
-            <FaMagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+            <PiMagnifyingGlassBold aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="search"
               className={`${CONTROL_CLASS} pl-9`}

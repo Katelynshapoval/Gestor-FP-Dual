@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaRegClock } from "react-icons/fa6";
+import { PiClockBold } from "react-icons/pi";
 import { isCancelledReserva } from "../../utils/reservaEstados.js";
 import ReservaDetalle from "../../components/reservas/ReservaDetalle.jsx";
 import ReservaResumenBadges from "../../components/reservas/ReservaResumenBadges.jsx";
@@ -15,7 +15,7 @@ const MisReservas = ({ reservations, onChanged }) => {
   if (!reservations || reservations.length === 0) {
     return (
       <div className="rounded-lg border border-surface-200 bg-surface-50 px-6 py-10 text-center">
-        <FaRegClock className="mx-auto mb-2 text-2xl text-surface-300" aria-hidden="true" />
+        <PiClockBold className="mx-auto mb-2 text-2xl text-surface-300" aria-hidden="true" />
         <p className="text-sm text-muted">No tienes alumnos reservados todavía.</p>
       </div>
     );

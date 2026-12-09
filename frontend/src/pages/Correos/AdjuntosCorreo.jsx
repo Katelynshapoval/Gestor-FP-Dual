@@ -1,12 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  FaDownload,
-  FaFilePdf,
-  FaFileSignature,
-  FaPlus,
-  FaTrashCan,
-  FaUpload,
-} from "react-icons/fa6";
+import { PiDownloadSimpleBold, PiFilePdfBold, PiPlusBold, PiSignatureBold, PiTrashBold, PiUploadSimpleBold } from "react-icons/pi";
 import InlineNotice from "../../components/ui/InlineNotice";
 import {
   useConfirm,
@@ -210,14 +203,14 @@ export default function AdjuntosCorreo({ correo, lleva, onLleva, onCambio }) {
             {correo.adjuntos.map((a) => (
               <li key={a.id} className="flex items-center gap-3 px-3 py-2.5">
                 {a.tipo === "DOCUMENTO" ? (
-                  <FaFileSignature
+                  <PiSignatureBold
                     aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-brand-700"
+                    className="h-[18px] w-[18px] shrink-0 text-brand-700"
                   />
                 ) : (
-                  <FaFilePdf
+                  <PiFilePdfBold
                     aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-red-700"
+                    className="h-[18px] w-[18px] shrink-0 text-red-700"
                   />
                 )}
                 <div className="min-w-0 flex-1">
@@ -237,7 +230,7 @@ export default function AdjuntosCorreo({ correo, lleva, onLleva, onCambio }) {
                     onClick={() => descargar(a)}
                     title="Descargar el PDF"
                   >
-                    <FaDownload aria-hidden="true" />
+                    <PiDownloadSimpleBold aria-hidden="true" />
                     <span className="sr-only">Descargar {a.nombre}</span>
                   </button>
                 )}
@@ -248,7 +241,7 @@ export default function AdjuntosCorreo({ correo, lleva, onLleva, onCambio }) {
                   disabled={Boolean(ocupado)}
                   title="Quitar este adjunto"
                 >
-                  <FaTrashCan aria-hidden="true" />
+                  <PiTrashBold aria-hidden="true" />
                   <span className="sr-only">Quitar {a.nombre}</span>
                 </button>
               </li>
@@ -259,7 +252,7 @@ export default function AdjuntosCorreo({ correo, lleva, onLleva, onCambio }) {
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-lg border border-surface-200 bg-surface-50 p-3">
             <p className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-900">
-              <FaFileSignature aria-hidden="true" className="text-brand-700" />
+              <PiSignatureBold aria-hidden="true" className="text-brand-700" />
               Documento de la solicitud
             </p>
             {correo.sin_documentos_motivo ? (
@@ -293,7 +286,7 @@ export default function AdjuntosCorreo({ correo, lleva, onLleva, onCambio }) {
                             : "Aún no hay plantilla activa de este documento"
                         }
                       >
-                        <FaPlus aria-hidden="true" />
+                        <PiPlusBold aria-hidden="true" />
                         {ocupado === `doc-${d.documento}`
                           ? "Añadiendo…"
                           : `Adjuntar ${d.nombre}`}
@@ -311,7 +304,7 @@ export default function AdjuntosCorreo({ correo, lleva, onLleva, onCambio }) {
           </div>
           <div className="rounded-lg border border-surface-200 bg-surface-50 p-3">
             <p className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-900">
-              <FaFilePdf aria-hidden="true" className="text-red-700" />
+              <PiFilePdfBold aria-hidden="true" className="text-red-700" />
               PDF fijo
             </p>
             <p className="m-0 mt-1 text-xs leading-5 text-muted">
@@ -329,7 +322,7 @@ export default function AdjuntosCorreo({ correo, lleva, onLleva, onCambio }) {
                     : "Un PDF fijo que se envía igual a todos (por ejemplo, una guía)"
                 }
               >
-                <FaUpload aria-hidden="true" />
+                <PiUploadSimpleBold aria-hidden="true" />
                 {ocupado === "subir" ? "Subiendo…" : "Subir PDF"}
               </button>
             </div>

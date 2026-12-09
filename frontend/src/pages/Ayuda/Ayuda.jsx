@@ -1,18 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  FaArrowLeft,
-  FaArrowRight,
-  FaBookOpen,
-  FaBuilding,
-  FaChevronDown,
-  FaCircleQuestion,
-  FaGraduationCap,
-  FaMagnifyingGlass,
-  FaUserShield,
-  FaUsersGear,
-  FaXmark,
-} from "react-icons/fa6";
+import { PiArrowLeftBold, PiArrowRightBold, PiBookOpenBold, PiBuildingsBold, PiCaretDownBold, PiGraduationCapBold, PiMagnifyingGlassBold, PiQuestionBold, PiShieldCheckBold, PiUserGearBold, PiXBold } from "react-icons/pi";
 import PageHeader from "../../components/ui/PageHeader";
 import { Bar, InlineLoading, useAparecer } from "../../components/ui/Loading.jsx";
 import { getJSON } from "../../utils/api";
@@ -22,10 +10,10 @@ import { faqParaRol, PERFILES } from "./faq.js";
 import { manualHtml, parseManual, searchManual } from "./manual.js";
 
 const PERFIL_ICONOS = {
-  "#administrador": FaUserShield,
-  "#coordinador": FaUsersGear,
-  "#empresa": FaBuilding,
-  "#alumno": FaGraduationCap,
+  "#administrador": PiShieldCheckBold,
+  "#coordinador": PiUserGearBold,
+  "#empresa": PiBuildingsBold,
+  "#alumno": PiGraduationCapBold,
 };
 
 const SECCIONES_PAGINA = ["preguntas", "manual"];
@@ -43,7 +31,7 @@ function ProfileCards({ perfiles, onGo }) {
   return (
     <ul className={`m-0 mb-10 grid list-none gap-3 p-0 ${COLUMNAS[perfiles.length] || "grid-cols-2 xl:grid-cols-4"}`}>
       {perfiles.map((perfil) => {
-        const Icon = PERFIL_ICONOS[perfil.href] || FaBookOpen;
+        const Icon = PERFIL_ICONOS[perfil.href] || PiBookOpenBold;
         return (
           <li key={perfil.href}>
             <a
@@ -52,13 +40,13 @@ function ProfileCards({ perfiles, onGo }) {
               className="group flex h-full min-w-0 flex-col rounded-lg border border-surface-200 bg-white p-4 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-brand-200 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30"
             >
               <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-600 group-hover:text-white">
-                <Icon aria-hidden="true" className="h-4 w-4" />
+                <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
               </span>
               <span className="break-words font-semibold text-charcoal-950 sm:mb-1">{perfil.title}</span>
               <span className="mb-3 hidden text-sm leading-5 text-muted sm:block">{perfil.text}</span>
               <span className="mt-auto hidden items-center sm:inline-flex gap-1.5 text-sm font-semibold text-brand-700">
                 Ver la guía
-                <FaArrowRight aria-hidden="true" className="h-3 w-3 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                <PiArrowRightBold aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </span>
             </a>
           </li>
@@ -74,7 +62,7 @@ function SearchBox({ value, onChange }) {
       <label htmlFor="ayuda-buscar" className="sr-only">
         Buscar en la ayuda
       </label>
-      <FaMagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal-400" />
+      <PiMagnifyingGlassBold aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-charcoal-400" />
       <input
         id="ayuda-buscar"
         type="search"
@@ -91,7 +79,7 @@ function SearchBox({ value, onChange }) {
           aria-label="Borrar la búsqueda"
           className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-charcoal-500 hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
         >
-          <FaXmark aria-hidden="true" className="h-4 w-4" />
+          <PiXBold aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
       )}
     </div>
@@ -108,9 +96,9 @@ function FaqList({ items, hasAnchor, onGo }) {
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3.5 font-semibold text-charcoal-950 outline-none marker:content-none hover:bg-surface-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/30 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 break-words">{item.q}</span>
-            <FaChevronDown
+            <PiCaretDownBold
               aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 text-charcoal-400 transition-transform duration-150 group-open:rotate-180 group-open:text-brand-600"
+              className="h-4 w-4 shrink-0 text-charcoal-400 transition-transform duration-150 group-open:rotate-180 group-open:text-brand-600"
             />
           </summary>
           <div className="border-t border-surface-200 px-4 pb-4 pt-3 text-sm leading-6 text-charcoal-800">
@@ -122,7 +110,7 @@ function FaqList({ items, hasAnchor, onGo }) {
                 className="mt-3 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"
               >
                 Ver en el manual
-                <FaArrowRight aria-hidden="true" className="h-3 w-3" />
+                <PiArrowRightBold aria-hidden="true" className="h-3.5 w-3.5" />
               </a>
             )}
           </div>
@@ -156,7 +144,7 @@ function SearchResults({ query, preguntas, hits, hasAnchor, onGo }) {
   if (!preguntas.length && !hits.length) {
     return (
       <div className="rounded-lg border border-dashed border-surface-300 bg-white px-6 py-10 text-center">
-        <FaMagnifyingGlass aria-hidden="true" className="mx-auto mb-3 h-5 w-5 text-charcoal-300" />
+        <PiMagnifyingGlassBold aria-hidden="true" className="mx-auto mb-3 h-6 w-6 text-charcoal-300" />
         <p className="m-0 font-semibold text-charcoal-900">Nada coincide con «{query}»</p>
         <p className="m-0 mt-1 text-sm text-muted">Prueba con otras palabras o recorre el manual por capítulos.</p>
       </div>
@@ -195,7 +183,7 @@ function ChapterNav({ chapters, active, onGo, loading }) {
         onClick={(event) => onGo(event, "preguntas")}
         className="mb-5 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-charcoal-900 hover:bg-surface-100"
       >
-        <FaCircleQuestion aria-hidden="true" className="h-3.5 w-3.5 text-brand-600" />
+        <PiQuestionBold aria-hidden="true" className="h-4 w-4 text-brand-600" />
         Preguntas frecuentes
       </a>
       <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-widest text-muted">Manual</p>
@@ -305,7 +293,7 @@ function ChapterReader({ intro, chapters, chapter, onGo }) {
             onClick={(event) => onGo(event, prev.id)}
             className="group flex min-w-0 items-center gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 hover:border-brand-200"
           >
-            <FaArrowLeft aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-charcoal-400 group-hover:text-brand-600" />
+            <PiArrowLeftBold aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400 group-hover:text-brand-600" />
             <span className="min-w-0">
               <span className="block text-xs text-muted">Anterior</span>
               <span className="block truncate font-semibold text-charcoal-950">{prev.title}</span>
@@ -324,7 +312,7 @@ function ChapterReader({ intro, chapters, chapter, onGo }) {
               <span className="block text-xs text-muted">Siguiente</span>
               <span className="block truncate font-semibold text-charcoal-950">{next.title}</span>
             </span>
-            <FaArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-charcoal-400 group-hover:text-brand-600" />
+            <PiArrowRightBold aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400 group-hover:text-brand-600" />
           </a>
         )}
       </footer>
@@ -485,7 +473,7 @@ export default function Ayuda() {
           <section id="manual" className="mt-12 scroll-mt-24">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 flex items-center gap-2 font-display text-xl font-semibold text-charcoal-950">
-                <FaBookOpen aria-hidden="true" className="h-4 w-4 text-brand-600" />
+                <PiBookOpenBold aria-hidden="true" className="h-[18px] w-[18px] text-brand-600" />
                 Manual de usuario
               </h2>
               {chapters.length > 0 && (

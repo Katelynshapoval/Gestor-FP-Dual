@@ -1,49 +1,38 @@
 // One place for the menu of each role, the page titles and each role's home
 // page (D.1). Hiding an entry is not security: RequireRole and the backend
 // decide access.
-import {
-  FaBuilding,
-  FaClipboardList,
-  FaFileLines,
-  FaGaugeHigh,
-  FaHouse,
-  FaRightToBracket,
-  FaUserGraduate,
-  FaUsers,
-  FaCircleQuestion,
-  FaGear,
-} from "react-icons/fa6";
+import { PiBuildingsBold, PiClipboardTextBold, PiFileTextBold, PiGearSixBold, PiHouseSimpleBold, PiQuestionBold, PiSignInBold, PiSquaresFourBold, PiStudentBold, PiUsersBold } from "react-icons/pi";
 
 export const STAFF = ["ADMINISTRADOR", "COORDINADOR"];
 export const isStaff = (user) => STAFF.includes(user?.rol);
 
 const PUBLIC_NAV = [
-  { to: "/", label: "Inicio", Icon: FaHouse, end: true },
-  { to: "/addDualStudent", label: "Solicitud de alumno", Icon: FaUserGraduate },
-  { to: "/addCompanyRequest", label: "Solicitud de empresa", Icon: FaBuilding },
-  { to: "/login", label: "Acceder", Icon: FaRightToBracket },
-  { to: "/ayuda", label: "Ayuda", Icon: FaCircleQuestion },
+  { to: "/", label: "Inicio", Icon: PiHouseSimpleBold, end: true },
+  { to: "/addDualStudent", label: "Solicitud de alumno", Icon: PiStudentBold },
+  { to: "/addCompanyRequest", label: "Solicitud de empresa", Icon: PiBuildingsBold },
+  { to: "/login", label: "Acceder", Icon: PiSignInBold },
+  { to: "/ayuda", label: "Ayuda", Icon: PiQuestionBold },
 ];
 
 const STAFF_NAV = [
-  { to: "/panel", label: "Panel", Icon: FaGaugeHigh },
-  { to: "/alumnos", label: "Alumnos", Icon: FaUserGraduate },
-  { to: "/empresas", label: "Empresas", Icon: FaBuilding },
-  { to: "/reservas", label: "Reservas", Icon: FaClipboardList },
-  { to: "/documentos", label: "Documentos", Icon: FaFileLines },
-  { to: "/configuracion", label: "Configuración", Icon: FaGear, roles: ["ADMINISTRADOR"] },
-  { to: "/ayuda", label: "Ayuda", Icon: FaCircleQuestion },
+  { to: "/panel", label: "Panel", Icon: PiSquaresFourBold },
+  { to: "/alumnos", label: "Alumnos", Icon: PiStudentBold },
+  { to: "/empresas", label: "Empresas", Icon: PiBuildingsBold },
+  { to: "/reservas", label: "Reservas", Icon: PiClipboardTextBold },
+  { to: "/documentos", label: "Documentos", Icon: PiFileTextBold },
+  { to: "/configuracion", label: "Configuración", Icon: PiGearSixBold, roles: ["ADMINISTRADOR"] },
+  { to: "/ayuda", label: "Ayuda", Icon: PiQuestionBold },
 ];
 
 const EMPRESA_NAV = [
-  { to: "/companyMain", label: "Mi empresa", Icon: FaBuilding },
-  { to: "/alumnos", label: "Alumnos disponibles", Icon: FaUsers },
-  { to: "/ayuda", label: "Ayuda", Icon: FaCircleQuestion },
+  { to: "/companyMain", label: "Mi empresa", Icon: PiBuildingsBold },
+  { to: "/alumnos", label: "Alumnos disponibles", Icon: PiUsersBold },
+  { to: "/ayuda", label: "Ayuda", Icon: PiQuestionBold },
 ];
 
 const ALUMNO_NAV = [
-  { to: "/studentMain", label: "Mi proceso Dual", Icon: FaUserGraduate },
-  { to: "/ayuda", label: "Ayuda", Icon: FaCircleQuestion },
+  { to: "/studentMain", label: "Mi proceso Dual", Icon: PiStudentBold },
+  { to: "/ayuda", label: "Ayuda", Icon: PiQuestionBold },
 ];
 
 export function navForUser(user) {

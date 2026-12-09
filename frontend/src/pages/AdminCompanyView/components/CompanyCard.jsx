@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaBuilding, FaCheck, FaFileLines, FaHourglassHalf, FaPen, FaPlus, FaRegCircleCheck, FaRegCircleXmark, FaXmark } from "react-icons/fa6";
+import { PiBuildingsBold, PiCheckBold, PiCheckCircleBold, PiFileTextBold, PiHourglassMediumBold, PiPencilSimpleBold, PiPlusBold, PiXBold, PiXCircleBold } from "react-icons/pi";
 import { formatDate, InfoRow } from "../helpers";
 
 import {
@@ -152,7 +152,7 @@ const EspecialidadList = ({
         <p className={sectionLabelBaseClass}>Especialidades solicitadas</p>
         {canEdit && missing.length > 0 && !adding && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(true)}>
-            <FaPlus aria-hidden="true" className="h-3 w-3" />
+            <PiPlusBold aria-hidden="true" className="h-3.5 w-3.5" />
             Añadir ciclo
           </button>
         )}
@@ -195,7 +195,7 @@ const EspecialidadList = ({
                       aria-label={`Guardar plazas de ${cicloLabel(e)}`}
                       title="Guardar"
                     >
-                      <FaCheck aria-hidden="true" className="h-3.5 w-3.5" />
+                      <PiCheckBold aria-hidden="true" className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -205,7 +205,7 @@ const EspecialidadList = ({
                       aria-label="Cancelar"
                       title="Cancelar"
                     >
-                      <FaXmark aria-hidden="true" className="h-3.5 w-3.5" />
+                      <PiXBold aria-hidden="true" className="h-4 w-4" />
                     </button>
                   </span>
                 ) : (
@@ -221,7 +221,7 @@ const EspecialidadList = ({
                         aria-label={`Cambiar plazas de ${cicloLabel(e)}`}
                         title="Cambiar plazas"
                       >
-                        <FaPen aria-hidden="true" className="h-4 w-4" />
+                        <PiPencilSimpleBold aria-hidden="true" className="h-[18px] w-[18px]" />
                       </button>
                     )}
                   </span>
@@ -297,10 +297,10 @@ function AddRow({ missing, newEspId, newCantidad, setNewEspId, setNewCantidad, s
       />
       <span className="flex gap-1">
         <button type="button" className={iconBtnClass} disabled={saving || !newEspId} onClick={onAdd} aria-label="Añadir ciclo" title="Añadir">
-          <FaCheck aria-hidden="true" className="h-3.5 w-3.5" />
+          <PiCheckBold aria-hidden="true" className="h-4 w-4" />
         </button>
         <button type="button" className={iconBtnClass} disabled={saving} onClick={onCancel} aria-label="Cancelar" title="Cancelar">
-          <FaXmark aria-hidden="true" className="h-3.5 w-3.5" />
+          <PiXBold aria-hidden="true" className="h-4 w-4" />
         </button>
       </span>
     </div>
@@ -401,22 +401,22 @@ const CompanyCard = ({
     validado: {
       label: "Convenio validado",
       cls: "bg-green-500/10 text-green-800",
-      Icon: FaRegCircleCheck,
+      Icon: PiCheckCircleBold,
     },
     rechazado: {
       label: "Convenio rechazado",
       cls: "bg-red-500/10 text-red-800",
-      Icon: FaRegCircleXmark,
+      Icon: PiXCircleBold,
     },
     pendiente: {
       label: "Convenio pendiente de validar",
       cls: "bg-amber-100 text-amber-800",
-      Icon: FaHourglassHalf,
+      Icon: PiHourglassMediumBold,
     },
     sin_convenio: {
       label: "Sin convenio",
       cls: "bg-red-500/10 text-red-800",
-      Icon: FaRegCircleXmark,
+      Icon: PiXCircleBold,
     },
   };
   const { label, cls, Icon } = statusConfig[convenioStatus];
@@ -452,7 +452,7 @@ const CompanyCard = ({
       <div className={cardHeaderGrid} onClick={() => onToggle(id)}>
         <div className={cardHeaderName}>
           <p className={`${cardNameClass} flex min-w-0 items-start gap-2`}>
-            <FaBuilding aria-hidden="true" className="mt-1 shrink-0 text-brand-600" />
+            <PiBuildingsBold aria-hidden="true" className="mt-1 shrink-0 text-brand-600" />
             <span className="min-w-0 break-words">{razonSocial}</span>
             <span className="hidden shrink-0 text-xs text-muted sm:inline">
               ({empresa.cif})
@@ -470,7 +470,7 @@ const CompanyCard = ({
             <span
               className={`${signedBadgeClass} max-w-full bg-amber-100 text-amber-800`}
             >
-              <FaHourglassHalf className="text-sm" />
+              <PiHourglassMediumBold className="text-sm" />
               Cambios pendientes
             </span>
           ) : null}
@@ -653,7 +653,7 @@ const CompanyCard = ({
                             onClick={() => onViewConvenio(empresa)}
                             className="btn btn-secondary btn-sm"
                           >
-                            <FaFileLines aria-hidden="true" className="text-brand-600" />
+                            <PiFileTextBold aria-hidden="true" className="text-brand-600" />
                             Ver convenio
                           </button>
                           {convenioStatus === "pendiente" && (
@@ -662,7 +662,7 @@ const CompanyCard = ({
                               onClick={() => onViewConvenio(empresa)}
                               className="btn btn-primary btn-sm"
                             >
-                              <FaCheck aria-hidden="true" />
+                              <PiCheckBold aria-hidden="true" />
                               Validar
                             </button>
                           )}

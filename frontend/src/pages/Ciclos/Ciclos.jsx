@@ -2,7 +2,7 @@
 // switching them on or off; a ciclo is never deleted. Its code and shift are
 // fixed once applications, offers or students use it (the API refuses too).
 import { useCallback, useEffect, useId, useState } from "react";
-import { FaPlus } from "react-icons/fa6";
+import { PiPlusBold } from "react-icons/pi";
 import { getJSON, postJSON, putJSON } from "../../utils/api.js";
 import { SeccionIntro } from "../Configuracion/Configuracion.jsx";
 import StatusBadge from "../../components/ui/StatusBadge.jsx";
@@ -300,7 +300,7 @@ export default function Ciclos() {
           <span />
         )}
         <button type="button" className="btn btn-primary shrink-0 shadow-none" onClick={() => setDialogo({ ciclo: null })}>
-          <FaPlus aria-hidden="true" className="text-xs" />
+          <PiPlusBold aria-hidden="true" className="text-xs" />
           Nuevo ciclo
         </button>
       </div>

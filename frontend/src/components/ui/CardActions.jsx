@@ -1,4 +1,4 @@
-import { FaChevronDown, FaPen } from "react-icons/fa6";
+import { PiCaretDownBold, PiPencilSimpleBold } from "react-icons/pi";
 
 // The two buttons at the top right of a list card (Alumnos, Empresas):
 // edit and show/hide details, identical in size and style so they read as a
@@ -15,7 +15,7 @@ export default function CardActions({ nombre, expanded, onToggle, onEdit = null 
     <div className="flex shrink-0 items-center gap-1.5">
       {onEdit && (
         <button type="button" title="Editar datos" aria-label={`Editar los datos de ${nombre}`} className={BTN} onClick={stop(onEdit)}>
-          <FaPen aria-hidden="true" className="h-3.5 w-3.5" />
+          <PiPencilSimpleBold aria-hidden="true" className="h-4 w-4" />
         </button>
       )}
       <button
@@ -26,9 +26,9 @@ export default function CardActions({ nombre, expanded, onToggle, onEdit = null 
         className={BTN}
         onClick={stop(onToggle)}
       >
-        <FaChevronDown
+        <PiCaretDownBold
           aria-hidden="true"
-          className={`h-3.5 w-3.5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+          className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
         />
       </button>
     </div>

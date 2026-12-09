@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  FaArrowRightLong,
-  FaArrowsRotate,
-  FaBuilding,
-  FaCircleCheck,
-  FaClipboardList,
-  FaFileLines,
-  FaPenToSquare,
-  FaRotateRight,
-  FaUserGraduate,
-} from "react-icons/fa6";
+import { PiArrowClockwiseBold, PiArrowRightBold, PiArrowsClockwiseBold, PiBuildingsBold, PiCheckCircleBold, PiClipboardTextBold, PiFileTextBold, PiNotePencilBold, PiStudentBold } from "react-icons/pi";
 import PageHeader from "../../components/ui/PageHeader";
 import { FilterSelect } from "../../components/ui/FilterBar.jsx";
 import { getJSON } from "../../utils/api.js";
@@ -35,7 +25,7 @@ function tareas(c, conv) {
       plural: "solicitudes de alumnos por revisar",
       hint: "Revisa CV y Anexo DGA y valida o rechaza la solicitud.",
       to: `/alumnos?${qs({ convocatoria: nombre, estado: "PENDIENTE" })}`,
-      Icon: FaUserGraduate,
+      Icon: PiStudentBold,
     },
     {
       key: "empresas",
@@ -44,7 +34,7 @@ function tareas(c, conv) {
       plural: "solicitudes de empresas por revisar",
       hint: "Se valida al validar su convenio firmado, o con «Validar solicitud» si conserva el convenio de otro año.",
       to: `/empresas?${qs({ curso: nombre, estado: "PENDIENTE" })}`,
-      Icon: FaBuilding,
+      Icon: PiBuildingsBold,
     },
     {
       key: "renovar",
@@ -53,7 +43,7 @@ function tareas(c, conv) {
       plural: "convenios por renovar",
       hint: "Una empresa cambió sus ciclos o se sustituyó su convenio: generar el nuevo, esperar la firma y validarlo.",
       to: `/empresas?${qs({ curso: nombre, convenio: "renovar" })}`,
-      Icon: FaArrowsRotate,
+      Icon: PiArrowsClockwiseBold,
     },
     {
       key: "documentos",
@@ -62,7 +52,7 @@ function tareas(c, conv) {
       plural: "documentos esperan al centro",
       hint: "Generar, firmar como centro, validar o rechazar.",
       to: `/documentos?${qs({ convocatoria: id, accionPendiente: "CENTRO" })}`,
-      Icon: FaFileLines,
+      Icon: PiFileTextBold,
     },
     {
       key: "cambios",
@@ -71,7 +61,7 @@ function tareas(c, conv) {
       plural: "cambios de datos de empresa por aprobar",
       hint: "Las empresas proponen cambios; se aplican cuando el centro los aprueba.",
       to: `/empresas?${qs({ curso: nombre, cambios: "pendiente" })}`,
-      Icon: FaPenToSquare,
+      Icon: PiNotePencilBold,
     },
     {
       key: "cambiosAlumno",
@@ -80,7 +70,7 @@ function tareas(c, conv) {
       plural: "cambios de datos de alumnos por aprobar",
       hint: "Los alumnos corrigen sus datos; se aplican cuando el centro los aprueba.",
       to: `/alumnos?${qs({ convocatoria: nombre, cambios: "pendiente" })}`,
-      Icon: FaPenToSquare,
+      Icon: PiNotePencilBold,
     },
   ];
 }
@@ -119,11 +109,11 @@ const TareaCard = ({ t }) => {
             {t.n === 1 ? t.singular : t.plural}
           </span>
           {done ? (
-            <FaCircleCheck aria-label="Al día" className="shrink-0 text-green-700" />
+            <PiCheckCircleBold aria-label="Al día" className="shrink-0 text-green-700" />
           ) : (
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" aria-label="Pendiente" role="img" />
           )}
-          <FaArrowRightLong aria-hidden="true" className="shrink-0 text-brand-700" />
+          <PiArrowRightBold aria-hidden="true" className="shrink-0 text-brand-700" />
         </div>
         <div className="hidden items-start justify-between gap-3 sm:flex">
           <span
@@ -131,11 +121,11 @@ const TareaCard = ({ t }) => {
               done ? "border-surface-200 bg-surface-50 text-muted" : "border-amber-200 bg-amber-50 text-amber-800"
             }`}
           >
-            <t.Icon aria-hidden="true" className="h-4 w-4" />
+            <t.Icon aria-hidden="true" className="h-5 w-5" />
           </span>
           {done ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-green-800">
-              <FaCircleCheck aria-hidden="true" /> Al día
+              <PiCheckCircleBold aria-hidden="true" /> Al día
             </span>
           ) : (
             <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">
@@ -152,7 +142,7 @@ const TareaCard = ({ t }) => {
         <p className="m-0 hidden text-xs leading-5 text-muted sm:block">{t.hint}</p>
         <span className="mt-auto hidden items-center gap-2 text-sm font-semibold text-brand-700 sm:inline-flex">
           <span className="sr-only">{text}: </span>Ver lista
-          <FaArrowRightLong aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none" />
+          <PiArrowRightBold aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none" />
         </span>
       </Link>
     </li>
@@ -225,7 +215,7 @@ const Panel = () => {
                 className="min-w-48"
               />
               <button type="button" className="btn btn-secondary" onClick={load} disabled={status === "refreshing"}>
-                <FaRotateRight aria-hidden="true" className={status === "refreshing" ? "animate-spin" : ""} />
+                <PiArrowClockwiseBold aria-hidden="true" className={status === "refreshing" ? "animate-spin" : ""} />
                 Actualizar
               </button>
             </div>
@@ -284,7 +274,7 @@ const Panel = () => {
           {/* No grand total: an annex awaiting validation is both a document and a reservation task. */}
           {nadaPendiente && (
             <p role="status" className="m-0 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-900">
-              <FaCircleCheck aria-hidden="true" /> No hay nada pendiente para el centro en esta convocatoria.
+              <PiCheckCircleBold aria-hidden="true" /> No hay nada pendiente para el centro en esta convocatoria.
             </p>
           )}
 
@@ -328,7 +318,7 @@ const Panel = () => {
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-3">
-                      <FaClipboardList aria-hidden="true" className={`h-4 w-4 shrink-0 ${g.n > 0 ? "text-muted" : "text-charcoal-300"}`} />
+                      <PiClipboardTextBold aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${g.n > 0 ? "text-muted" : "text-charcoal-300"}`} />
                       <span className="min-w-0">
                         <span className={`block text-sm ${g.n > 0 ? "font-semibold text-charcoal-950" : "font-medium text-muted"}`}>{g.label}</span>
                         <span className="block text-xs text-muted">

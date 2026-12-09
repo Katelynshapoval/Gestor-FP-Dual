@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaChevronDown, FaRotateLeft } from "react-icons/fa6";
+import { PiArrowCounterClockwiseBold, PiCaretDownBold } from "react-icons/pi";
 import Modal from "../../components/ui/Modal";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { formatFecha } from "../../utils/fechas";
@@ -49,9 +49,9 @@ export default function HistorialDialog({
                   aria-expanded={expandida}
                   onClick={() => setAbierta(expandida ? null : h.version)}
                 >
-                  <FaChevronDown
+                  <PiCaretDownBold
                     aria-hidden="true"
-                    className={`h-3 w-3 shrink-0 text-muted transition-transform ${expandida ? "rotate-180" : ""}`}
+                    className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${expandida ? "rotate-180" : ""}`}
                   />
                   Versión {h.version}
                   <span className="font-normal text-muted">
@@ -73,7 +73,7 @@ export default function HistorialDialog({
                     disabled={Boolean(restaurando)}
                     onClick={() => onRestaurar(h.version)}
                   >
-                    <FaRotateLeft aria-hidden="true" />
+                    <PiArrowCounterClockwiseBold aria-hidden="true" />
                     {restaurando === h.version ? "Restaurando…" : "Restaurar"}
                   </button>
                 )}

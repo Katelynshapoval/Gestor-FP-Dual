@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaCalendarDays, FaCheck, FaExclamation, FaFileSignature, FaHandshake, FaMinus, FaXmark } from "react-icons/fa6";
+import { PiCalendarDotsBold, PiCheckBold, PiExclamationMarkBold, PiHandshakeBold, PiMinusBold, PiSignatureBold, PiXBold } from "react-icons/pi";
 import EstadoBadge from "../ui/EstadoBadge.jsx";
 import Tooltip from "../ui/Tooltip.jsx";
 import { anexoNombre, badge } from "../../utils/labels.js";
@@ -10,11 +10,11 @@ const ICON_CLASS = "border-surface-300 bg-white text-charcoal-700";
 // The mark repeats the state as a shape, so it does not depend on telling
 // green, amber and red apart. "Pending" and "pending signature" share amber.
 const STATE_MARKS = {
-  success: { Icon: FaCheck, className: "bg-green-600" },
-  warning: { Icon: FaExclamation, className: "bg-amber-500" },
-  info: { Icon: FaExclamation, className: "bg-amber-500" },
-  danger: { Icon: FaXmark, className: "bg-red-600" },
-  neutral: { Icon: FaMinus, className: "bg-charcoal-300" },
+  success: { Icon: PiCheckBold, className: "bg-green-600" },
+  warning: { Icon: PiExclamationMarkBold, className: "bg-amber-500" },
+  info: { Icon: PiExclamationMarkBold, className: "bg-amber-500" },
+  danger: { Icon: PiXBold, className: "bg-red-600" },
+  neutral: { Icon: PiMinusBold, className: "bg-charcoal-300" },
 };
 
 const StateMark = ({ variant, inline = false }) => {
@@ -41,9 +41,9 @@ function leerLeyendaAbierta() {
 export function ReservaIconLegend({ className = "" }) {
   const [abierta, setAbierta] = useState(leerLeyendaAbierta);
   const items = [
-    [FaHandshake, "Reserva"],
-    [FaFileSignature, "Anexo"],
-    [FaCalendarDays, "Calendario"],
+    [PiHandshakeBold, "Reserva"],
+    [PiSignatureBold, "Anexo"],
+    [PiCalendarDotsBold, "Calendario"],
   ];
   const marks = [
     ["success", "hecho"],
@@ -74,7 +74,7 @@ export function ReservaIconLegend({ className = "" }) {
           <span className="text-charcoal-500">Iconos:</span>
           {items.map(([Icon, text]) => (
             <span key={text} className="inline-flex items-center gap-1.5">
-              <Icon aria-hidden="true" className="h-3.5 w-3.5 text-charcoal-700" /> {text}
+              <Icon aria-hidden="true" className="h-4 w-4 text-charcoal-700" /> {text}
             </span>
           ))}
         </span>
@@ -105,7 +105,7 @@ export default function ReservaResumenBadges({ estado, resumen, showEstado = tru
   if (showEstado) {
     items.push({
       key: "reserva",
-      Icon: FaHandshake,
+      Icon: PiHandshakeBold,
       kind: "reserva",
       value: estado,
       variant: reserva.variant,
@@ -116,7 +116,7 @@ export default function ReservaResumenBadges({ estado, resumen, showEstado = tru
   if (anexo) {
     items.push({
       key: "anexo",
-      Icon: FaFileSignature,
+      Icon: PiSignatureBold,
       kind: "documento",
       value: anexo.estado_operativo,
       variant: badge("documento", anexo.estado_operativo).variant,
@@ -125,7 +125,7 @@ export default function ReservaResumenBadges({ estado, resumen, showEstado = tru
   } else if (estado !== "CANCELADA") {
     items.push({
       key: "anexo",
-      Icon: FaFileSignature,
+      Icon: PiSignatureBold,
       kind: "documento",
       value: "NO_APLICA",
       variant: badge("documento", "NO_APLICA").variant,
@@ -135,7 +135,7 @@ export default function ReservaResumenBadges({ estado, resumen, showEstado = tru
   if (calendario && estado !== "CANCELADA") {
     items.push({
       key: "calendario",
-      Icon: FaCalendarDays,
+      Icon: PiCalendarDotsBold,
       kind: "documento",
       value: calendario.estado_operativo,
       variant: badge("documento", calendario.estado_operativo).variant,
@@ -152,7 +152,7 @@ export default function ReservaResumenBadges({ estado, resumen, showEstado = tru
             text={text}
             className={`relative flex h-7 w-7 cursor-help items-center justify-center rounded-full border ${ICON_CLASS}`}
           >
-            <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+            <Icon aria-hidden="true" className="h-4 w-4" />
             <StateMark variant={variant} />
           </Tooltip>
         ))}
