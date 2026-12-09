@@ -139,11 +139,12 @@ const ReservaButton = ({ r, companyOffers, onReserve, onCancel }) => {
         open={showReserveModal}
         nombre={r.nombre}
         onClose={() => setShowReserveModal(false)}
-        onConfirm={async (idTipoContrato) => {
+        onConfirm={async (idTipoContrato, tipoContratoOtro) => {
           await onReserve(
             r.id_solicitud_alumno,
             ofertaMatch.id_solicitud_empresa_especialidad,
             idTipoContrato,
+            tipoContratoOtro,
           );
           setShowReserveModal(false);
         }}

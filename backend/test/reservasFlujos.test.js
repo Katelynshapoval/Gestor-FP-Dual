@@ -29,7 +29,7 @@ const pool = fakePool((sql, params) => {
   if (sql.startsWith('SELECT r.id_solicitud_empresa_especialidad, er.nombre AS estado FROM dual_reservas r')) {
     return st.origenReasignar ? [st.origenReasignar] : [];
   }
-  if (sql.startsWith('SELECT id_tipo_contrato FROM dual_tipos_contrato WHERE')) {
+  if (sql.startsWith('SELECT id_tipo_contrato, nombre FROM dual_tipos_contrato WHERE')) {
     return st.tipoExiste ? [{ id_tipo_contrato: params[0] }] : [];
   }
   if (st.lista && sql.startsWith('SELECT') && sql.includes(st.lista.match)) return st.lista.rows;
@@ -133,7 +133,7 @@ test('company booking: created PENDIENTE in a transaction, student told after th
   const res = await llamar('reservar', { user: EMPRESA, body: BOOK });
   assert.equal(res.statusCode, 201);
   assert.deepEqual(res.body, { message: 'Alumno reservado correctamente.', id_reserva: 77, estado_reserva: 'PENDIENTE' });
-  assert.deepEqual(tx, [['reservar', { idSolicitudAlumno: 40, idOferta: 5, idTipoContrato: 1, user: EMPRESA }]]);
+  assert.deepEqual(tx, [['reservar', { idSolicitudAlumno: 40, idOferta: 5, idTipoContrato: 1, tipoContratoOtro: null, user: EMPRESA }]]);
   const sqls = pool.calls.map((c) => c.sql);
   assert.ok(sqls.indexOf('COMMIT') > sqls.indexOf('BEGIN'));
   assert.deepEqual(avisos, [['reservaCreada', 77]]);

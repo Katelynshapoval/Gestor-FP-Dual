@@ -8,6 +8,7 @@ import { simularApi } from "../../testUtils";
 const TIPOS = [
   { id_tipo_contrato: 1, nombre: "BECA", nombre_mostrar: "Beca" },
   { id_tipo_contrato: 2, nombre: "CONTRATO_DE_FORMACION_EN_ALTERNANCIA", nombre_mostrar: "Contrato de formación en alternancia" },
+  { id_tipo_contrato: 4, nombre: "OTRO", nombre_mostrar: "Otro" },
 ];
 
 test("choosing the type shows its annex and books with it", async () => {
@@ -26,7 +27,20 @@ test("choosing the type shows its annex and books with it", async () => {
   expect(screen.getByText("Esta reserva usará el Anexo II.")).toBeInTheDocument();
 
   fireEvent.click(boton);
-  await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(2));
+  await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(2, null));
+});
+
+test("«Otro» asks which contract it is before booking", async () => {
+  simularApi({ "GET /tiposContrato": TIPOS });
+  const onConfirm = vi.fn().mockResolvedValue();
+  render(<ReservarDialog open nombre="Ana" onClose={() => {}} onConfirm={onConfirm} />);
+  await waitFor(() => expect(screen.getByRole("option", { name: "Otro" })).toBeInTheDocument());
+  fireEvent.change(screen.getByLabelText("Tipo de contrato"), { target: { value: "4" } });
+  const boton = screen.getByRole("button", { name: "Reservar" });
+  expect(boton).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("¿Qué tipo de contrato?"), { target: { value: "  Contrato   en prácticas " } });
+  fireEvent.click(boton);
+  await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(4, "Contrato en prácticas"));
 });
 
 test("a refusal stays in the dialog", async () => {

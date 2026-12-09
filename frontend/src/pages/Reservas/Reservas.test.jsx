@@ -102,6 +102,7 @@ describe("list", () => {
 const TIPOS = [
   { id_tipo_contrato: 1, nombre: "BECA", nombre_mostrar: "Beca" },
   { id_tipo_contrato: 2, nombre: "CONTRATO_DE_FORMACION_EN_ALTERNANCIA", nombre_mostrar: "Contrato de formación en alternancia" },
+  { id_tipo_contrato: 4, nombre: "OTRO", nombre_mostrar: "Otro" },
 ];
 const reserva = (extra) => ({
   id_reserva: 1, id_solicitud_alumno: 10, alumno: "Alumno 1", dni: "1Z", empresa: "ACME", id_empresa: 100,
@@ -148,7 +149,7 @@ describe("panel", () => {
     }
   });
 
-  test("setting the contract type saves it and reloads; a refusal puts the old value back", async () => {
+  test("choosing a contract type asks first; cancelling changes nothing; a refusal stays in the dialog", async () => {
     let n = 0;
     const { llamadas, panel } = await abrir({
       "GET /reservas/:id/detalle": () => detalle({ id_tipo_contrato: n ? 1 : null, tipo_contrato: n ? "BECA" : null }, TODO),
@@ -156,13 +157,44 @@ describe("panel", () => {
     });
     const select = within(panel).getByLabelText("Tipo de contrato");
     await within(panel).findByRole("option", { name: "Beca" });
+
     fireEvent.change(select, { target: { value: "1" } });
+    let dialogo = screen.getByRole("dialog", { name: "Cambiar el tipo de contrato" });
+    expect(dialogo).toHaveTextContent("Se activará el Anexo III");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+    expect(llamadas.some((l) => l.path === "/reservas/1/tipo-contrato")).toBe(false);
+    expect(select).toHaveValue("");
+
+    fireEvent.change(select, { target: { value: "1" } });
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Cambiar el tipo de contrato" })).getByRole("button", { name: "Guardar" }));
     expect(await screen.findByText(/Tipo de contrato guardado/)).toBeInTheDocument();
     expect(llamadas.find((l) => l.path === "/reservas/1/tipo-contrato").body).toEqual({ id_tipo_contrato: 1 });
     await waitFor(() => expect(select).toHaveValue("1"));
+
     fireEvent.change(select, { target: { value: "2" } });
-    expect(await screen.findByText("Hay que rechazar antes ese documento.")).toBeInTheDocument();
-    await waitFor(() => expect(select).toHaveValue("1"));
+    dialogo = screen.getByRole("dialog", { name: "Cambiar el tipo de contrato" });
+    expect(dialogo).toHaveTextContent("pasará a usar el Anexo II en lugar del Anexo III");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    expect(await within(dialogo).findByText("Hay que rechazar antes ese documento.")).toBeInTheDocument();
+    expect(select).toHaveValue("1");
+  });
+
+  test("«Otro» needs the contract written; it is sent with the type", async () => {
+    const { llamadas, panel } = await abrir({
+      "GET /reservas/:id/detalle": () => detalle({ id_tipo_contrato: 1, tipo_contrato: "BECA" }, TODO),
+      "POST /reservas/1/tipo-contrato": {},
+    });
+    const select = within(panel).getByLabelText("Tipo de contrato");
+    await within(panel).findByRole("option", { name: "Otro" });
+    fireEvent.change(select, { target: { value: "4" } });
+    const dialogo = screen.getByRole("dialog", { name: "Cambiar el tipo de contrato" });
+    const guardar = within(dialogo).getByRole("button", { name: "Guardar" });
+    expect(guardar).toBeDisabled();
+    fireEvent.change(within(dialogo).getByLabelText("¿Qué tipo de contrato?"), { target: { value: "Contrato en prácticas" } });
+    fireEvent.click(guardar);
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.path === "/reservas/1/tipo-contrato").body).toEqual({ id_tipo_contrato: 4, tipo_contrato_otro: "Contrato en prácticas" }),
+    );
   });
 
   test("an annex under review locks the other family", async () => {

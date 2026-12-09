@@ -456,3 +456,27 @@ test('V-3 / V-6: DATE as strings; DNI looked up on the indexed column', () => {
     assert.doesNotMatch(src(f), /UPPER\(TRIM\((a\.)?dni\)\)/, f);
   }
 });
+
+test('«Otro» as contract type: the text is required, stored with the type and audited', async () => {
+  const svc = load('src/services/reservasService');
+  const db = reservaDb();
+  reset((sql, params) => {
+    if (sql.startsWith('SELECT id_tipo_contrato, nombre FROM dual_tipos_contrato')) return [{ id_tipo_contrato: 4, nombre: 'OTRO' }];
+    return db(sql, params);
+  });
+  let res = mockRes();
+  await svc.setTipoContrato(mockReq({ params: { id: '3' }, body: { id_tipo_contrato: 4 }, user: staff }), res);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /Indica qué tipo de contrato/);
+  assert.equal(calls('UPDATE dual_reservas').length, 0);
+
+  res = mockRes();
+  await svc.setTipoContrato(
+    mockReq({ params: { id: '3' }, body: { id_tipo_contrato: 4, tipo_contrato_otro: ' Contrato en prácticas ' }, user: staff }),
+    res,
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(calls('UPDATE dual_reservas SET id_tipo_contrato')[0].params, [4, 'Contrato en prácticas', 3]);
+  const detalle = JSON.parse(events()[0].params.at(-1));
+  assert.equal(detalle.otro_nuevo, 'Contrato en prácticas');
+});

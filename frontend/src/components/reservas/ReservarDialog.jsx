@@ -1,25 +1,28 @@
 import { useEffect, useId, useState } from "react";
 import Modal from "../ui/Modal.jsx";
 import InlineNotice from "../ui/InlineNotice.jsx";
-import { familiaAnexo, loadTiposContrato } from "../TipoContratoSelect.jsx";
+import { CampoOtro, esOtro, familiaAnexo, loadTiposContrato } from "../TipoContratoSelect.jsx";
 
 const ANEXO = { ANEXO_III: "Anexo III", ANEXO_II: "Anexo II" };
 
 /**
  * The company books a student and chooses the contract type at the same time:
- * beca → Anexo III, any other type → Anexo II. onConfirm(idTipoContrato) may be
- * async; if it throws, its message stays in the dialog.
+ * beca → Anexo III, any other type → Anexo II; «Otro» asks which contract.
+ * onConfirm(idTipoContrato, tipoContratoOtro) may be async; if it throws, its
+ * message stays in the dialog.
  */
 export default function ReservarDialog({ open, onClose, onConfirm, nombre }) {
   const fieldId = useId();
   const [tipos, setTipos] = useState([]);
   const [value, setValue] = useState("");
+  const [otro, setOtro] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return undefined;
     setValue("");
+    setOtro("");
     setError("");
     setBusy(false);
     let cancelled = false;
@@ -32,7 +35,9 @@ export default function ReservarDialog({ open, onClose, onConfirm, nombre }) {
   }, [open]);
 
   const elegido = tipos.find((t) => String(t.id_tipo_contrato) === value);
-  const disabled = busy || !value;
+  const pideOtro = esOtro(elegido);
+  const otroLimpio = otro.replace(/\s+/g, " ").trim();
+  const disabled = busy || !value || (pideOtro && !otroLimpio);
 
   const submit = async (event) => {
     event?.preventDefault();
@@ -40,7 +45,7 @@ export default function ReservarDialog({ open, onClose, onConfirm, nombre }) {
     setBusy(true);
     setError("");
     try {
-      await onConfirm(Number(value));
+      await onConfirm(Number(value), pideOtro ? otroLimpio : null);
     } catch (err) {
       setError(err?.message || "No se pudo reservar el alumno.");
     }
@@ -101,6 +106,7 @@ export default function ReservarDialog({ open, onClose, onConfirm, nombre }) {
                 : "Beca usa el Anexo III; el resto de tipos, el Anexo II."}
             </p>
           </div>
+          {pideOtro && <CampoOtro value={otro} onChange={setOtro} disabled={busy} />}
           <InlineNotice tone="error">{error}</InlineNotice>
         </form>
       </Modal>

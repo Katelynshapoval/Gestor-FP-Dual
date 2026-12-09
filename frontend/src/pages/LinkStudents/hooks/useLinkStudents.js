@@ -183,12 +183,14 @@ export const useLinkStudents = () => {
     idSolicitudAlumno,
     idSolicitudEmpresaEspecialidad,
     idTipoContrato,
+    tipoContratoOtro = null,
   ) => {
     try {
       await postJSON("/reservas", {
         id_solicitud_alumno: idSolicitudAlumno,
         id_solicitud_empresa_especialidad: idSolicitudEmpresaEspecialidad,
         id_tipo_contrato: idTipoContrato,
+        ...(tipoContratoOtro ? { tipo_contrato_otro: tipoContratoOtro } : {}),
       });
     } catch (err) {
       return siConflicto(err);

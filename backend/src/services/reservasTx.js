@@ -92,12 +92,18 @@ async function estadoBloqueado(conn, idReserva) {
 // Anexo III, any other → Anexo II. The insert trigger only lets the procedure
 // create the row without one, so it is set right after, in the same transaction
 // (trg_dr_bu_reglas allows a type on a PENDIENTE reservation).
-async function reservar(conn, { idSolicitudAlumno, idOferta, idTipoContrato = null, user, detalle = {} }) {
+// `tipoContratoOtro`: which contract, when the type is «Otro» (migration 030).
+async function reservar(conn, { idSolicitudAlumno, idOferta, idTipoContrato = null, tipoContratoOtro = null, user, detalle = {} }) {
   assertConn(conn);
   const row = await callProcedureWithResult(conn, "sp_reservar_alumno", [idSolicitudAlumno, idOferta]);
   const idReserva = Number(row?.id_reserva) || null;
   if (!idReserva) throw new Error("sp_reservar_alumno no devolvió la reserva creada.");
-  if (idTipoContrato) {
+  if (idTipoContrato && tipoContratoOtro) {
+    await conn.query(
+      "UPDATE dual_reservas SET id_tipo_contrato = ?, tipo_contrato_otro = ? WHERE id_reserva = ?",
+      [idTipoContrato, tipoContratoOtro, idReserva],
+    );
+  } else if (idTipoContrato) {
     await conn.query("UPDATE dual_reservas SET id_tipo_contrato = ? WHERE id_reserva = ?", [idTipoContrato, idReserva]);
   }
   await recordEvent(conn, {
@@ -105,6 +111,7 @@ async function reservar(conn, { idSolicitudAlumno, idOferta, idTipoContrato = nu
     detalle: {
       id_solicitud_alumno: idSolicitudAlumno, id_oferta: idOferta,
       ...(idTipoContrato ? { id_tipo_contrato: idTipoContrato } : {}),
+      ...(tipoContratoOtro ? { tipo_contrato_otro: tipoContratoOtro } : {}),
       ...detalle,
     },
   });

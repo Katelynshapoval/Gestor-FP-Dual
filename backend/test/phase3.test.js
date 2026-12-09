@@ -150,7 +150,7 @@ test('detalle: without a contract type only the calendar is listed and the annex
 test('WF-15: reservation lists carry the real annex/calendar state', async () => {
   const svc = load('src/services/reservasService');
   reset((sql, params) => {
-    if (sql.startsWith('SELECT r.id_reserva, er.nombre AS estado_reserva, r.motivo, r.id_tipo_contrato, tc.nombre_mostrar AS tipo_contrato')) {
+    if (sql.startsWith('SELECT r.id_reserva, er.nombre AS estado_reserva, r.motivo, r.id_tipo_contrato,')) {
       return [{ id_reserva: 3, estado_reserva: 'CONFIRMADA', tipo_contrato_clave: 'BECA' }];
     }
     return reservaDb({ anexo: 'PENDIENTE', firmas: [] })(sql, params);

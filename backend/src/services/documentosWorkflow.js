@@ -1,5 +1,6 @@
 const pool = require("../db/pool");
 const { buildStaffPage } = require("./documentStaffQuery");
+const { esOtro, tipoMostrado } = require("../helpers/tipoContrato");
 const {
   staffRole,
   defByClave,
@@ -242,6 +243,13 @@ function itemsForSolicitudAlumno(rol, solicitud, docMap, firmaMap, templates) {
   return items;
 }
 
+// The contract type a reservation's documents show: its key (the screens turn
+// it into words), or «Otro: …» with the text written for it (migration 030).
+const contratoMostrado = (reserva) =>
+  esOtro(reserva.tipo_contrato) && reserva.tipo_contrato_otro
+    ? tipoMostrado(reserva.tipo_contrato, reserva.tipo_contrato_nombre, reserva.tipo_contrato_otro)
+    : reserva.tipo_contrato;
+
 // Documents of one reservation for `rol`: every active type of its contract
 // family (Anexo II or III, the calendar, the types the centre added).
 // `tipoMostrado` is what the annex shows as contract type.
@@ -293,7 +301,7 @@ async function buildAlumnoList(idAlumno) {
   if (!solicitud) return [];
 
   const [reservas] = await pool.query(
-    `SELECT r.id_reserva, er.nombre AS estado_reserva, tc.nombre AS tipo_contrato,
+    `SELECT r.id_reserva, er.nombre AS estado_reserva, tc.nombre AS tipo_contrato, tc.nombre_mostrar AS tipo_contrato_nombre, r.tipo_contrato_otro,
             emp.empresa, emp.cif, se.id_solicitud_empresa, c.nombre AS convocatoria, esp.nombre AS especialidad
        FROM dual_reservas r
        JOIN dual_estados_reserva er ON er.id_estado_reserva = r.id_estado_reserva
@@ -337,6 +345,7 @@ async function buildAlumnoList(idAlumno) {
       docMap,
       firmaMap,
       templates,
+      contratoMostrado(reserva),
     ));
   }
 
@@ -355,7 +364,7 @@ async function buildEmpresaList(idEmpresa) {
   );
   const solIds = solicitudes.map((s) => s.id_solicitud_empresa);
   const [reservas] = await pool.query(
-    `SELECT r.id_reserva, tc.nombre AS tipo_contrato, er.nombre AS estado_reserva,
+    `SELECT r.id_reserva, tc.nombre AS tipo_contrato, tc.nombre_mostrar AS tipo_contrato_nombre, r.tipo_contrato_otro, er.nombre AS estado_reserva,
             a.nombre AS alumno, a.dni, esp.nombre AS especialidad, se.id_solicitud_empresa,
             c.nombre AS convocatoria, emp.empresa, emp.cif
        FROM dual_reservas r
@@ -410,6 +419,7 @@ async function buildEmpresaList(idEmpresa) {
       docMap,
       firmaMap,
       templates,
+      contratoMostrado(reserva),
     ));
   }
 
@@ -436,7 +446,7 @@ async function buildStaffList() {
       ORDER BY emp.empresa, se.id_solicitud_empresa DESC`,
   );
   const [reservas] = await pool.query(
-    `SELECT r.id_reserva, tc.nombre AS tipo_contrato, a.nombre AS alumno, a.dni, sa.id_alumno,
+    `SELECT r.id_reserva, tc.nombre AS tipo_contrato, tc.nombre_mostrar AS tipo_contrato_nombre, r.tipo_contrato_otro, a.nombre AS alumno, a.dni, sa.id_alumno,
             emp.empresa, emp.cif, se.id_empresa, esp.nombre AS especialidad, ee.id_especialidad,
             se.id_solicitud_empresa, sa.id_solicitud_alumno, se.id_convocatoria, c.nombre AS convocatoria
        FROM dual_reservas r
@@ -509,6 +519,7 @@ async function buildStaffList() {
       docMap,
       firmaMap,
       templates,
+      contratoMostrado(reserva),
     ));
   }
 

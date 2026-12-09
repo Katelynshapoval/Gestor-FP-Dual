@@ -87,7 +87,7 @@ function mundoReservas({ plazas = 1 } = {}) {
   const db = { plazas, reservas: [], siguiente: 100 };
   handler = async (sql, params) => {
     if (sql.includes('SELECT d.idempresa FROM dual_usuarios u')) return [{ idempresa: params[0] === EMPRESA_A.id ? 1 : 2 }];
-    if (sql.startsWith('SELECT id_tipo_contrato FROM dual_tipos_contrato')) return [{ id_tipo_contrato: params[0] }];
+    if (sql.startsWith('SELECT id_tipo_contrato, nombre FROM dual_tipos_contrato')) return [{ id_tipo_contrato: params[0], nombre: 'BECA' }];
     if (sql.startsWith('SELECT ee.id_solicitud_empresa_especialidad, c.activa')) {
       // Offer 5 belongs to company 1, offer 6 to company 2.
       return (params[0] === 5 && params[1] === 1) || (params[0] === 6 && params[1] === 2)

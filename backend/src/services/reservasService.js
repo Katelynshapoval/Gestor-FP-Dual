@@ -8,6 +8,7 @@ const {
   anexoClaveSql, anexoClaveForContrato, defByClave, defsFor, allDefs, familiaContrato, pendingSignatures,
 } = require('./documentCatalogue');
 const { recordEvent } = require('./auditLog');
+const { SQL_TIPO_MOSTRADO, validarOtro } = require('../helpers/tipoContrato');
 const reglas = require('./estadoReglas');
 const notificar = require('./notificaciones');
 
@@ -201,7 +202,8 @@ exports.getAll = async function (req, res) {
         er.nombre AS estado_reserva,
         r.motivo,
         r.id_tipo_contrato,
-        tc.nombre_mostrar AS tipo_contrato,
+        ${SQL_TIPO_MOSTRADO} AS tipo_contrato,
+        r.tipo_contrato_otro,
         tc.nombre AS tipo_contrato_clave,
         se.id_solicitud_empresa,
         se.id_convocatoria AS id_convocatoria_empresa,
@@ -265,7 +267,8 @@ exports.getMisReservas = async function (req, res) {
         r.id_reserva,
         er.nombre AS estado_reserva,
         r.motivo,
-        tc.nombre_mostrar AS tipo_contrato,
+        ${SQL_TIPO_MOSTRADO} AS tipo_contrato,
+        r.tipo_contrato_otro,
         tc.nombre AS tipo_contrato_clave,
         se.id_solicitud_empresa,
         se.id_convocatoria AS id_convocatoria_empresa,
@@ -326,7 +329,8 @@ exports.getReservasAlumno = async function (req, res) {
         er.nombre AS estado_reserva,
         -- SEC-11: students get a standard text, not the free-text reason
         NULL AS motivo,
-        tc.nombre_mostrar AS tipo_contrato,
+        ${SQL_TIPO_MOSTRADO} AS tipo_contrato,
+        r.tipo_contrato_otro,
         tc.nombre AS tipo_contrato_clave,
         se.id_solicitud_empresa,
         se.id_convocatoria AS id_convocatoria_empresa,
@@ -575,12 +579,14 @@ exports.reservar = async function (req, res) {
     return res.status(400).json({ error: 'Indica el tipo de contrato (beca o contrato) de la reserva.' });
   }
   const [tipoRows] = await pool.query(
-    'SELECT id_tipo_contrato FROM dual_tipos_contrato WHERE id_tipo_contrato = ?',
+    'SELECT id_tipo_contrato, nombre FROM dual_tipos_contrato WHERE id_tipo_contrato = ?',
     [idTipoContrato]
   );
   if (!tipoRows[0]) {
     return res.status(400).json({ error: 'Tipo de contrato no válido.' });
   }
+  const { otro: tipoContratoOtro, error: errorOtro } = validarOtro(tipoRows[0].nombre, req.body.tipo_contrato_otro);
+  if (errorOtro) return res.status(400).json({ error: errorOtro });
 
   const idEmpresa = await getCompanyIdFromUser(req.user.id);
   if (!idEmpresa) return res.status(404).json({ error: 'No se encontró empresa vinculada a este usuario.' });
@@ -613,7 +619,7 @@ exports.reservar = async function (req, res) {
   if (!validation.ok) return sendValidation(res, validation);
 
   return transicion(res, async (conn) => {
-    const idReserva = await tx.reservar(conn, { idSolicitudAlumno, idOferta, idTipoContrato, user: req.user });
+    const idReserva = await tx.reservar(conn, { idSolicitudAlumno, idOferta, idTipoContrato, tipoContratoOtro, user: req.user });
     return {
       idReserva,
       body: { message: 'Alumno reservado correctamente.', id_reserva: idReserva, estado_reserva: ESTADOS_RESERVA.PENDIENTE },
@@ -830,7 +836,7 @@ exports.setTipoContrato = async function (req, res) {
   // Locks the reservation, then its annexes (a subset of the confirmation order).
   return transicion(res, async (conn) => {
     const [rows] = await conn.query(
-      `SELECT r.id_reserva, r.id_tipo_contrato, er.nombre AS estado, tc.nombre AS tipo_contrato
+      `SELECT r.id_reserva, r.id_tipo_contrato, er.nombre AS estado, tc.nombre AS tipo_contrato, r.tipo_contrato_otro
          FROM dual_reservas r
          JOIN dual_estados_reserva er ON er.id_estado_reserva = r.id_estado_reserva
          LEFT JOIN dual_tipos_contrato tc ON tc.id_tipo_contrato = r.id_tipo_contrato
@@ -843,14 +849,22 @@ exports.setTipoContrato = async function (req, res) {
       [idTipo],
     );
     if (rows[0] && !tipos[0]) throw new HttpError(400, 'Tipo de contrato no válido.');
+    const { otro, error: errorOtro } = tipos[0] ? validarOtro(tipos[0].nombre, req.body?.tipo_contrato_otro) : { otro: null };
+    if (errorOtro) throw new HttpError(400, errorOtro);
     const anexos = rows[0] ? await currentAnexos(conn, idReserva, { lock: true }) : [];
     const denied = reglas.tipoContratoCambiable(rows[0] || null, tipos[0]?.nombre, anexos);
     if (denied && !(forzar && denied.code === 'ANEXO_EXISTENTE')) {
       throw new HttpError(denied.status, denied.error, { code: denied.code });
     }
-    if (rows[0].id_tipo_contrato === idTipo) return { body: { message: 'Tipo de contrato actualizado.' } };
+    const otroAnterior = rows[0].tipo_contrato_otro || null;
+    if (rows[0].id_tipo_contrato === idTipo && otroAnterior === otro) {
+      return { body: { message: 'Tipo de contrato actualizado.' } };
+    }
 
-    await conn.query('UPDATE dual_reservas SET id_tipo_contrato = ? WHERE id_reserva = ?', [idTipo, idReserva]);
+    await conn.query(
+      'UPDATE dual_reservas SET id_tipo_contrato = ?, tipo_contrato_otro = ? WHERE id_reserva = ?',
+      [idTipo, otro, idReserva],
+    );
 
     // Changing family retires every current document of the old family
     // (rejected ones only: tipoContratoCambiable refused the rest).
@@ -871,6 +885,7 @@ exports.setTipoContrato = async function (req, res) {
       detalle: {
         tipo_anterior: rows[0].tipo_contrato || null,
         tipo_nuevo: tipos[0].nombre,
+        ...(otroAnterior !== otro ? { otro_anterior: otroAnterior, otro_nuevo: otro } : {}),
         ...(retirados.length ? { documentos_retirados: retirados } : {}),
         ...(denied ? { cambio_forzado: true } : {}),
       },

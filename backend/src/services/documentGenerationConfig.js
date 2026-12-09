@@ -6,6 +6,7 @@
 const pool = require("../db/pool");
 const empresaDatos = require("./empresaDatos");
 const { anexoClaveForContrato, appliesToContrato, defByClave } = require("./documentCatalogue");
+const { esOtro } = require("../helpers/tipoContrato");
 
 function direccion(parts) {
   return parts.filter(Boolean).join(", ");
@@ -95,7 +96,7 @@ async function datosReserva(parents) {
   const [rows] = await pool.query(
     `SELECT a.nombre AS alumno, a.dni AS dni_alumno, emp.empresa, emp.cif,
             esp.nombre AS especialidad, esp.codigo AS codigo_especialidad,
-            tc.nombre AS tipo_contrato, tc.nombre_mostrar,
+            tc.nombre AS tipo_contrato, tc.nombre_mostrar, r.tipo_contrato_otro,
             c.nombre AS convocatoria,
             tutor_c.nombre AS tutor_nombre, tutor_c.email AS tutor_email, tutor_c.telefono AS tutor_telefono
        FROM dual_reservas r
@@ -124,7 +125,8 @@ async function datosReserva(parents) {
       cif: row.cif,
       especialidad: row.especialidad,
       codigoEspecialidad: row.codigo_especialidad,
-      tipoContrato: row.nombre_mostrar || row.tipo_contrato,
+      // «Otro» prints the contract written for it (migration 030).
+      tipoContrato: (esOtro(row.tipo_contrato) && row.tipo_contrato_otro) || row.nombre_mostrar || row.tipo_contrato,
       convocatoria: row.convocatoria,
       tutor: row.tutor_nombre || "",
       emailTutor: row.tutor_email || "",

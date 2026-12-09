@@ -229,6 +229,7 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
                       <TipoContratoSelect
                         idReserva={r.id_reserva}
                         idTipoContrato={r.id_tipo_contrato}
+                        tipoContratoOtro={r.tipo_contrato_otro || null}
                         onSaved={changed}
                         labelOculto
                         bare

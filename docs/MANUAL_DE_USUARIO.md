@@ -738,7 +738,9 @@ El trabajo normal con una reserva sigue este orden:
 
 **1. Revisar el tipo de contrato**
 
-La empresa lo elige al reservar. Si la reserva la creó el centro, o hay que corregirlo, en **«Tipo de contrato»** elige una opción. Se guarda al elegirla.
+La empresa lo elige al reservar. Si la reserva la creó el centro, o hay que corregirlo, en **«Tipo de contrato»** elige una opción. **No se guarda al momento**: se abre una ventana con el cambio («Beca → Otro») y lo que supone (qué anexo se usa y, si hace falta, que el anexo actual se retira y hay que volver a firmarlo). Pulsa **«Guardar»** para aplicarlo o **«Cancelar»** para dejarlo como estaba.
+
+Si eliges **«Otro»**, escribe en la misma ventana **qué contrato es** (por ejemplo, «Contrato en prácticas»). Es obligatorio, se ve en la reserva como «Otro: Contrato en prácticas» y se imprime en el Anexo II. Para corregir ese texto, pulsa **«Cambiar»** debajo del tipo.
 
 | Tipo de contrato | Anexo que hay que preparar |
 | --- | --- |
@@ -1116,7 +1118,7 @@ _Pestaña «Tutores»._
 1. En el menú, pulsa **«Alumnos disponibles»**. Aparecen los alumnos validados de vuestros ciclos en la convocatoria activa. Podéis buscar por nombre o DNI/NIE y filtrar por especialidad.
 2. Despliega la tarjeta para ver los datos de contacto, la movilidad y el CV.
 3. Pulsa **«Reservar alumno»**.
-4. En la ventana que se abre, elige el **«Tipo de contrato»** y pulsa **«Reservar»**. El tipo decide el anexo: **Beca → Anexo III**; contrato de formación en alternancia, convenio u otro → **Anexo II**. La ventana indica cuál corresponde antes de confirmar.
+4. En la ventana que se abre, elige el **«Tipo de contrato»** y pulsa **«Reservar»**. El tipo decide el anexo: **Beca → Anexo III**; contrato de formación en alternancia u otro → **Anexo II**. La ventana indica cuál corresponde antes de confirmar. Si eliges **«Otro»**, escribe qué contrato es: aparecerá en la reserva y en el Anexo II.
 
 ![Alumnos disponibles con el aviso de que la reserva no es definitiva y el botón Reservar alumno](manual/imagenes/alumnos-disponibles.png)
 _Alumnos disponibles para la empresa._
