@@ -1,7 +1,9 @@
 const pool = require('../db/pool');
 const { sendSqlError } = require('../helpers/dbHelpers');
 
-const SYNC_INTERVAL_MS = 15 * 60 * 1000;
+// Every minute: a convocatoria closes for reservations and applications within
+// a minute of midnight after its end date (it was up to 15 minutes before).
+const SYNC_INTERVAL_MS = 60 * 1000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Date-driven activation (WF-3, decision: automatic by dates).
@@ -62,7 +64,7 @@ async function safeSync() {
   }
 }
 
-// Runs at startup and every 15 minutes, so the flag follows the dates
+// Runs at startup and every minute, so the flag follows the dates
 // without anyone opening the Convocatorias page.
 function startConvocatoriaScheduler(intervalMs = SYNC_INTERVAL_MS) {
   safeSync();

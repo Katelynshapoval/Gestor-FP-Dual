@@ -49,9 +49,11 @@ function dniNieValido(value) {
 }
 
 // Returns the single active convocatoria or null
+// The flag is synced with the dates every minute (convocatoriasService); the
+// date check also closes the form on the last day at midnight, before the next sync.
 async function getActiveConvocatoria() {
   const [rows] = await pool.query(
-    'SELECT id_convocatoria, nombre, fecha_inicio, fecha_fin FROM dual_convocatorias WHERE activa = 1 LIMIT 1'
+    'SELECT id_convocatoria, nombre, fecha_inicio, fecha_fin FROM dual_convocatorias WHERE activa = 1 AND CURDATE() BETWEEN fecha_inicio AND fecha_fin LIMIT 1'
   );
   return rows[0] || null;
 }

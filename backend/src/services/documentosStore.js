@@ -60,7 +60,26 @@ async function saveByClave(clave, parents, buffer, provenance = {}, { conn = nul
       : parents.id_solicitud_empresa
         ? ["dual_solicitudes_empresa", "id_solicitud_empresa", parents.id_solicitud_empresa]
         : ["dual_reservas", "id_reserva", parents.id_reserva];
-    await tx.query(`SELECT ${columna} FROM ${tabla} WHERE ${columna} = ? FOR UPDATE`, [idPadre]);
+    if (tabla === "dual_reservas") {
+      // The upload and generation guards refuse a cancelled reservation, but
+      // before this lock: a cancellation that commits in between is caught here.
+      const [bloqueada] = await tx.query(
+        `SELECT er.nombre AS estado
+           FROM dual_reservas r
+           JOIN dual_estados_reserva er ON er.id_estado_reserva = r.id_estado_reserva
+          WHERE r.id_reserva = ?
+          FOR UPDATE OF r`,
+        [idPadre],
+      );
+      if (bloqueada[0]?.estado === "CANCELADA") {
+        const err = new Error("Esta reserva se acaba de cancelar: ya no admite documentación.");
+        err.status = 409;
+        err.code = "RESERVA_CANCELADA";
+        throw err;
+      }
+    } else {
+      await tx.query(`SELECT ${columna} FROM ${tabla} WHERE ${columna} = ? FOR UPDATE`, [idPadre]);
+    }
 
     const idTipo = await workflow.tipoIdByNombre(clave, tx);
     if (!idTipo) {

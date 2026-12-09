@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getJSON, patchJSON } from "../utils/api.js";
+import { esConflicto, getJSON, mensajeConflicto, patchJSON } from "../utils/api.js";
 import { useToast } from "./feedback/ToastProvider.jsx";
 
 /**
@@ -21,6 +21,7 @@ const TutorAssignSelect = ({
     idEmpresaTutor != null ? String(idEmpresaTutor) : "",
   );
   const [saving, setSaving] = useState(false);
+  const [recargar, setRecargar] = useState(0);
 
   useEffect(() => {
     setValue(idEmpresaTutor != null ? String(idEmpresaTutor) : "");
@@ -42,7 +43,7 @@ const TutorAssignSelect = ({
     return () => {
       cancelled = true;
     };
-  }, [idEmpresa]);
+  }, [idEmpresa, recargar]);
 
   const options = useMemo(() => {
     const list = [...tutores];
@@ -73,6 +74,13 @@ const TutorAssignSelect = ({
       if (onAssigned) onAssigned(updated);
     } catch (err) {
       setValue(prev);
+      if (esConflicto(err)) {
+        // The tutor was deactivated or the reservation cancelled meanwhile.
+        toast.warning(mensajeConflicto(err));
+        setRecargar((n) => n + 1);
+        if (onAssigned) onAssigned(null);
+        return;
+      }
       toast.error(err.message || "No se pudo actualizar el tutor.");
     } finally {
       setSaving(false);

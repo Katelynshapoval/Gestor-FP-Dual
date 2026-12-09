@@ -222,10 +222,10 @@ test('assign tutor: an active tutor of the same company, on a live reservation o
   const casos = [
     [{ reserva: null }, 404],
     [{ reserva: { ...RESERVA, id_empresa: 200 } }, 403],
-    [{ reserva: { ...RESERVA, estado_reserva: 'CANCELADA' } }, 400],
+    [{ reserva: { ...RESERVA, estado_reserva: 'CANCELADA' } }, 409],
     [{ tutor: null }, 404],
     [{ tutor: { id_empresa_tutor: 5, id_empresa: 200, activo: 1 } }, 400],
-    [{ tutor: { id_empresa_tutor: 5, id_empresa: 100, activo: 0 } }, 400],
+    [{ tutor: { id_empresa_tutor: 5, id_empresa: 100, activo: 0 } }, 409],
     [{ user: { id: 9, rol: 'ALUMNO' } }, 403],
   ];
   for (const [extra, status] of casos) {

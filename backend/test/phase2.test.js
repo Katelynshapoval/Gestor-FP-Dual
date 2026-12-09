@@ -258,6 +258,22 @@ test('PM-6 + D1: saving a document is one transaction; the uploading signer atte
   assert.equal(events()[0].params[2], 'SUBIR');
 });
 
+test('a reservation cancelled between the upload guard and the save gets no document (checked under the lock)', async () => {
+  const { saveByClave } = load('src/services/documentosStore');
+  reset((sql) => {
+    if (sql.startsWith('SELECT er.nombre AS estado')) return [{ estado: 'CANCELADA' }];
+    return { affectedRows: 1 };
+  });
+  await assert.rejects(
+    () => saveByClave('ANEXO_II', { id_reserva: 3 }, Buffer.from('%PDF'), { origen: 'SUBIDA', idUsuario: 8, rol: 'EMPRESA' }),
+    (err) => err.status === 409 && err.code === 'RESERVA_CANCELADA',
+  );
+  const sqls = pool.calls.map((c) => c.sql);
+  assert.match(sqls[1], /FOR UPDATE OF r$/, 'the reservation is locked first');
+  assert.ok(!sqls.some((s) => s.startsWith('CALL sp_guardar_documento')));
+  assert.equal(sqls.at(-1), 'ROLLBACK');
+});
+
 test('PM-6: a failure after the procedure rolls the whole save back', async () => {
   const { saveByClave } = load('src/services/documentosStore');
   reset((sql) => {
@@ -282,7 +298,7 @@ test('a document validated between the upload guard and the save is not replaced
   await assert.rejects(() => saveByClave('ANEXO_II', { id_reserva: 3 }, Buffer.from('%PDF'), { origen: 'SUBIDA', idUsuario: 8 }),
     (err) => err.status === 409 && err.code === 'DOCUMENTO_VALIDADO');
   const sqls = pool.calls.map((c) => c.sql);
-  const lockPadre = sqls.findIndex((s) => /FROM dual_reservas WHERE id_reserva = \? FOR UPDATE/.test(s));
+  const lockPadre = sqls.findIndex((s) => /FROM dual_reservas r[\s\S]*WHERE r\.id_reserva = \?\s+FOR UPDATE OF r/.test(s));
   const comprobacion = sqls.findIndex((s) => s.startsWith('SELECT ev.nombre AS estado'));
   assert.ok(lockPadre >= 0 && comprobacion > lockPadre, 'the check runs after the parent lock');
   assert.match(sqls[comprobacion], /FOR UPDATE/);

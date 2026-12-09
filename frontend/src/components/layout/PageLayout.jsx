@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Header from "./Header/Header";
 import Footer from "./Footer/Footer";
 import SessionWarning from "./SessionWarning.jsx";
+import PageErrorBoundary from "./PageErrorBoundary.jsx";
 import { useUser } from "../../context/UserContext";
 import { pageTitle } from "../../navigation.js";
 
@@ -62,7 +63,7 @@ const PageLayout = ({ children }) => {
           {/* A soft fade-and-rise when moving to another section of the app
               (tabs inside a section keep their own, lighter transition). */}
           <div key={pathname.split("/")[1] || "inicio"} className="flex min-h-0 flex-1 flex-col animate-page-in">
-            {children ?? <Outlet />}
+            <PageErrorBoundary resetKey={pathname}>{children ?? <Outlet />}</PageErrorBoundary>
           </div>
         </main>
         <Footer />

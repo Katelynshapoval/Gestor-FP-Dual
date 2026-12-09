@@ -149,7 +149,7 @@ async function guardedSave(req, res, def, parents, successMessage) {
     );
     return res.json({ message: successMessage, id_documento: idDocumento, clave: def.clave });
   } catch (err) {
-    if (err.status) return res.status(err.status).json({ error: err.message });
+    if (err.status) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     return sendSqlError(res, err);
   }
 }
@@ -878,7 +878,7 @@ exports.generar = async function (req, res) {
       clave,
     });
   } catch (err) {
-    if (err.status) return res.status(err.status).json({ error: err.message });
+    if (err.status) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     return sendSqlError(res, err);
   }
 };

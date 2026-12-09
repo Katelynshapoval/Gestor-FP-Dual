@@ -615,7 +615,7 @@ exports.assignToReserva = async function (req, res) {
 
     if (reserva.estado_reserva === 'CANCELADA') {
       await conn.rollback();
-      return res.status(400).json({ error: 'No se puede asignar tutor a una reserva cancelada.' });
+      return res.status(409).json({ error: 'Esta reserva está cancelada: ya no se le puede asignar tutor.', code: 'RESERVA_CANCELADA' });
     }
 
     if (idEmpresaTutor != null) {
@@ -637,7 +637,7 @@ exports.assignToReserva = async function (req, res) {
       }
       if (!tutor.activo) {
         await conn.rollback();
-        return res.status(400).json({ error: 'No se puede asignar un tutor inactivo.' });
+        return res.status(409).json({ error: 'Este tutor se acaba de desactivar: elige otro.', code: 'TUTOR_INACTIVO' });
       }
     }
 
