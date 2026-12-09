@@ -38,6 +38,15 @@ body {
   font-size: 0.9375rem;
   @apply bg-surface-50 text-foreground;
   -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+  /* Lets <details> (and anything else) animate to and from height: auto. */
+  interpolate-size: allow-keywords;
+}
+/* No single orphaned word at the end of a paragraph. */
+p,
+li,
+figcaption {
+  text-wrap: pretty;
 }
 .app {
   min-height: 100vh;
@@ -124,6 +133,13 @@ a {
 .modal-close:active {
   transform: scale(0.94);
 }
+/* Fingers need about 40px; mice are fine with the compact size. */
+@media (pointer: coarse) {
+  .modal-close {
+    width: 40px;
+    height: 40px;
+  }
+}
 .modal-close:hover {
   @apply border-brand-500 text-brand-500;
 }
@@ -206,6 +222,61 @@ a {
   transition-duration: 0s;
 }
 
+/* Public multi-step forms (StepForm.jsx): a step slides in from the side it
+   was reached from, so "Siguiente" and "Anterior" feel like moving along. */
+.step-body[data-dir="next"] {
+  animation: stepFromRight 0.24s var(--ease-out) backwards;
+}
+.step-body[data-dir="back"] {
+  animation: stepFromLeft 0.24s var(--ease-out) backwards;
+}
+@keyframes stepFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes stepFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+/* A short horizontal shake when an error appears (wrong password, a step
+   with missing fields): it says "no" without words. */
+.shake,
+.login-error {
+  animation: shake 0.36s var(--ease-out);
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* <details> opens and closes smoothly to its real height (browsers without
+   ::details-content simply open at once). */
+details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 0.25s var(--ease-in-out),
+    content-visibility 0.25s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+
 /* Reduced motion means gentler, not none: entrances keep their fade and lose
    their movement; colour and opacity changes stay, since they explain state. */
 @media (prefers-reduced-motion: reduce) {
@@ -220,8 +291,16 @@ a {
   .login-card {
     animation-name: fadeIn;
   }
-  .animate-ping {
+  .animate-ping,
+  .shake,
+  .login-error {
     animation: none;
+  }
+  .step-body[data-dir] {
+    animation-name: fadeIn;
+  }
+  details::details-content {
+    transition: none;
   }
   @starting-style {
     .toast {

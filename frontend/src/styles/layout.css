@@ -29,12 +29,12 @@
   }
 
   .page-title {
-    @apply m-0 break-words text-2xl font-semibold tracking-normal text-charcoal-950 md:text-[1.75rem];
+    @apply m-0 break-words text-2xl font-semibold tracking-[-0.01em] text-charcoal-950 md:text-[1.75rem];
     text-wrap: balance;
   }
 
   .page-subtitle {
-    @apply mb-8 mt-2 max-w-3xl text-sm leading-6 text-muted md:text-base;
+    @apply mb-8 mt-2 max-w-[65ch] text-sm leading-6 text-muted md:text-base;
   }
 
   .page-kicker {

@@ -15,6 +15,8 @@ export function useStepForm({ steps, initialValues, validateStep }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(0);
+  // Which way the last step change went: "next" or "back" (directional slide).
+  const [dir, setDir] = useState(null);
   const [dirty, setDirty] = useState(false);
   const headingRef = useRef(null);
   const firstRender = useRef(true);
@@ -48,12 +50,14 @@ export function useStepForm({ steps, initialValues, validateStep }) {
       requestAnimationFrame(() => document.getElementById("form-error-summary")?.focus());
       return false;
     }
+    setDir("next");
     setStep((s) => Math.min(s + 1, steps.length - 1));
     return true;
   };
 
   const back = () => {
     setErrors({});
+    setDir("back");
     setStep((s) => Math.max(s - 1, 0));
   };
 
@@ -61,6 +65,7 @@ export function useStepForm({ steps, initialValues, validateStep }) {
   const goTo = (index) => {
     if (index < step) {
       setErrors({});
+      setDir("back");
       setStep(index);
     }
   };
@@ -72,6 +77,7 @@ export function useStepForm({ steps, initialValues, validateStep }) {
         Object.entries(validateStep(steps[i].id, values) || {}).filter(([, m]) => m),
       );
       if (Object.keys(found).length) {
+        setDir(i < step ? "back" : "next");
         setStep(i);
         setErrors(found);
         return false;
@@ -87,7 +93,7 @@ export function useStepForm({ steps, initialValues, validateStep }) {
     setDirty(false);
   };
 
-  return { values, set, errors, step, steps, next, back, goTo, validateAll, reset, dirty, setDirty, headingRef };
+  return { values, set, errors, step, dir, steps, next, back, goTo, validateAll, reset, dirty, setDirty, headingRef };
 }
 
 // Warns before closing or reloading the tab with unsent data.
@@ -164,7 +170,7 @@ export const ErrorSummary = ({ errors, labels }) => {
       id="form-error-summary"
       tabIndex={-1}
       role="alert"
-      className="mb-6 rounded-lg border border-red-200 bg-red-50 px-5 py-4 text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+      className="shake mb-6 rounded-lg border border-red-200 bg-red-50 px-5 py-4 text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-400"
     >
       <p className="m-0 font-semibold">
         {entries.length === 1 ? "Revisa este campo antes de continuar:" : `Revisa estos ${entries.length} campos antes de continuar:`}

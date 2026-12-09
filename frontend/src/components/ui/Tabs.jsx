@@ -100,7 +100,7 @@ const Tabs = ({ label, tabs, value, onChange, children, className = "" }) => {
               {t.label}
               {t.badge ? (
                 <span
-                  className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs leading-none ${
+                  className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums ${
                     t.badgeTone === "action" ? "bg-amber-100 text-amber-900" : "bg-surface-200 text-charcoal-800"
                   }`}
                 >

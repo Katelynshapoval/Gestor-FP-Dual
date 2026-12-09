@@ -4,7 +4,7 @@ import { FaChevronDown, FaPen } from "react-icons/fa6";
 // edit and show/hide details, identical in size and style so they read as a
 // pair. Clicks do not reach the card header (which toggles the card too).
 const BTN =
-  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-surface-200 bg-white text-muted outline-none transition-[border-color,color,background-color] duration-150 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500/30";
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-surface-200 bg-white text-muted outline-none transition-[border-color,color,background-color,transform] duration-150 ease-out active:scale-[0.94] motion-reduce:active:scale-100 sm:h-8 sm:w-8 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500/30";
 
 export default function CardActions({ nombre, expanded, onToggle, onEdit = null }) {
   const stop = (fn) => (e) => {

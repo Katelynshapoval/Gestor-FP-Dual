@@ -183,7 +183,7 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
 
   const toque = useRef(null);
   const onTouchStart = (e) => {
-    toque.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    toque.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null;
   };
   const onTouchEnd = (e) => {
     const inicio = toque.current;
@@ -191,7 +191,11 @@ function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
     if (!inicio || ampliada) return;
     const dx = e.changedTouches[0].clientX - inicio.x;
     const dy = e.changedTouches[0].clientY - inicio.y;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) ir(dx < 0 ? 1 : -1);
+    // A long drag or a quick flick (velocity over 0.3 px/ms, at least 24px)
+    // both turn the page; mostly-vertical moves are scrolling.
+    const velocidad = Math.abs(dx) / Math.max(1, e.timeStamp - inicio.t);
+    const lejos = Math.abs(dx) > 60 || (Math.abs(dx) > 24 && velocidad > 0.3);
+    if (lejos && Math.abs(dx) > Math.abs(dy) * 1.5) ir(dx < 0 ? 1 : -1);
   };
 
   const documentoActual = useCallback(() => entrada(actual.id_documento).doc, [entrada, actual?.id_documento]);

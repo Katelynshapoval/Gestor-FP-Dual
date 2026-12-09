@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -58,7 +59,7 @@ const PaginationBar = ({ pagination, page, disabled = false, onPage, onPageSize,
         {!unaPagina && (
           <nav
             aria-label="Paginación"
-            className="inline-flex w-full items-stretch divide-x divide-surface-200 overflow-hidden rounded-lg border border-surface-200 bg-white shadow-sm lg:w-auto"
+            className="inline-flex w-full items-stretch divide-x tabular-nums divide-surface-200 overflow-hidden rounded-lg border border-surface-200 bg-white shadow-sm lg:w-auto"
           >
             <button
               type="button"
@@ -66,7 +67,7 @@ const PaginationBar = ({ pagination, page, disabled = false, onPage, onPageSize,
               disabled={disabled || page <= 1}
               onClick={() => onPage(page - 1)}
             >
-              <span aria-hidden="true" className="text-lg leading-none">‹</span>
+              <FaChevronLeft aria-hidden="true" className="h-3 w-3" />
               <span className="sr-only">Anterior</span>
             </button>
 
@@ -109,7 +110,7 @@ const PaginationBar = ({ pagination, page, disabled = false, onPage, onPageSize,
               onClick={() => onPage(page + 1)}
             >
               <span className="sr-only">Siguiente</span>
-              <span aria-hidden="true" className="text-lg leading-none">›</span>
+              <FaChevronRight aria-hidden="true" className="h-3 w-3" />
             </button>
           </nav>
         )}

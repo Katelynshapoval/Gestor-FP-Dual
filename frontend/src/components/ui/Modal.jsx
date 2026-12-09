@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { FaXmark } from "react-icons/fa6";
 
 // Shared accessible dialog (PM-7, D.4).
 // - role="dialog", aria-modal, labelled by its title.
@@ -158,7 +159,7 @@ export default function Modal({
               disabled={busy}
               aria-label="Cerrar"
             >
-              ×
+              <FaXmark aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

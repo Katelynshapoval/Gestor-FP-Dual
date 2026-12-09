@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { FaXmark } from "react-icons/fa6";
 import Modal from "../ui/Modal.jsx";
 
 const FeedbackContext = createContext(null);
@@ -38,11 +39,11 @@ function ToastCard({ toast, onDismiss }) {
       <p className="min-w-0 flex-1 leading-5">{toast.message}</p>
       <button
         type="button"
-        className="shrink-0 rounded px-1 text-base leading-none opacity-60 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-brand-500/30"
+        className="-m-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md opacity-60 outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-brand-500/30"
         onClick={() => onDismiss(toast.id)}
         aria-label="Cerrar aviso"
       >
-        ×
+        <FaXmark aria-hidden="true" className="h-3.5 w-3.5" />
       </button>
     </div>
   );

@@ -262,6 +262,8 @@ function AddDualStudent() {
               Los campos marcados con <span aria-hidden="true" className="text-brand-700">*</span> son obligatorios.
             </p>
 
+            {/* Keyed by step: each step slides in from the side it was reached from. */}
+            <div key={step} className="step-body" data-dir={form.dir}>
             {current === "ciclo" && (
               <>
                 <StepHeading headingRef={headingRef} title="Ciclo" description="Elige el ciclo en el que estás matriculado." />
@@ -530,6 +532,7 @@ function AddDualStudent() {
               </>
             )}
 
+            </div>
             <StepNav
               step={step}
               total={STEPS.length}

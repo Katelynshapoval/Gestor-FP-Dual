@@ -124,7 +124,7 @@ function SummaryCards({ summary }) {
             </span>
             <div className="min-w-0">
               <p className="m-0 text-xs font-medium leading-tight text-charcoal-700 sm:text-sm">{label}</p>
-              <p className="m-0 mt-1 text-xl font-semibold leading-tight text-charcoal-950 sm:mt-0.5 sm:text-2xl">{value == null ? "—" : value}</p>
+              <p className="m-0 mt-1 text-xl font-semibold leading-tight tabular-nums text-charcoal-950 sm:mt-0.5 sm:text-2xl">{value == null ? "—" : value}</p>
             </div>
           </div>
           {progress != null && (

@@ -269,6 +269,8 @@ const AddCompanyRequest = () => {
               Los campos marcados con <span aria-hidden="true" className="text-brand-700">*</span> son obligatorios.
             </p>
 
+            {/* Keyed by step: each step slides in from the side it was reached from. */}
+            <div key={step} className="step-body" data-dir={form.dir}>
             {current === "empresa" && (
               <>
                 <StepHeading headingRef={headingRef} title="Datos de la empresa" />
@@ -498,6 +500,7 @@ const AddCompanyRequest = () => {
               </>
             )}
 
+            </div>
             <StepNav
               step={step}
               total={STEPS.length}
