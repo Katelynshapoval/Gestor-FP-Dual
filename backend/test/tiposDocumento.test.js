@@ -1,10 +1,10 @@
 // Document types added by the centre (migration 025): the catalogue turns each
 // row into a document definition (parent, signers, required, contract family),
 // lists and generation pick them up, the confirmation of a reservation waits
-// for the required ones, and the API validates, audits and refreshes them.
+// for the required ones. (Creating them from the page was removed.)
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stub, load, fakePool, mockReq, mockRes } = require('./helpers/harness');
+const { stub, load, fakePool } = require('./helpers/harness');
 
 let st = {};
 const pool = fakePool((sql, params) => {
@@ -21,22 +21,11 @@ const reglas = load('src/services/estadoReglas');
 const tipos = load('src/services/tiposDocumento');
 const cfg = load('src/services/documentGenerationConfig');
 
-const ADMIN = { id: 1, rol: 'ADMINISTRADOR' };
 const fila = (extra) => ({
   id_tipo_documento: 20, nombre: 'ANEXO_IV', nombre_mostrar: 'Anexo IV', ambito: 'reserva', generado: 1,
   firma_empresa: 1, firma_centro: 1, firma_alumno: 0, requerido: 1, familia_contrato: 'beca',
   activo: 1, es_sistema: 0, orden: 110, ...extra,
 });
-
-async function llamar(fn, { params = {}, body = {}, respuestas = [] } = {}) {
-  st = { respuestas };
-  pool.calls.length = 0;
-  const res = mockRes();
-  await tipos[fn](mockReq({ params, body, user: ADMIN }), res);
-  return res;
-}
-const escrituras = () => pool.calls.filter((c) => /^(INSERT|UPDATE)/.test(c.sql));
-const eventos = () => pool.calls.filter((c) => c.sql.startsWith('INSERT INTO dual_eventos')).map((c) => [c.params[0], c.params[2]]);
 
 test.afterEach(() => cat.setCustomTypes([]));
 
@@ -129,72 +118,6 @@ test('changing beca ↔ contrato is refused while an added document of that fami
 });
 
 // ── API ─────────────────────────────────────────────────────────────────────
-
-test('names become internal keys without accents or symbols', () => {
-  assert.equal(tipos.claveDesde('Anexo IV (prácticas)'), 'ANEXO_IV_PRACTICAS');
-  assert.equal(tipos.claveDesde('  ñ  '), 'N');
-  assert.equal(tipos.claveDesde('***'), 'DOCUMENTO');
-});
-
-test('validation: name, parent, consistent signers; the family only for reservations', () => {
-  const v = (body) => { try { return tipos.validar(body); } catch (e) { return e.message; } };
-  assert.match(v({ nombre: 'x', ambito: 'reserva' }), /nombre/);
-  assert.match(v({ nombre: 'A'.repeat(81), ambito: 'reserva' }), /80/);
-  assert.match(v({ nombre: 'Doc <b>', ambito: 'reserva' }), /no permitidos/);
-  assert.match(v({ nombre: 'Doc', ambito: 'empleo' }), /a qué pertenece/);
-  assert.match(v({ nombre: 'Doc', ambito: 'solicitud_empresa', firma_alumno: true }), /alumno no firma/);
-  assert.match(v({ nombre: 'Doc', ambito: 'solicitud_alumno', firma_empresa: true }), /empresa no firma/);
-  assert.match(v({ nombre: 'Doc', ambito: 'reserva', familia_contrato: 'otro' }), /contrato no válido/);
-  assert.equal(v({ nombre: 'Doc', ambito: 'solicitud_empresa', familia_contrato: 'beca' }).familia, null);
-  const ok = v({ nombre: '  Anexo   IV ', ambito: 'reserva', firma_empresa: true, requerido: '1', familia_contrato: 'todos' });
-  assert.deepEqual(ok, { nombre: 'Anexo IV', ambito: 'reserva', firma: { empresa: true, centro: false, alumno: false }, requerido: true, familia: null, activo: true });
-});
-
-test('create: unique name, free key, audited, catalogue refreshed', async () => {
-  let res = await llamar('create', { body: { nombre: 'Anexo IV', ambito: 'reserva' }, respuestas: [['LOWER(nombre_mostrar) = LOWER(?)', [{ id_tipo_documento: 3 }]]] });
-  assert.equal(res.statusCode, 409);
-  assert.equal(escrituras().length, 0);
-
-  res = await llamar('create', {
-    body: { nombre: 'Anexo IV', ambito: 'reserva', firma_empresa: true, firma_centro: true, requerido: true, familia_contrato: 'beca' },
-    respuestas: [
-      ['WHERE nombre LIKE ?', [{ nombre: 'ANEXO_IV' }]],
-      ['COALESCE(MAX(orden), 100) + 10', [{ orden: 110 }]],
-      ['SELECT * FROM dual_tipos_documento', [fila({ nombre: 'ANEXO_IV_2' })]],
-    ],
-  });
-  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
-  assert.equal(res.body.clave, 'ANEXO_IV_2', 'the key is free even when the name was used before');
-  const ins = pool.calls.find((c) => c.sql.startsWith('INSERT INTO dual_tipos_documento'));
-  assert.deepEqual(ins.params, ['ANEXO_IV_2', 'Anexo IV', 'reserva', true, true, false, true, 'beca', true, 110]);
-  assert.deepEqual(eventos(), [['TIPO_DOCUMENTO', 'CREAR']]);
-  assert.ok(pool.calls.some((c) => c.sql === 'COMMIT'));
-  assert.ok(cat.defByClave('ANEXO_IV_2'), 'the catalogue knows it right away');
-});
-
-test('update: system types are read-only; the parent is fixed once documents exist; switching off is its own event', async () => {
-  let res = await llamar('update', { params: { clave: 'cv' }, body: { nombre: 'Currículum' }, respuestas: [['FOR UPDATE', [fila({ nombre: 'CV', es_sistema: 1 })]]] });
-  assert.equal(res.statusCode, 400);
-  assert.match(res.body.error, /sistema/);
-
-  res = await llamar('update', {
-    params: { clave: 'anexo_iv' }, body: { ambito: 'solicitud_empresa', firma_alumno: false },
-    respuestas: [['FOR UPDATE', [fila()]], ['COUNT(*) AS n FROM dual_documentos', [{ n: 2 }]]],
-  });
-  assert.equal(res.statusCode, 409);
-  assert.match(res.body.error, /Ya hay documentos/);
-  assert.equal(escrituras().length, 0);
-
-  res = await llamar('update', { params: { clave: 'ANEXO_IV' }, body: { activo: false }, respuestas: [['FOR UPDATE', [fila()]]] });
-  assert.equal(res.statusCode, 200);
-  assert.deepEqual(eventos(), [['TIPO_DOCUMENTO', 'DESACTIVAR']]);
-  const ev = pool.calls.find((c) => c.sql.startsWith('INSERT INTO dual_eventos'));
-  assert.deepEqual(JSON.parse(ev.params[8]), { clave: 'ANEXO_IV', antes: { activo: true }, despues: { activo: false } });
-
-  res = await llamar('update', { params: { clave: 'ANEXO_IV' }, body: { nombre: 'Anexo IV' }, respuestas: [['FOR UPDATE', [fila()]]] });
-  assert.equal(res.statusCode, 200);
-  assert.equal(escrituras().length, 0, 'no change, nothing written');
-});
 
 test('loading before migration 025 keeps the system types only', async () => {
   st = { respuestas: [['SELECT * FROM dual_tipos_documento', () => { const e = new Error('x'); e.code = 'ER_BAD_FIELD_ERROR'; throw e; }]] };

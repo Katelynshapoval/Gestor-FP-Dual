@@ -142,8 +142,6 @@ const ESPERADO = [
   'DELETE /correos/:clave/adjuntos/:id :: AUTH ROLE:ADMINISTRADOR',
   'GET /correos/:clave/adjuntos/:id/archivo :: AUTH ROLE:ADMINISTRADOR',
   'GET /tipos-documento :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
-  'POST /tipos-documento :: AUTH ROLE:ADMINISTRADOR',
-  'PUT /tipos-documento/:clave :: AUTH ROLE:ADMINISTRADOR',
   // Migration 027: saved signatures, signing in bulk and the phone hand-off.
   'GET /documentos/pendientes-firma :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA,ALUMNO',
   'POST /documentos/firmar-lote :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA,ALUMNO',
