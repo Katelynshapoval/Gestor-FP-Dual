@@ -16,12 +16,16 @@ const FirmaPad = forwardRef(function FirmaPad(
   const canvasRef = useRef(null);
   const padRef = useRef(null);
   const [tinta, setTinta] = useState(false);
+  // True from the first touch of a stroke: the hint leaves as drawing starts,
+  // not when the finger lifts.
+  const [dibujando, setDibujando] = useState(false);
   const onTintaRef = useRef(onTinta);
   onTintaRef.current = onTinta;
 
   const avisar = () => {
     const hay = Boolean(padRef.current && !padRef.current.isEmpty());
     setTinta(hay);
+    setDibujando(hay);
     onTintaRef.current?.(hay);
   };
 
@@ -35,6 +39,7 @@ const FirmaPad = forwardRef(function FirmaPad(
       return undefined; // no canvas support (very old browser): the phone option remains
     }
     padRef.current = pad;
+    pad.addEventListener("beginStroke", () => setDibujando(true));
     pad.addEventListener("endStroke", avisar);
 
     // Size in device pixels; the strokes are kept across a resize or rotation.
@@ -92,7 +97,7 @@ const FirmaPad = forwardRef(function FirmaPad(
         </div>
         <p
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-[34%] m-0 text-center text-sm text-charcoal-400 transition-opacity duration-200 ${tinta ? "opacity-0" : "opacity-100"}`}
+          className={`pointer-events-none absolute inset-x-0 top-[34%] m-0 text-center text-sm text-charcoal-400 transition-opacity duration-150 ${tinta || dibujando ? "opacity-0" : "opacity-100"}`}
         >
           Firma aquí con el dedo, un lápiz o el ratón
         </p>
