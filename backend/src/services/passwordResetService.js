@@ -35,11 +35,7 @@ const INVALID = "El enlace no es válido, ya se ha usado o ha caducado. Pide uno
 const resetSecret = () => `${getJwtSecret()}:password-reset`;
 const fingerprint = passwordFingerprint;
 
-function appUrl() {
-  const url = (process.env.APP_URL || "").replace(/\/$/, "");
-  if (url) return url;
-  return process.env.NODE_ENV === "production" ? null : "http://localhost:3000";
-}
+const { appUrl } = require("../helpers/appUrl");
 
 async function destino(user) {
   if (user.rol === "ADMINISTRADOR" || user.rol === "COORDINADOR") {

@@ -1,10 +1,13 @@
 require("dotenv").config();
 
 const { assertJwtConfig } = require("./middleware/auth");
+const { assertAppUrl } = require("./helpers/appUrl");
 
-// Refuse to start without a strong JWT secret (no hard-coded fallback).
+// Refuse to start without a strong JWT secret (no hard-coded fallback) or,
+// in production, without the portal address the emails link to.
 try {
   assertJwtConfig();
+  assertAppUrl();
 } catch (err) {
   console.error(err.message);
   process.exit(1);

@@ -3,13 +3,12 @@
 //
 //   GET    /correos                              list, grouped by the client
 //   GET    /correos/:clave                       text, variables, attachments and history
-//   PUT    /correos/:clave                       save { asunto, cuerpo, activa, lleva_adjuntos?, version }
+//   PUT    /correos/:clave                       save { asunto, cuerpo, version }
 //   POST   /correos/:clave/restaurar             copy the text of version { desde } as a new one { desde, version }
 //   POST   /correos/:clave/vista-previa          render a draft with the example values
 //   POST   /correos/:clave/prueba                send that draft to the administrator
-//   POST   /correos/:clave/adjuntos              attach a generated document { documento, version }
 //   POST   /correos/:clave/adjuntos/archivo      attach a fixed PDF (multipart: archivo, version)
-//   DELETE /correos/:clave/adjuntos/:id          remove an attachment (?version=)
+//   DELETE /correos/:clave/adjuntos/:id          remove an uploaded PDF (?version=)
 //   GET    /correos/:clave/adjuntos/:id/archivo  download a fixed PDF
 //
 // Every change (text, switches, attachments) is a new version in
@@ -22,7 +21,6 @@ const pool = require('../db/pool');
 const { inTransaction, HttpError } = require('../db/transaction');
 const { recordEvent } = require('./auditLog');
 const correo = require('./correoPlantillas');
-const { defByClave } = require('./documentCatalogue');
 const { validar } = require('../mail/plantilla');
 const { isPdf } = require('../middleware/pdfUpload');
 
@@ -81,7 +79,7 @@ exports.list = async function (_req, res) {
     `SELECT p.clave, p.grupo, p.nombre, p.destinatario, p.cuando, p.orden, p.asunto, p.cuerpo,
             p.activa, p.lleva_adjuntos, p.desactivable, p.version, p.actualizado_en,
             u.nombre_mostrar AS actualizado_por,
-            (SELECT COUNT(*) FROM dual_correo_adjuntos a WHERE a.clave_plantilla = p.clave) AS n_adjuntos
+            (SELECT COUNT(*) FROM dual_correo_adjuntos a WHERE a.clave_plantilla = p.clave AND a.tipo = 'ARCHIVO') AS n_adjuntos
        FROM dual_correo_plantillas p
        LEFT JOIN dual_usuarios u ON u.id_usuario = p.id_usuario_actualiza
       ORDER BY p.orden, p.clave`,
@@ -100,7 +98,7 @@ exports.list = async function (_req, res) {
       asunto: f.asunto,
       activa: bool(f.activa),
       lleva_adjuntos: bool(f.lleva_adjuntos),
-      n_adjuntos: Number(f.n_adjuntos || 0),
+      n_adjuntos: Number(f.n_adjuntos || 0) + correo.fijosDe(f.clave).length,
       desactivable: bool(f.desactivable),
       version: Number(f.version),
       editado: Number(f.version) > 1,
@@ -138,17 +136,16 @@ async function detalle(clave, conn = pool) {
       ORDER BY h.version DESC`,
     [clave],
   );
-  const adjuntos = await correo.cargarAdjuntos(clave, conn);
-  const llevaAdjuntos = bool(fila.lleva_adjuntos);
-  const posibles = correo.documentosPermitidos(clave);
-  // The active template of each document: what the attached PDFs are generated with.
-  const [activas] = posibles.length
+  const adjuntos = (await correo.cargarAdjuntos(clave, conn)).filter((a) => a.tipo === 'ARCHIVO');
+  const fijos = correo.fijosDe(clave);
+  // The active template of each fixed document: what the attached PDF is generated with.
+  const [activas] = fijos.length
     ? await conn.query(
       `SELECT td.nombre AS documento, p.version, p.nombre_archivo
          FROM dual_documento_plantillas p
          JOIN dual_tipos_documento td ON td.id_tipo_documento = p.id_tipo_documento
         WHERE p.es_activa = 1 AND td.nombre IN (?)`,
-      [posibles],
+      [fijos],
     )
     : [[]];
   return {
@@ -160,7 +157,6 @@ async function detalle(clave, conn = pool) {
     asunto: fila.asunto,
     cuerpo: fila.cuerpo,
     activa: bool(fila.activa),
-    lleva_adjuntos: llevaAdjuntos,
     admite_adjuntos: clave !== correo.PIE,
     desactivable: bool(fila.desactivable),
     version: Number(fila.version),
@@ -172,19 +168,17 @@ async function detalle(clave, conn = pool) {
       etiqueta: v.etiqueta,
       descripcion: v.descripcion,
       ejemplo: v.ejemplo,
-      fragmento: v.fragmento || `{{${v.variable}}}`,
-      opcional: bool(v.opcional),
+      fragmento: correo.SIEMPRE.has(v.variable) ? `{{${v.variable}}}` : v.fragmento || `{{${v.variable}}}`,
+      opcional: bool(v.opcional) && !correo.SIEMPRE.has(v.variable),
       obligatoria: bool(v.obligatoria),
     })),
     adjuntos: adjuntos.map(adjuntoPublico),
-    sin_documentos_motivo: correo.sinDocumentosMotivo(clave),
-    documentos_disponibles: posibles.map((d) => {
+    // Generated documents that always go with this email; not editable.
+    adjuntos_fijos: fijos.map((d) => {
       const activa = activas.find((p) => p.documento === d);
       return {
         documento: d,
         nombre: correo.nombreDocumento(d),
-        ambito: defByClave(d)?.ambito || null,
-        adjunto: adjuntos.some((a) => a.tipo === 'DOCUMENTO' && a.documento === d),
         plantilla_activa: activa ? { version: Number(activa.version), nombre_archivo: activa.nombre_archivo } : null,
       };
     }),
@@ -200,7 +194,6 @@ async function detalle(clave, conn = pool) {
       usuario: h.usuario || null,
     })),
     problemas: correo.problemas(fila.clave, fila, variables),
-    avisos_adjuntos: correo.avisosAdjuntos(clave, llevaAdjuntos, adjuntos),
   };
 }
 
@@ -231,8 +224,10 @@ async function guardar(req, clave, { version, accion, cambio }) {
       throw new HttpError(409, 'Otra persona ha guardado este correo mientras lo editabas. Recarga para ver su versión antes de guardar.', { code: 'VERSION_CAMBIADA' });
     }
     const nuevo = await cambio(fila, conn);
-    if (!nuevo.activa && !bool(fila.desactivable)) {
-      throw new HttpError(400, 'Este correo no se puede desactivar.');
+    // Every automatic email is always sent: switching one off only left people
+    // without news of what happened to their application.
+    if (!nuevo.activa) {
+      throw new HttpError(400, 'Los correos automáticos no se pueden desactivar.');
     }
     if (nuevo.llevaAdjuntos && clave === correo.PIE) {
       throw new HttpError(400, 'El pie de los correos no puede llevar adjuntos.');
@@ -302,18 +297,15 @@ exports.update = async function (req, res) {
   try {
     const clave = claveDe(req);
     const body = req.body || {};
-    if (typeof body.activa !== 'boolean') throw new HttpError(400, 'Indica si el correo está activo.');
-    if (body.lleva_adjuntos !== undefined && typeof body.lleva_adjuntos !== 'boolean') {
-      throw new HttpError(400, 'Indica si el correo lleva adjuntos.');
-    }
     const out = await guardar(req, clave, {
       version: body.version,
       accion: 'EDITAR',
       cambio: (fila) => ({
         asunto: limpiarAsunto(body.asunto),
         cuerpo: limpiarCuerpo(body.cuerpo),
-        activa: body.activa,
-        llevaAdjuntos: body.lleva_adjuntos === undefined ? bool(fila.lleva_adjuntos) : body.lleva_adjuntos,
+        // Optional; only true is accepted (guardar).
+        activa: body.activa === undefined ? true : body.activa,
+        llevaAdjuntos: bool(fila.lleva_adjuntos),
       }),
     });
     return res.json({
@@ -359,48 +351,10 @@ async function siguienteOrden(conn, clave) {
   return Number(r?.orden || 1);
 }
 
-// Adding the first attachment also switches «lleva adjuntos» on: that is what
-// the administrator expects when they attach something.
+// Keeps the legacy lleva_adjuntos column on (it is no longer read).
 function conAdjunto(fila, extra) {
   return { ...igual(fila), llevaAdjuntos: true, ...extra };
 }
-
-exports.agregarDocumento = async function (req, res) {
-  try {
-    const clave = claveDe(req);
-    const documento = String(req.body?.documento || '').toUpperCase();
-    if (!correo.documentosPermitidos(clave).includes(documento)) {
-      throw new HttpError(400, 'Ese documento no se puede adjuntar a este correo.');
-    }
-    const nombre = correo.nombreDocumento(documento);
-    const out = await guardar(req, clave, {
-      version: req.body?.version,
-      accion: 'ADJUNTO_ANADIR',
-      cambio: async (fila, conn) => {
-        const [[tipo]] = await conn.query('SELECT id_tipo_documento FROM dual_tipos_documento WHERE nombre = ?', [documento]);
-        if (!tipo) throw new HttpError(400, `El tipo de documento ${documento} no existe en la base de datos.`);
-        const [ya] = await conn.query(
-          'SELECT id_adjunto FROM dual_correo_adjuntos WHERE clave_plantilla = ? AND id_tipo_documento = ?',
-          [clave, tipo.id_tipo_documento],
-        );
-        if (ya.length) throw new HttpError(409, `«${nombre}» ya está adjunto a este correo.`);
-        return conAdjunto(fila, {
-          detalle: { adjunto: nombre },
-          escribir: async (c) => {
-            await c.query(
-              `INSERT INTO dual_correo_adjuntos (clave_plantilla, tipo, id_tipo_documento, orden, id_usuario_subida)
-               VALUES (?, 'DOCUMENTO', ?, ?, ?)`,
-              [clave, tipo.id_tipo_documento, await siguienteOrden(c, clave), req.user.id],
-            );
-          },
-        });
-      },
-    });
-    return res.status(201).json({ message: `«${nombre}» se adjuntará a este correo.`, version: out.version, correo: await detalle(clave) });
-  } catch (err) {
-    return enviarError(res, err);
-  }
-};
 
 exports.subirArchivo = async function (req, res) {
   try {
@@ -466,6 +420,7 @@ exports.quitarAdjunto = async function (req, res) {
           [id, clave],
         );
         if (!a) throw new HttpError(404, 'Ese adjunto no existe.');
+        if (a.tipo !== 'ARCHIVO') throw new HttpError(400, 'Los documentos fijos del correo no se pueden quitar.');
         nombre = correo.nombreAdjunto(a);
         return {
           ...igual(fila),
@@ -507,17 +462,11 @@ exports.descargarAdjunto = async function (req, res) {
 
 // ── Preview and test email ──────────────────────────────────────────────────
 
-function llevaDelBorrador(req) {
-  const v = req.body?.lleva_adjuntos;
-  return typeof v === 'boolean' ? v : null;
-}
-
 async function borrador(req) {
   const clave = claveDe(req);
   const out = await correo.componerBorrador(clave, {
     asunto: limpiarAsunto(req.body?.asunto),
     cuerpo: limpiarCuerpo(req.body?.cuerpo),
-    llevaAdjuntos: llevaDelBorrador(req),
   });
   if (!out) throw new HttpError(404, 'Ese correo no existe.');
   return { clave, ...out };

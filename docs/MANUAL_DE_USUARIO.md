@@ -922,20 +922,11 @@ Con el interruptor **«Activo»** puedes dejar de enviar un correo (y guardar). 
 
 **Adjuntos**
 
-Debajo del texto, el apartado **«Adjuntos»** dice si el correo se envía con archivos adjuntos y cuáles. En la lista de correos, los que llevan adjuntos tienen un clip 📎.
+Debajo del texto, el apartado **«Adjuntos»** muestra los archivos que salen con el correo. En la lista de correos, los que llevan adjuntos tienen un clip 📎.
 
-- **«Lleva adjuntos»**: interruptor para enviar el correo con o sin sus adjuntos. Se guarda con **«Guardar cambios»**. Desactivado, el correo sale sin adjuntos aunque tenga alguno en la lista.
-En **«Adjuntos»** hay dos tipos:
-
-- **Documento de la solicitud**: eliges una **plantilla de documento** y cada persona recibe **el suyo**, rellenado con sus datos y generado con esa plantilla. Depende de qué trata el correo:
-  - correos de una **solicitud de alumno** (validada, rechazada, ciclo corregido, cambio de datos, documento rechazado): los documentos generados de la solicitud del alumno;
-  - correos de una **solicitud de empresa** (recibida, validada, rechazada, convenio disponible, convenio nuevo, documento rechazado): el **Convenio** y los documentos generados de la empresa (en «Solicitud recibida» y «Convenio disponible» el convenio viene adjunto de serie);
-  - correos de una **reserva** (creada, cancelada, confirmada, documento rechazado): el **Anexo II**, el **Anexo III** (cada reserva solo tiene el de su contrato) y los documentos generados de la reserva.
-
-  Los [documentos que añade el centro](#tipos-documento) aparecen aquí solos. Usa los botones **«Adjuntar …»**; si un documento todavía no tiene plantilla, el botón lo indica y el correo se envía sin él. Los correos que no tratan de una solicitud concreta (recuperar contraseña, el aviso de convenio por renovar al centro, la reducción de plazas) lo explican y solo admiten PDF fijos.
-- **PDF fijo** («Subir PDF»): el mismo archivo para todos, por ejemplo una guía. Solo PDF, hasta 5 MB y 5 por correo. Con el botón de descarga puedes comprobar cuál es.
-- Para quitar un adjunto, pulsa la papelera. Añadir o quitar un adjunto **se guarda al momento**, como una versión nueva del historial. El primer adjunto que añades activa «Lleva adjuntos».
-- Si un documento generado no existe todavía para esa solicitud (por ejemplo, el convenio o el anexo aún no se han generado), el correo se envía igualmente, sin él. Las variables **«Convenio adjunto»**, **«Anexo II adjunto»**, **«Anexo III adjunto»** y **«Convenio generado»** sirven para que el texto diga lo que corresponde en cada caso.
+- **Documento del correo**: «Solicitud recibida», «Convenio disponible» y «Convenio nuevo» llevan siempre **el convenio** de esa empresa. Aparece fijo y no se puede quitar. Si todavía no se ha generado, el correo se envía igualmente, sin él; la variable **«Convenio adjunto»** sirve para que el texto lo diga.
+- **PDF propios** («Añadir un PDF»): el mismo archivo para todos, por ejemplo una guía. Solo PDF, hasta 5 MB y 5 por correo. Con el botón de descarga puedes comprobar cuál es; con la papelera lo quitas.
+- Añadir o quitar un PDF **se guarda al momento**, como una versión nueva del historial.
 - La **vista previa** muestra los adjuntos que llevaría el correo. La **prueba** incluye los PDF subidos, pero no el convenio, porque solo se genera para una solicitud real.
 
 **Probar antes de guardar**

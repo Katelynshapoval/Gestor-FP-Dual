@@ -23,9 +23,6 @@ export default function Configuracion() {
   }
 
   // Every tab keeps the same container, so the title and the tabs never move.
-  // Correos (a list beside the editor and its preview) spreads its content
-  // wider, centred on the same axis (.contenido-amplio).
-  const amplio = actual === "correos" ? " contenido-amplio" : "";
 
   return (
     <div className="page-container">
@@ -41,7 +38,7 @@ export default function Configuracion() {
         value={actual}
         onChange={(id) => navigate(`/configuracion/${id}`)}
       >
-        <div key={actual} className={`animate-fade-in${amplio}`}>
+        <div key={actual} className="animate-fade-in">
           <Outlet />
         </div>
       </Tabs>

@@ -51,8 +51,10 @@ try {
   /* mail not configured */
 }
 
-const PORTAL = (process.env.APP_URL || '').replace(/\/$/, '');
-const ENLACE_PORTAL = PORTAL ? `${PORTAL}/login` : '';
+// The portal address comes from the code (APP_URL), never from the templates:
+// always present, so the texts need no «si hay enlace».
+const { appUrl } = require('../helpers/appUrl');
+const enlacePortal = () => (appUrl() ? `${appUrl()}/login` : '');
 const COORDINADOR = 'coordinador/a';
 
 // documentos: loader of the generated documents of the request the email is
@@ -67,7 +69,7 @@ async function enviar(clave, to, valores, documentos = null) {
     console.warn(`[notificación] ${clave}: correo no configurado.`);
     return false;
   }
-  const correo = await plantillas.componer(clave, { enlace_portal: ENLACE_PORTAL, ...valores }, documentos);
+  const correo = await plantillas.componer(clave, { enlace_portal: enlacePortal(), ...valores }, documentos);
   if (!correo) {
     console.log(`[notificación] ${clave}: desactivado por administración, no se envía.`);
     return false;

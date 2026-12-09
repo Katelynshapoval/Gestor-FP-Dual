@@ -138,7 +138,6 @@ const ESPERADO = [
   'POST /correos/:clave/restaurar :: AUTH ROLE:ADMINISTRADOR',
   'POST /correos/:clave/vista-previa :: AUTH ROLE:ADMINISTRADOR',
   'POST /correos/:clave/prueba :: AUTH ROLE:ADMINISTRADOR',
-  'POST /correos/:clave/adjuntos :: AUTH ROLE:ADMINISTRADOR',
   'POST /correos/:clave/adjuntos/archivo :: AUTH ROLE:ADMINISTRADOR',
   'DELETE /correos/:clave/adjuntos/:id :: AUTH ROLE:ADMINISTRADOR',
   'GET /correos/:clave/adjuntos/:id/archivo :: AUTH ROLE:ADMINISTRADOR',

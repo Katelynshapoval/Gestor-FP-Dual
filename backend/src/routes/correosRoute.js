@@ -15,7 +15,6 @@ router.put('/correos/:clave', ...admin, asyncHandler(svc.update));
 router.post('/correos/:clave/restaurar', ...admin, asyncHandler(svc.restaurar));
 router.post('/correos/:clave/vista-previa', ...admin, asyncHandler(svc.vistaPrevia));
 router.post('/correos/:clave/prueba', ...admin, asyncHandler(svc.prueba));
-router.post('/correos/:clave/adjuntos', ...admin, asyncHandler(svc.agregarDocumento));
 router.post(
   '/correos/:clave/adjuntos/archivo',
   ...admin,

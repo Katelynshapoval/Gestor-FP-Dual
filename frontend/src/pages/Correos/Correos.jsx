@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PiCheckBold, PiClockCounterClockwiseBold, PiLinkSimpleBold, PiMagnifyingGlassBold, PiPaperPlaneTiltBold, PiPaperclipBold, PiTextBBold, PiWarningBold } from "react-icons/pi";
+import { PiCheckBold, PiClockCounterClockwiseBold, PiGitForkBold, PiLinkSimpleBold, PiMagnifyingGlassBold, PiPaperPlaneTiltBold, PiPaperclipBold, PiTextBBold, PiWarningBold } from "react-icons/pi";
 import { SeccionIntro } from "../Configuracion/Configuracion.jsx";
 import StatusBadge from "../../components/ui/StatusBadge";
 import InlineNotice from "../../components/ui/InlineNotice";
@@ -19,9 +19,24 @@ import { getJSON, postJSON, putJSON } from "../../utils/api";
 import { formatFecha } from "../../utils/fechas";
 import { coincide } from "../../utils/busqueda";
 import PlantillaCampo from "./PlantillaCampo.jsx";
+import EditorPlantilla, { MIME_VARIABLE, MIME_VARIABLE_SIMPLE, editorVisualPosible } from "./EditorPlantilla.jsx";
+import { simplificar } from "./plantillaArbol";
 import HistorialDialog from "./HistorialDialog.jsx";
 import AdjuntosCorreo from "./AdjuntosCorreo.jsx";
 import { envolver, insertar, variablesUsadas } from "./plantillaTokens";
+
+// A link variable goes in as a link on a few words: with an address the
+// words are a link, without one they are just words.
+// What a variable chip inserts: the optional ones come with their «si hay».
+const fragmentoDe = (v) => v.fragmento;
+
+// A «si hay» around a value the email always has never hides anything: the
+// editor shows it without one (and saves it so once the text is edited).
+function sinCondicionesInutiles(d) {
+  const siempre = new Set((d.variables || []).filter((v) => !v.opcional).map((v) => v.variable));
+  const limpio = (t) => simplificar(t, (n) => siempre.has(n));
+  return { ...d, asunto: limpio(d.asunto), cuerpo: limpio(d.cuerpo) };
+}
 import { Bar, useAparecer } from "../../components/ui/Loading.jsx";
 
 const GRUPOS = {
@@ -33,7 +48,7 @@ const GRUPOS = {
   GENERAL: "Todos los correos",
 };
 
-const VACIO = { asunto: "", cuerpo: "", activa: true, lleva_adjuntos: false };
+const VACIO = { asunto: "", cuerpo: "" };
 
 function agrupar(correos) {
   const grupos = [];
@@ -136,7 +151,7 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
                             className="h-2 w-2 shrink-0 rounded-full bg-amber-500"
                           />
                         )}
-                        {c.lleva_adjuntos && c.n_adjuntos > 0 && (
+                        {c.n_adjuntos > 0 && (
                           <PiPaperclipBold
                             title={`Lleva ${c.n_adjuntos === 1 ? "1 adjunto" : `${c.n_adjuntos} adjuntos`}`}
                             className="h-3.5 w-3.5 shrink-0 text-charcoal-500"
@@ -151,11 +166,6 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
                       </span>
                       <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
                         {c.destinatario}
-                        {!c.activa && (
-                          <span className="font-semibold text-charcoal-600">
-                            · Desactivado
-                          </span>
-                        )}
                       </span>
                     </button>
                   </li>
@@ -190,12 +200,20 @@ function Chips({ variables, usadas, campo, onInsert }) {
           <li key={v.variable}>
             <button
               type="button"
-              title={ayuda}
+              title={`${ayuda}\nPúlsala o arrástrala al texto.`}
               disabled={noEnAsunto}
-              // Keep the caret where it is: insert without stealing focus.
-              onMouseDown={(e) => e.preventDefault()}
+              // No preventDefault on mousedown here: it would stop the drag.
+              // The editor remembers the caret when it loses focus.
+              data-chip-variable
+              draggable={!noEnAsunto}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(MIME_VARIABLE, fragmentoDe(v));
+                e.dataTransfer.setData(MIME_VARIABLE_SIMPLE, `{{${v.variable}}}`);
+                e.dataTransfer.setData("text/plain", `{{${v.variable}}}`);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
               onClick={() => onInsert(v)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`inline-flex cursor-grab items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium active:cursor-grabbing transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-40 ${
                 falta
                   ? "border-red-300 bg-red-50 text-red-700 hover:border-red-400"
                   : usada
@@ -361,9 +379,7 @@ export default function Correos() {
   const sucio = Boolean(
     detalle &&
     (borrador.asunto !== detalle.asunto ||
-      borrador.cuerpo !== detalle.cuerpo ||
-      borrador.activa !== detalle.activa ||
-      borrador.lleva_adjuntos !== detalle.lleva_adjuntos),
+      borrador.cuerpo !== detalle.cuerpo),
   );
 
   const cargarLista = useCallback(async () => {
@@ -383,36 +399,27 @@ export default function Correos() {
     cargarLista();
   }, [cargarLista]);
 
-  const aplicarDetalle = (d) => {
+  const aplicarDetalle = (recibido) => {
+    const d = sinCondicionesInutiles(recibido);
     seleccionRef.current = { asunto: null, cuerpo: null };
     setDetalle(d);
     setBorrador({
       asunto: d.asunto,
       cuerpo: d.cuerpo,
-      activa: d.activa,
-      lleva_adjuntos: d.lleva_adjuntos,
     });
     setErrores([]);
     setConflicto(false);
   };
 
-  // An attachment was added or removed (saved at once, as a new version).
-  // Keeps the unsaved text; the switch follows the server unless the
-  // administrator had already changed it in the draft.
+  // An uploaded PDF was added or removed (saved at once, as a new version).
+  // Keeps the unsaved text.
   const cambioAdjuntos = (d, { conflicto: hayConflicto = false } = {}) => {
     if (hayConflicto) {
       setConflicto(true);
       return;
     }
     if (!d) return;
-    setBorrador((b) => ({
-      ...b,
-      lleva_adjuntos:
-        b.lleva_adjuntos === detalle.lleva_adjuntos
-          ? d.lleva_adjuntos
-          : b.lleva_adjuntos,
-    }));
-    setDetalle(d);
+    setDetalle(sinCondicionesInutiles(d));
     cargarLista();
   };
 
@@ -446,7 +453,6 @@ export default function Correos() {
           {
             asunto: borrador.asunto,
             cuerpo: borrador.cuerpo,
-            lleva_adjuntos: borrador.lleva_adjuntos,
           },
         );
         if (id !== previewId.current) return;
@@ -464,7 +470,7 @@ export default function Correos() {
       }
     }, 350);
     return () => clearTimeout(t);
-  }, [detalle, borrador.asunto, borrador.cuerpo, borrador.lleva_adjuntos]);
+  }, [detalle, borrador.asunto, borrador.cuerpo]);
 
   // Warn before leaving the page with unsaved changes.
   useEffect(() => {
@@ -531,8 +537,19 @@ export default function Correos() {
     );
   }, [borrador]);
 
+  // The visual editor (tags and condition boxes) is used unless the saved text
+  // has a structure it cannot show; then the plain text field stays.
+  const visual = useMemo(
+    () => Boolean(detalle) && editorVisualPosible(detalle.asunto) && editorVisualPosible(detalle.cuerpo),
+    [detalle],
+  );
+
   const insertarVariable = (v) => {
-    const fragmento = campo === "asunto" ? `{{${v.variable}}}` : v.fragmento;
+    const fragmento = campo === "asunto" ? `{{${v.variable}}}` : fragmentoDe(v);
+    if (visual) {
+      (campo === "asunto" ? asuntoRef : cuerpoRef).current?.insertar(fragmento);
+      return;
+    }
     editarCampo(campo, (valor, a, b) => {
       const r = insertar(valor, a, b, fragmento);
       return { valor: r.valor, seleccion: [r.cursor, r.cursor] };
@@ -540,14 +557,27 @@ export default function Correos() {
   };
 
   const negrita = () =>
-    editarCampo("cuerpo", (valor, a, b) =>
+    visual
+      ? cuerpoRef.current?.envolver("**", "**", "texto")
+      : editarCampo("cuerpo", (valor, a, b) =>
       envolver(valor, a, b, "**", "**", "texto"),
     );
   const enlace = () =>
-    editarCampo("cuerpo", (valor, a, b) => {
+    visual
+      ? cuerpoRef.current?.envolver("[", "](https://)", "texto del enlace")
+      : editarCampo("cuerpo", (valor, a, b) => {
       const r = envolver(valor, a, b, "[", "](https://)", "texto del enlace");
       return r;
     });
+
+  // Text that only appears when there is a value (or, after, when there is
+  // not): wraps the selection, or a placeholder to type over.
+  const condicion = (variable) => {
+    const antes = `{{#${variable}}}`;
+    const despues = `{{/${variable}}}`;
+    if (visual) cuerpoRef.current?.envolver(antes, despues, "texto");
+    else editarCampo("cuerpo", (valor, a, b) => envolver(valor, a, b, antes, despues, "texto"));
+  };
 
   const guardar = async () => {
     setGuardando(true);
@@ -592,7 +622,6 @@ export default function Correos() {
         {
           asunto: borrador.asunto,
           cuerpo: borrador.cuerpo,
-          lleva_adjuntos: borrador.lleva_adjuntos,
         },
       );
       (res.enviado ? toast.success : toast.info)(res.message);
@@ -683,7 +712,6 @@ export default function Correos() {
                   {g.correos.map((c) => (
                     <option key={c.clave} value={c.clave}>
                       {c.nombre}
-                      {c.activa ? "" : " (desactivado)"}
                     </option>
                   ))}
                 </optgroup>
@@ -703,11 +731,12 @@ export default function Correos() {
             <SkeletonEditor />
           ) : (
             <div className="min-w-0">
-              {/* Below 1600px the editor and the preview share the space: switch between them. */}
+              {/* The editor and the preview take turns in the same space: side by side
+                  they were too cramped to read. */}
               <div
                 role="group"
                 aria-label="Vista"
-                className="mb-4 inline-flex rounded-lg border border-surface-200 bg-white p-1 shadow-card min-[1600px]:hidden"
+                className="mb-4 inline-flex rounded-lg border border-surface-200 bg-white p-1 shadow-card"
               >
                 {[
                   ["editar", "Editar"],
@@ -731,10 +760,10 @@ export default function Correos() {
                   </button>
                 ))}
               </div>
-              <div className="grid min-w-0 items-start gap-6 min-[1600px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <div className="min-w-0">
                 <section
                   aria-labelledby="editor-title"
-                  className={`min-w-0 rounded-lg border border-surface-200 bg-white shadow-card ${vista === "previa" ? "hidden min-[1600px]:block" : ""}`}
+                  className={`min-w-0 rounded-lg border border-surface-200 bg-white shadow-card ${vista === "previa" ? "hidden" : ""}`}
                 >
                   <header className="flex flex-col gap-4 border-b border-surface-200 px-5 py-5 sm:flex-row sm:items-start sm:justify-between md:px-6">
                     <div className="min-w-0">
@@ -773,13 +802,6 @@ export default function Correos() {
                         </button>
                       </p>
                     </div>
-                    <Interruptor
-                      activa={borrador.activa}
-                      desactivable={detalle.desactivable}
-                      onChange={(activa) =>
-                        setBorrador((b) => ({ ...b, activa }))
-                      }
-                    />
                   </header>
 
                   <div className="space-y-6 px-5 py-5 md:px-6">
@@ -787,12 +809,6 @@ export default function Correos() {
                       <InlineNotice>
                         Este correo no se está enviando porque el texto guardado
                         tiene errores. Corrígelo y guarda.
-                      </InlineNotice>
-                    )}
-                    {!borrador.activa && (
-                      <InlineNotice tone="warning">
-                        Desactivado: mientras esté así, este correo no se envía
-                        a nadie.
                       </InlineNotice>
                     )}
                     {conflicto && (
@@ -816,11 +832,23 @@ export default function Correos() {
 
                     <div>
                       <label
+                        id="correo-asunto-label"
                         htmlFor="correo-asunto"
                         className="mb-2 block text-sm font-semibold text-charcoal-800"
                       >
                         Asunto
                       </label>
+                      {visual ? (
+                        <EditorPlantilla
+                          ref={asuntoRef}
+                          unaLinea
+                          valor={borrador.asunto}
+                          variables={detalle.variables}
+                          etiquetaId="correo-asunto-label"
+                          onFocus={() => setCampo("asunto")}
+                          onChange={(asunto) => setBorrador((b) => ({ ...b, asunto: asunto.slice(0, 200) }))}
+                        />
+                      ) : (
                       <PlantillaCampo
                         id="correo-asunto"
                         ref={asuntoRef}
@@ -834,6 +862,7 @@ export default function Correos() {
                           setBorrador((b) => ({ ...b, asunto }))
                         }
                       />
+                      )}
                     </div>
 
                     <div className="rounded-lg border border-dashed border-surface-300 bg-surface-50/70 px-4 py-3.5">
@@ -858,6 +887,7 @@ export default function Correos() {
                     <div>
                       <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
                         <label
+                          id="correo-cuerpo-label"
                           htmlFor="correo-cuerpo"
                           className="block text-sm font-semibold text-charcoal-800"
                         >
@@ -886,8 +916,39 @@ export default function Correos() {
                           >
                             <PiLinkSimpleBold aria-hidden="true" /> Enlace
                           </button>
+                          <label className="btn btn-ghost btn-sm relative cursor-pointer" title="Texto que solo aparece si hay un dato (por ejemplo, un motivo)">
+                            <PiGitForkBold aria-hidden="true" /> Si hay…
+                            <select
+                              aria-label="Añadir texto que solo aparece si hay un dato"
+                              className="absolute inset-0 cursor-pointer opacity-0"
+                              value=""
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onChange={(e) => e.target.value && condicion(e.target.value)}
+                            >
+                              <option value="">Texto que solo aparece si hay…</option>
+                              {detalle.variables
+                                .filter((v) => v.opcional && v.tipo !== "LISTA")
+                                .map((v) => (
+                                  <option key={v.variable} value={v.variable}>
+                                    {v.etiqueta}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
                         </div>
                       </div>
+                      {visual ? (
+                        <EditorPlantilla
+                          ref={cuerpoRef}
+                          valor={borrador.cuerpo}
+                          variables={detalle.variables}
+                          etiquetaId="correo-cuerpo-label"
+                          describedBy="correo-ayuda correo-errores"
+                          invalido={errores.length > 0}
+                          onFocus={() => setCampo("cuerpo")}
+                          onChange={(cuerpo) => setBorrador((b) => ({ ...b, cuerpo }))}
+                        />
+                      ) : (
                       <PlantillaCampo
                         id="correo-cuerpo"
                         ref={cuerpoRef}
@@ -902,6 +963,7 @@ export default function Correos() {
                           setBorrador((b) => ({ ...b, cuerpo }))
                         }
                       />
+                      )}
                       <p
                         id="correo-ayuda"
                         className="m-0 mt-2 text-xs leading-5 text-muted"
@@ -929,14 +991,11 @@ export default function Correos() {
                     {detalle.admite_adjuntos && (
                       <AdjuntosCorreo
                         correo={detalle}
-                        lleva={borrador.lleva_adjuntos}
-                        onLleva={(lleva_adjuntos) =>
-                          setBorrador((b) => ({ ...b, lleva_adjuntos }))
-                        }
                         onCambio={cambioAdjuntos}
                       />
                     )}
 
+                    {!visual && (
                     <details className="group rounded-lg border border-surface-200 text-sm">
                       <summary className="cursor-pointer select-none px-4 py-2.5 font-semibold text-charcoal-800 marker:text-charcoal-400">
                         Cómo se escribe
@@ -979,6 +1038,7 @@ export default function Correos() {
                         </dd>
                       </dl>
                     </details>
+                    )}
                   </div>
 
                   <footer className="z-10 flex flex-wrap md:sticky md:bottom-0 items-center gap-2 rounded-b-lg border-t border-surface-200 bg-white/95 px-5 py-3.5 backdrop-blur md:px-6">
@@ -1024,7 +1084,7 @@ export default function Correos() {
                 </section>
 
                 <div
-                  className={`min-w-0 min-[1600px]:sticky min-[1600px]:top-4 ${vista === "editar" ? "hidden min-[1600px]:block" : ""}`}
+                  className={`min-w-0 ${vista === "editar" ? "hidden" : ""}`}
                 >
                   <VistaPrevia
                     correo={detalle}
@@ -1049,40 +1109,6 @@ export default function Correos() {
   );
 }
 
-function Interruptor({ activa, desactivable, onChange }) {
-  if (!desactivable) {
-    return (
-      <span
-        title="Este correo es imprescindible y no se puede desactivar"
-        className="shrink-0"
-      >
-        <StatusBadge variant="success">Siempre activo</StatusBadge>
-      </span>
-    );
-  }
-  return (
-    <label className="flex shrink-0 cursor-pointer select-none items-center gap-2.5 text-sm font-medium text-charcoal-800">
-      <span>{activa ? "Activo" : "Desactivado"}</span>
-      <span className="relative inline-flex">
-        <input
-          type="checkbox"
-          role="switch"
-          className="peer sr-only"
-          checked={activa}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        <span
-          aria-hidden="true"
-          className="h-6 w-11 rounded-full bg-charcoal-200 transition-colors duration-150 peer-checked:bg-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/30"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 peer-checked:translate-x-5"
-        />
-      </span>
-    </label>
-  );
-}
 
 // Loading: the editor card (subject, body, attachments) of one email.
 function SkeletonEditor() {

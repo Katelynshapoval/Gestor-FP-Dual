@@ -1,16 +1,20 @@
 // Email templates stored in the database (migrations 022 and 023).
 //
 // The code owns only the CONTRATO: which emails it can send, which values it
-// supplies to each and which generated documents it can attach (DOCUMENTOS).
-// Subject, body, labels, examples, the «lleva adjuntos» switch and the
-// attachments of each email live in dual_correo_plantillas /
-// dual_correo_variables / dual_correo_adjuntos and are edited by the
-// administrators (correosService).
+// supplies to each and which generated documents always go with it
+// (ADJUNTOS_FIJOS). Subject, body, labels, examples and the extra PDFs of each
+// email live in dual_correo_plantillas / dual_correo_variables /
+// dual_correo_adjuntos and are edited by the administrators (correosService).
+// The lleva_adjuntos column is no longer read: attachments always go.
 const pool = require('../db/pool');
 const plantilla = require('../mail/plantilla');
-const { defByClave, generatedDefs } = require('./documentCatalogue');
+const { defByClave } = require('./documentCatalogue');
 
 const PIE = 'pie';
+
+// Values the code always supplies, whatever the stored row says: the editor
+// offers them as plain values, never as «si hay …».
+const SIEMPRE = new Set(['enlace_portal']);
 
 // clave → variables the code supplies when it sends that email.
 const ALUMNO_SOL = ['alumno', 'convocatoria', 'enlace_portal'];
@@ -67,48 +71,17 @@ const DOCUMENTOS = {
   documento_rechazado_reserva: DOC_RESERVA,
 };
 
-// What each email is about (docs/tecnica/api-e-integraciones/correo-electronico.md): any
-// active generated document of that request may go attached, including the
-// types the centre adds (migration 025). Emails about no single request
-// (password reset, the alert to the centre, places reduced, the footer) carry
-// only fixed PDFs. DOCUMENTOS above keeps the documents that also have a
-// `<documento>_adjunto` variable for the text.
-const AMBITO = {
-  solicitud_alumno_validada: 'solicitud_alumno',
-  solicitud_alumno_rechazada: 'solicitud_alumno',
-  ciclo_corregido: 'solicitud_alumno',
-  cambio_datos_aprobado: 'solicitud_alumno',
-  cambio_datos_rechazado: 'solicitud_alumno',
-  documento_rechazado_alumno: 'solicitud_alumno',
-  solicitud_empresa_recibida: 'solicitud_empresa',
-  convenio_disponible: 'solicitud_empresa',
-  convenio_renovar_empresa: 'solicitud_empresa',
-  solicitud_empresa_validada: 'solicitud_empresa',
-  solicitud_empresa_rechazada: 'solicitud_empresa',
-  documento_rechazado_empresa: 'solicitud_empresa',
-  reserva_creada_alumno: 'reserva',
-  reserva_creada_empresa: 'reserva',
-  reserva_cancelada_alumno: 'reserva',
-  reserva_cancelada_empresa: 'reserva',
-  reserva_confirmada_alumno: 'reserva',
-  reserva_confirmada_empresa: 'reserva',
-  documento_rechazado_reserva: 'reserva',
+// Generated documents that are part of what an email is for: always attached
+// (when the request has one), shown as fixed in the editor and never removed.
+// Administrators cannot attach generated documents to other emails; they can
+// only add their own uploaded PDFs (dual_correo_adjuntos, tipo ARCHIVO).
+// DOCUMENTO rows in dual_correo_adjuntos are no longer read.
+const ADJUNTOS_FIJOS = {
+  solicitud_empresa_recibida: DOC_EMPRESA,
+  convenio_disponible: DOC_EMPRESA,
+  convenio_renovar_empresa: DOC_EMPRESA,
 };
-
-// Generated documents an email may carry: those with their own variable, plus
-// every active generated type of the request the email is about.
-function documentosPermitidos(clave) {
-  const ambito = AMBITO[clave];
-  const propios = ambito ? generatedDefs().filter((d) => d.ambito === ambito).map((d) => d.clave) : [];
-  return [...new Set([...(DOCUMENTOS[clave] || []), ...propios])];
-}
-
-// Why an email cannot carry generated documents, for the editor.
-function sinDocumentosMotivo(clave) {
-  if (clave === PIE) return 'El pie no lleva adjuntos.';
-  if (AMBITO[clave]) return null;
-  return 'Este correo no trata de una solicitud ni de una reserva concreta, así que no puede llevar un documento generado: solo PDF fijos.';
-}
+const fijosDe = (clave) => ADJUNTOS_FIJOS[clave] || [];
 
 // Fixed PDFs uploaded by administrators.
 const MAX_ARCHIVO = 5 * 1024 * 1024;
@@ -186,26 +159,22 @@ function renderPie(pie) {
 //   document the request does not have (not generated yet, or Anexo II when
 //   the contract needs the III) is left out; the email still goes, with
 //   `<documento>_adjunto` empty.
-async function resolverAdjuntos(clave, llevaAdjuntos, adjuntos, obtenerDocumento = null) {
+// The fixed documents go first, then the uploaded PDFs.
+async function resolverAdjuntos(clave, adjuntos, obtenerDocumento = null) {
   const attachments = [];
   const adjuntados = new Set();
-  if (!llevaAdjuntos) return { attachments, adjuntados };
-  for (const a of adjuntos) {
-    if (a.tipo === 'ARCHIVO') {
-      attachments.push({ filename: a.nombre_archivo, content: a.archivo, contentType: a.mime_type || 'application/pdf' });
-      continue;
-    }
-    if (!documentosPermitidos(clave).includes(a.documento)) {
-      console.warn(`[correo] ${clave}: «${a.documento}» no se puede adjuntar a este correo; no se adjunta.`);
-      continue;
-    }
-    const doc = obtenerDocumento ? await obtenerDocumento(a.documento) : null;
+  for (const documento of fijosDe(clave)) {
+    const doc = obtenerDocumento ? await obtenerDocumento(documento) : null;
     if (!doc?.content) {
-      console.log(`[correo] ${clave}: «${a.documento}» no existe para esta solicitud; se envía sin él.`);
+      console.log(`[correo] ${clave}: «${documento}» no existe para esta solicitud; se envía sin él.`);
       continue;
     }
     attachments.push({ filename: doc.filename, content: doc.content, contentType: 'application/pdf' });
-    adjuntados.add(a.documento);
+    adjuntados.add(documento);
+  }
+  for (const a of adjuntos) {
+    if (a.tipo !== 'ARCHIVO') continue;
+    attachments.push({ filename: a.nombre_archivo, content: a.archivo, contentType: a.mime_type || 'application/pdf' });
   }
   return { attachments, adjuntados };
 }
@@ -215,8 +184,8 @@ function valoresDocumentos(clave, adjuntados) {
   return Object.fromEntries((DOCUMENTOS[clave] || []).map((d) => [variableDocumento(d), adjuntados.has(d) ? 'sí' : '']));
 }
 
-// Builds { asunto, html, attachments } for an email, or null when the
-// administrators switched it off. Throws PlantillaError when the template is
+// Builds { asunto, html, attachments } for an email (null only for a row
+// switched off before switching off was removed). Throws PlantillaError when the template is
 // missing or invalid: nothing is sent, the caller logs it.
 async function componer(clave, valores = {}, obtenerDocumento = null) {
   if (!CONTRATO[clave]) throw new PlantillaError(`Correo desconocido: ${clave}`);
@@ -225,9 +194,8 @@ async function componer(clave, valores = {}, obtenerDocumento = null) {
   if (Number(fila.activa) !== 1) return null;
   const errores = plantilla.validar(fila, variables);
   if (errores.length) throw new PlantillaError(`La plantilla «${clave}» no es válida: ${errores.join(' ')}`);
-  const llevaAdjuntos = Number(fila.lleva_adjuntos) === 1;
-  const adjuntos = llevaAdjuntos ? await cargarAdjuntos(clave, pool, { conArchivo: true }) : [];
-  const { attachments, adjuntados } = await resolverAdjuntos(clave, llevaAdjuntos, adjuntos, obtenerDocumento);
+  const adjuntos = clave === PIE ? [] : await cargarAdjuntos(clave, pool, { conArchivo: true });
+  const { attachments, adjuntados } = await resolverAdjuntos(clave, adjuntos, obtenerDocumento);
   const todos = { ...valores, ...valoresDocumentos(clave, adjuntados) };
   return {
     asunto: plantilla.renderAsunto(fila.asunto, todos, variables),
@@ -237,18 +205,15 @@ async function componer(clave, valores = {}, obtenerDocumento = null) {
 }
 
 // Renders an unsaved draft with the example values (preview and test email).
-// llevaAdjuntos: the draft's switch (null = the saved one). The documents count
-// as attached when it is on and the email has them, as a real send would do.
-async function componerBorrador(clave, { asunto, cuerpo, llevaAdjuntos = null }, conn = pool) {
+// The fixed documents count as attached, as in a real send.
+async function componerBorrador(clave, { asunto, cuerpo }, conn = pool) {
   const { fila, pie, variables } = await cargar(clave, conn);
   if (!fila) return null;
   const errores = plantilla.validar({ asunto, cuerpo }, variables);
   if (errores.length) return { errores };
   const esPie = clave === PIE;
-  const lleva = !esPie && (llevaAdjuntos === null ? Number(fila.lleva_adjuntos) === 1 : Boolean(llevaAdjuntos));
-  const adjuntos = lleva ? await cargarAdjuntos(clave, conn) : [];
-  const configurados = new Set(adjuntos.filter((a) => a.tipo === 'DOCUMENTO').map((a) => a.documento));
-  const valores = { ...plantilla.ejemplos(variables), ...valoresDocumentos(clave, configurados) };
+  const adjuntos = esPie ? [] : (await cargarAdjuntos(clave, conn)).filter((a) => a.tipo === 'ARCHIVO');
+  const valores = { ...plantilla.ejemplos(variables), ...valoresDocumentos(clave, new Set(fijosDe(clave))) };
   const cuerpoHtml = plantilla.renderCuerpo(cuerpo, valores, variables);
   return {
     errores: [],
@@ -256,7 +221,10 @@ async function componerBorrador(clave, { asunto, cuerpo, llevaAdjuntos = null },
     html: esPie
       ? plantilla.envolver('<p style="margin:0 0 14px;color:#87877a">(Texto del correo)</p>', cuerpoHtml)
       : plantilla.envolver(cuerpoHtml, renderPie(pie)),
-    adjuntos: adjuntos.map((a) => ({ id: a.id_adjunto, tipo: a.tipo, nombre: nombreAdjunto(a) })),
+    adjuntos: [
+      ...fijosDe(clave).map((d) => ({ id: `fijo-${d}`, tipo: 'DOCUMENTO', nombre: nombreDocumento(d), fijo: true })),
+      ...adjuntos.map((a) => ({ id: a.id_adjunto, tipo: a.tipo, nombre: nombreAdjunto(a) })),
+    ],
   };
 }
 
@@ -269,21 +237,6 @@ function problemas(clave, fila, variables) {
   const extra = variables.filter((v) => !contrato.includes(v.variable)).map((v) => v.variable);
   if (extra.length) out.push(`La aplicación no envía estas variables: ${extra.join(', ')}.`);
   out.push(...plantilla.validar(fila, variables));
-  return out;
-}
-
-// Warnings about the attachments of an email. They never stop it: the email
-// goes without the attachment that cannot be sent.
-function avisosAdjuntos(clave, llevaAdjuntos, adjuntos) {
-  const out = [];
-  const permitidos = documentosPermitidos(clave);
-  for (const a of adjuntos) {
-    if (a.tipo === 'DOCUMENTO' && !permitidos.includes(a.documento)) {
-      out.push(`«${nombreDocumento(a.documento)}» no se puede adjuntar a este correo: no pertenece a la solicitud de la que trata. No se adjuntará.`);
-    }
-  }
-  if (llevaAdjuntos && !adjuntos.length) out.push('«Lleva adjuntos» está activado, pero el correo no tiene ningún adjunto.');
-  if (!llevaAdjuntos && adjuntos.length) out.push('El correo tiene adjuntos, pero «Lleva adjuntos» está desactivado: se envía sin ellos.');
   return out;
 }
 
@@ -314,10 +267,10 @@ async function verificar() {
 module.exports = {
   CONTRATO,
   DOCUMENTOS,
-  AMBITO,
-  documentosPermitidos,
-  sinDocumentosMotivo,
+  ADJUNTOS_FIJOS,
+  fijosDe,
   PIE,
+  SIEMPRE,
   MAX_ARCHIVO,
   MAX_ARCHIVOS,
   PlantillaError,
@@ -330,6 +283,5 @@ module.exports = {
   componer,
   componerBorrador,
   problemas,
-  avisosAdjuntos,
   verificar,
 };

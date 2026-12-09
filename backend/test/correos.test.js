@@ -333,6 +333,19 @@ test('save: invalid text → 400 with the list of problems; stale version → 40
   assert.equal(writes().length, 0);
 });
 
+test('save: no email can be switched off, not even an optional one', async () => {
+  const seed = correoSeed();
+  handler = adminDb(seed);
+  pool.calls.length = 0;
+  const svc = load('src/services/correosService');
+  const p = seed.plantillas.find((x) => x.clave === 'reserva_confirmada_empresa');
+  const res = mockRes();
+  await svc.update(mockReq({ params: { clave: p.clave }, body: { asunto: p.asunto, cuerpo: p.cuerpo, activa: false, version: 1 }, user: ADMIN }), res);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /no se pueden desactivar/);
+  assert.equal(writes().length, 0);
+});
+
 test('save: password reset and footer cannot be switched off', async () => {
   const seed = correoSeed();
   handler = adminDb(seed);
@@ -465,30 +478,18 @@ test('migration 023: the merged texts say whether the convenio is attached, gene
   assert.match(pl.renderCuerpo(p.cuerpo, base, vars), /en cuanto el centro lo genere/);
 });
 
-test('notifications: the convenio goes attached only while the email has attachments switched on', async () => {
+test('notifications: the convenio always goes with «convenio disponible»; the old switch and rows no longer matter', async () => {
   const n = load('src/services/notificaciones');
 
-  handler = empresaDb(correoSeed());
+  const off = correoSeed();
+  off.plantillas.find((x) => x.clave === 'convenio_disponible').lleva_adjuntos = 0;
+  off.adjuntos = [];
+  handler = empresaDb(off);
   sent.length = 0;
   assert.equal(await n.convenioDisponible(5, PDF), true);
   assert.equal(sent[0].attachments.length, 1);
   assert.match(sent[0].attachments[0].filename, /^CONVENIO_Talleres_Ebro_\d{4}\.pdf$/);
   assert.match(sent[0].html, /Lo adjuntamos a este correo/);
-
-  const off = correoSeed();
-  off.plantillas.find((x) => x.clave === 'convenio_disponible').lleva_adjuntos = 0;
-  handler = empresaDb(off);
-  sent.length = 0;
-  assert.equal(await n.convenioDisponible(5, PDF), true);
-  assert.equal(sent[0].attachments, undefined);
-  assert.match(sent[0].html, /Descargadlo desde el portal/);
-
-  const sinConvenio = correoSeed();
-  sinConvenio.adjuntos = [];
-  handler = empresaDb(sinConvenio);
-  sent.length = 0;
-  await n.convenioDisponible(5, PDF);
-  assert.equal(sent[0].attachments, undefined, 'the convenio was removed from the attachments');
 });
 
 test('notifications: a generated document the request does not have is left out; the email still goes', async () => {
@@ -500,9 +501,9 @@ test('notifications: a generated document the request does not have is left out;
   assert.match(sent[0].html, /en cuanto el centro lo genere/);
 });
 
-test('notifications: an uploaded PDF goes on any email with attachments switched on', async () => {
+test('notifications: an uploaded PDF goes on any email', async () => {
   const seed = correoSeed();
-  seed.plantillas.find((x) => x.clave === 'solicitud_alumno_validada').lleva_adjuntos = 1;
+  seed.plantillas.find((x) => x.clave === 'solicitud_alumno_validada').lleva_adjuntos = 0;
   seed.adjuntos.push({
     id_adjunto: 30, clave_plantilla: 'solicitud_alumno_validada', tipo: 'ARCHIVO', documento: null,
     nombre_archivo: 'Guía FP Dual.pdf', mime_type: 'application/pdf', tamano: 12, archivo: '%PDF-1.4 guía', orden: 1,
@@ -514,14 +515,9 @@ test('notifications: an uploaded PDF goes on any email with attachments switched
   assert.equal(sent[0].attachments.length, 1);
   assert.equal(sent[0].attachments[0].filename, 'Guía FP Dual.pdf');
   assert.equal(sent[0].attachments[0].content.toString(), '%PDF-1.4 guía');
-
-  seed.plantillas.find((x) => x.clave === 'solicitud_alumno_validada').lleva_adjuntos = 0;
-  sent.length = 0;
-  await n.solicitudAlumno(3, 'VALIDADO');
-  assert.equal(sent[0].attachments, undefined);
 });
 
-test('save: «lleva adjuntos» is stored with the version and audited', async () => {
+test('save: an old «lleva adjuntos» value in the request is ignored', async () => {
   const seed = correoSeed();
   handler = adminDb(seed);
   pool.calls.length = 0;
@@ -530,54 +526,24 @@ test('save: «lleva adjuntos» is stored with the version and audited', async ()
   const res = mockRes();
   await svc.update(mockReq({
     params: { clave: p.clave },
-    body: { asunto: p.asunto, cuerpo: p.cuerpo, activa: true, lleva_adjuntos: false, version: 1 },
+    body: { asunto: p.asunto, cuerpo: p.cuerpo, lleva_adjuntos: false, version: 1 },
     user: ADMIN,
   }), res);
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
-  const w = writes();
-  assert.equal(w[0].params[5], 0);
-  assert.equal(w[0].params[6], 'Convenio');
-  assert.match(w[1].sql, /lleva_adjuntos = \?/);
-  assert.equal(w[1].params[3], 0);
-  assert.deepEqual(JSON.parse(w[2].params.at(-1)), { clave: p.clave, version: 2, lleva_adjuntos: false });
-
-  // Not a boolean → 400; the footer can never carry attachments.
-  let r = mockRes();
-  await svc.update(mockReq({ params: { clave: p.clave }, body: { asunto: p.asunto, cuerpo: p.cuerpo, activa: true, lleva_adjuntos: 'sí', version: 1 }, user: ADMIN }), r);
-  assert.equal(r.statusCode, 400);
-  const pie = seed.plantillas.find((x) => x.clave === 'pie');
-  r = mockRes();
-  await svc.update(mockReq({ params: { clave: 'pie' }, body: { asunto: pie.asunto, cuerpo: pie.cuerpo, activa: true, lleva_adjuntos: true, version: 1 }, user: ADMIN }), r);
-  assert.equal(r.statusCode, 400);
+  assert.equal(res.body.message, 'No había cambios que guardar.');
+  assert.equal(writes().length, 0);
 });
 
-test('attachments: only the documents the code generates for that email; a duplicate is refused', async () => {
+test('attachments: generated documents cannot be added, and the fixed convenio cannot be removed', async () => {
   const svc = load('src/services/correosService');
-
+  assert.equal(svc.agregarDocumento, undefined);
   handler = adminDb(correoSeed());
   pool.calls.length = 0;
-  let res = mockRes();
-  await svc.agregarDocumento(mockReq({ params: { clave: 'reserva_confirmada_alumno' }, body: { documento: 'CONVENIO', version: 1 }, user: ADMIN }), res);
+  const res = mockRes();
+  await svc.quitarAdjunto(mockReq({ params: { clave: 'convenio_disponible', id: '2' }, query: { version: '1' }, user: ADMIN }), res);
   assert.equal(res.statusCode, 400);
-
-  res = mockRes();
-  await svc.agregarDocumento(mockReq({ params: { clave: 'convenio_disponible' }, body: { documento: 'CONVENIO', version: 1 }, user: ADMIN }), res);
-  assert.equal(res.statusCode, 409);
+  assert.match(res.body.error, /no se pueden quitar/);
   assert.equal(writes().length, 0);
-
-  const sin = correoSeed();
-  sin.adjuntos = sin.adjuntos.filter((a) => a.clave_plantilla !== 'convenio_disponible');
-  sin.plantillas.find((x) => x.clave === 'convenio_disponible').lleva_adjuntos = 0;
-  handler = adminDb(sin);
-  res = mockRes();
-  await svc.agregarDocumento(mockReq({ params: { clave: 'convenio_disponible' }, body: { documento: 'convenio', version: 1 }, user: ADMIN }), res);
-  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
-  const w = writes();
-  assert.match(w[0].sql, /^INSERT INTO dual_correo_adjuntos/);
-  assert.deepEqual(w[0].params, ['convenio_disponible', 3, 2, 1]);
-  assert.match(w[1].sql, /^INSERT INTO dual_correo_plantillas_historial/);
-  assert.equal(w[1].params[5], 1, 'adding an attachment switches «lleva adjuntos» on');
-  assert.equal(w[3].params[2], 'ADJUNTO_ANADIR');
 });
 
 test('attachments: uploaded PDFs are checked, named safely and limited in number', async () => {
@@ -629,24 +595,29 @@ test('attachments: uploaded PDFs are checked, named safely and limited in number
 
 test('attachments: removing one is a new version (ADJUNTO_QUITAR); a stale version is refused', async () => {
   const svc = load('src/services/correosService');
+  const conPdf = () => {
+    const seed = correoSeed();
+    seed.adjuntos.push({ id_adjunto: 31, clave_plantilla: 'convenio_disponible', tipo: 'ARCHIVO', nombre_archivo: 'Guía.pdf', archivo: '%PDF', orden: 2 });
+    return seed;
+  };
 
-  handler = adminDb(correoSeed(), { versionActual: 4 });
+  handler = adminDb(conPdf(), { versionActual: 4 });
   pool.calls.length = 0;
   let res = mockRes();
-  await svc.quitarAdjunto(mockReq({ params: { clave: 'convenio_disponible', id: '2' }, query: { version: '3' }, user: ADMIN }), res);
+  await svc.quitarAdjunto(mockReq({ params: { clave: 'convenio_disponible', id: '31' }, query: { version: '3' }, user: ADMIN }), res);
   assert.equal(res.statusCode, 409);
   assert.equal(writes().length, 0);
 
-  handler = adminDb(correoSeed());
+  handler = adminDb(conPdf());
   res = mockRes();
   await svc.quitarAdjunto(mockReq({ params: { clave: 'convenio_disponible', id: '1' }, query: { version: '1' }, user: ADMIN }), res);
   assert.equal(res.statusCode, 404, 'the attachment belongs to another email');
 
   res = mockRes();
-  await svc.quitarAdjunto(mockReq({ params: { clave: 'convenio_disponible', id: '2' }, query: { version: '1' }, user: ADMIN }), res);
+  await svc.quitarAdjunto(mockReq({ params: { clave: 'convenio_disponible', id: '31' }, query: { version: '1' }, user: ADMIN }), res);
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const del = pool.calls.find((c) => c.sql.startsWith('DELETE FROM dual_correo_adjuntos'));
-  assert.deepEqual(del.params, [2, 'convenio_disponible']);
+  assert.deepEqual(del.params, [31, 'convenio_disponible']);
   const ev = writes().find((c) => c.sql.startsWith('INSERT INTO dual_eventos'));
   assert.equal(ev.params[2], 'ADJUNTO_QUITAR');
 });
@@ -666,40 +637,27 @@ test('attachments: an uploaded PDF downloads as a PDF; generated documents have 
   assert.equal(res.statusCode, 404);
 });
 
-test('preview and detail: the draft switch decides the convenio text; the editor gets attachments and warnings', async () => {
+test('preview and detail: the fixed convenio is always attached; the editor gets it apart from uploaded PDFs', async () => {
   const seed = correoSeed();
   handler = adminDb(seed);
   const svc = load('src/services/correosService');
   const p = seed.plantillas.find((x) => x.clave === 'convenio_disponible');
-  let res = mockRes();
-  await svc.vistaPrevia(mockReq({ params: { clave: p.clave }, body: { asunto: p.asunto, cuerpo: p.cuerpo, lleva_adjuntos: true }, user: ADMIN }), res);
-  assert.match(res.body.html, /Lo adjuntamos/);
-  assert.deepEqual(res.body.adjuntos.map((a) => a.nombre), ['Convenio']);
-  res = mockRes();
+  const res = mockRes();
   await svc.vistaPrevia(mockReq({ params: { clave: p.clave }, body: { asunto: p.asunto, cuerpo: p.cuerpo, lleva_adjuntos: false }, user: ADMIN }), res);
-  assert.match(res.body.html, /Descargadlo desde el portal/);
-  assert.deepEqual(res.body.adjuntos, []);
+  assert.match(res.body.html, /Lo adjuntamos/);
+  assert.deepEqual(res.body.adjuntos.map((a) => [a.nombre, a.fijo]), [['Convenio', true]]);
 
   const d = await svc._internals.detalle(p.clave);
-  assert.equal(d.lleva_adjuntos, true);
-  assert.deepEqual(d.adjuntos.map((a) => [a.tipo, a.nombre]), [['DOCUMENTO', 'Convenio']]);
-  assert.deepEqual(d.documentos_disponibles, [{ documento: 'CONVENIO', nombre: 'Convenio', ambito: 'solicitud_empresa', adjunto: true, plantilla_activa: null }]);
-  assert.deepEqual(d.avisos_adjuntos, []);
-
-  const { avisosAdjuntos } = load('src/services/correoPlantillas');
-  assert.equal(avisosAdjuntos('reserva_creada_alumno', true, []).length, 1);
-  assert.equal(avisosAdjuntos('reserva_creada_alumno', false, [{ tipo: 'ARCHIVO', nombre_archivo: 'a.pdf' }]).length, 1);
-  assert.match(avisosAdjuntos('reserva_creada_alumno', true, [{ tipo: 'DOCUMENTO', documento: 'CONVENIO' }])[0], /no se puede adjuntar/);
+  assert.equal(d.lleva_adjuntos, undefined);
+  assert.deepEqual(d.adjuntos, [], 'the old DOCUMENTO row is not listed');
+  assert.deepEqual(d.adjuntos_fijos, [{ documento: 'CONVENIO', nombre: 'Convenio', plantilla_activa: null }]);
+  assert.deepEqual((await svc._internals.detalle('reserva_creada_alumno')).adjuntos_fijos, []);
 });
 
-test('notifications: a reservation email attaches that reservation\'s own Anexo, read from its documents', async () => {
+test('notifications: generated documents configured on other emails before are no longer attached', async () => {
   const seed = correoSeed();
   seed.plantillas.find((x) => x.clave === 'reserva_confirmada_alumno').lleva_adjuntos = 1;
-  seed.plantillas.find((x) => x.clave === 'reserva_confirmada_alumno').cuerpo = 'Hola {{alumno}}.{{#anexo_ii_adjunto}} Adjuntamos el Anexo II.{{/anexo_ii_adjunto}}';
-  seed.adjuntos.push(
-    { id_adjunto: 50, clave_plantilla: 'reserva_confirmada_alumno', tipo: 'DOCUMENTO', documento: 'ANEXO_II', orden: 1 },
-    { id_adjunto: 51, clave_plantilla: 'reserva_confirmada_alumno', tipo: 'DOCUMENTO', documento: 'ANEXO_III', orden: 2 },
-  );
+  seed.adjuntos.push({ id_adjunto: 50, clave_plantilla: 'reserva_confirmada_alumno', tipo: 'DOCUMENTO', documento: 'ANEXO_II', orden: 1 });
   const leidos = [];
   handler = (sql, params) => {
     const t = correoDb(sql, params, seed);
@@ -709,20 +667,15 @@ test('notifications: a reservation email attaches that reservation\'s own Anexo,
     }
     if (sql.startsWith('SELECT d.archivo FROM dual_documentos d')) {
       leidos.push(params);
-      // Only the Anexo II exists: the contract of this reservation needs that one.
-      return params[0] === 8 && params[1] === 'ANEXO_II' ? [{ archivo: Buffer.from('%PDF anexo') }] : [];
+      return [{ archivo: Buffer.from('%PDF anexo') }];
     }
     return [];
   };
   const n = load('src/services/notificaciones');
   sent.length = 0;
   await n.reservaConfirmada(8);
-  const alumno = sent.find((m) => m.to === 'ana@example.test');
-  assert.deepEqual(alumno.attachments.map((a) => a.filename), [`ANEXO_II_Ana_Ruiz_${new Date().getFullYear()}.pdf`]);
-  assert.match(alumno.html, /Adjuntamos el Anexo II/);
-  assert.deepEqual(leidos, [[8, 'ANEXO_II'], [8, 'ANEXO_III']]);
-  const empresa = sent.find((m) => m.to === 'l@acme.test');
-  assert.equal(empresa.attachments, undefined, 'the company email has no attachments configured');
+  assert.equal(sent.find((m) => m.to === 'ana@example.test').attachments, undefined);
+  assert.deepEqual(leidos, []);
 });
 
 test('notifications: a reapplication attaches the convenio already stored when none was generated now', async () => {
@@ -741,22 +694,19 @@ test('notifications: a reapplication attaches the convenio already stored when n
   assert.match(sent[0].html, /Adjuntamos el convenio/);
 });
 
-test('detail: each document shows the active template it is generated with', async () => {
+test('detail: the fixed document shows the active template it is generated with', async () => {
   const seed = correoSeed();
   const base = adminDb(seed);
   handler = (sql, params) => {
     if (sql.includes('FROM dual_documento_plantillas p') && sql.includes('p.es_activa = 1')) {
-      assert.deepEqual(params, [['ANEXO_II', 'ANEXO_III']]);
-      return [{ documento: 'ANEXO_III', version: 2, nombre_archivo: 'anexo3.docx' }];
+      assert.deepEqual(params, [['CONVENIO']]);
+      return [{ documento: 'CONVENIO', version: 2, nombre_archivo: 'convenio.docx' }];
     }
     return base(sql, params);
   };
   const svc = load('src/services/correosService');
-  const d = await svc._internals.detalle('reserva_creada_empresa');
-  assert.deepEqual(d.documentos_disponibles.map((x) => [x.documento, x.plantilla_activa]), [
-    ['ANEXO_II', null],
-    ['ANEXO_III', { version: 2, nombre_archivo: 'anexo3.docx' }],
-  ]);
+  const d = await svc._internals.detalle('convenio_disponible');
+  assert.deepEqual(d.adjuntos_fijos.map((x) => [x.documento, x.plantilla_activa]), [['CONVENIO', { version: 2, nombre_archivo: 'convenio.docx' }]]);
 });
 
 test('test email: uploaded PDFs go with it; generated documents are named as missing', async () => {
@@ -773,87 +723,3 @@ test('test email: uploaded PDFs go with it; generated documents are named as mis
   assert.match(res.body.message, /Convenio no va en la prueba/);
 });
 
-// ── Part C: any generated document of the request (documentos-y-firmas.md, emails) ──
-
-const catalogo = require('../src/services/documentCatalogue');
-const TIPO_IV = {
-  id_tipo_documento: 20, nombre: 'ANEXO_IV', nombre_mostrar: 'Anexo IV', ambito: 'reserva', generado: 1,
-  firma_empresa: 1, firma_centro: 1, firma_alumno: 0, requerido: 0, familia_contrato: null, activo: 1, es_sistema: 0, orden: 110,
-};
-const TIPO_ALUMNO = { ...TIPO_IV, id_tipo_documento: 21, nombre: 'COMPROMISO', nombre_mostrar: 'Compromiso', ambito: 'solicitud_alumno', firma_empresa: 0, firma_alumno: 1 };
-
-test('part C: an email may attach every active generated document of the request it is about', () => {
-  catalogo.setCustomTypes([TIPO_IV, TIPO_ALUMNO, { ...TIPO_IV, id_tipo_documento: 22, nombre: 'VIEJO', nombre_mostrar: 'Viejo', activo: 0 }]);
-  try {
-    const c = load('src/services/correoPlantillas');
-    assert.deepEqual(c.documentosPermitidos('reserva_cancelada_empresa'), ['ANEXO_II', 'ANEXO_III', 'ANEXO_IV']);
-    assert.deepEqual(c.documentosPermitidos('reserva_confirmada_alumno'), ['ANEXO_II', 'ANEXO_III', 'ANEXO_IV']);
-    assert.deepEqual(c.documentosPermitidos('solicitud_empresa_rechazada'), ['CONVENIO']);
-    assert.deepEqual(c.documentosPermitidos('solicitud_alumno_validada'), ['COMPROMISO']);
-    for (const clave of ['restablecer_contrasena', 'convenio_renovar_centro', 'cupo_reducido_empresa', 'solicitud_alumno_recibida', 'pie']) {
-      assert.deepEqual(c.documentosPermitidos(clave), [], clave);
-      assert.ok(c.sinDocumentosMotivo(clave), clave);
-    }
-    assert.equal(c.sinDocumentosMotivo('reserva_creada_alumno'), null);
-    // Every email the code sends is classified one way or the other.
-    for (const clave of Object.keys(c.CONTRATO)) {
-      assert.ok(c.AMBITO[clave] || c.sinDocumentosMotivo(clave), clave);
-    }
-  } finally {
-    catalogo.setCustomTypes([]);
-  }
-});
-
-test('part C: the editor lists the new type and refuses it where it does not belong', async () => {
-  catalogo.setCustomTypes([TIPO_IV]);
-  try {
-    const seed = correoSeed();
-    const base = adminDb(seed);
-    handler = (sql, params) => (sql.startsWith('SELECT id_tipo_documento FROM dual_tipos_documento WHERE nombre = ?') && params[0] === 'ANEXO_IV'
-      ? [{ id_tipo_documento: 20 }]
-      : base(sql, params));
-    const svc = load('src/services/correosService');
-    const d = await svc._internals.detalle('reserva_cancelada_alumno');
-    assert.deepEqual(d.documentos_disponibles.map((x) => [x.documento, x.nombre]), [['ANEXO_II', 'Anexo II'], ['ANEXO_III', 'Anexo III'], ['ANEXO_IV', 'Anexo IV']]);
-    assert.equal(d.sin_documentos_motivo, null);
-    assert.match((await svc._internals.detalle('restablecer_contrasena')).sin_documentos_motivo, /solo PDF fijos/);
-
-    pool.calls.length = 0;
-    let res = mockRes();
-    await svc.agregarDocumento(mockReq({ params: { clave: 'solicitud_empresa_validada' }, body: { documento: 'ANEXO_IV', version: 1 }, user: ADMIN }), res);
-    assert.equal(res.statusCode, 400, 'a reservation document on a company email');
-    res = mockRes();
-    await svc.agregarDocumento(mockReq({ params: { clave: 'reserva_cancelada_alumno' }, body: { documento: 'ANEXO_IV', version: 1 }, user: ADMIN }), res);
-    assert.equal(res.statusCode, 201, JSON.stringify(res.body));
-    assert.deepEqual(writes()[0].params.slice(0, 2), ['reserva_cancelada_alumno', 20]);
-  } finally {
-    catalogo.setCustomTypes([]);
-  }
-});
-
-test('part C: a student email attaches that student\'s generated document, read from their application', async () => {
-  catalogo.setCustomTypes([TIPO_ALUMNO]);
-  try {
-    const seed = correoSeed();
-    seed.plantillas.find((x) => x.clave === 'solicitud_alumno_validada').lleva_adjuntos = 1;
-    seed.adjuntos.push({ id_adjunto: 60, clave_plantilla: 'solicitud_alumno_validada', tipo: 'DOCUMENTO', documento: 'COMPROMISO', orden: 1 });
-    const base = notifDb(seed);
-    const leidos = [];
-    handler = (sql, params) => {
-      if (sql.includes('FROM dual_documentos d') && sql.includes('d.id_solicitud_alumno = ?')) {
-        leidos.push(params);
-        return [{ archivo: Buffer.from('%PDF compromiso') }];
-      }
-      return base(sql, params);
-    };
-    const n = load('src/services/notificaciones');
-    sent.length = 0;
-    assert.equal(await n.solicitudAlumno(3, 'VALIDADO'), true);
-    assert.deepEqual(leidos, [[3, 'COMPROMISO']]);
-    assert.equal(sent[0].attachments.length, 1);
-    assert.match(sent[0].attachments[0].filename, /^COMPROMISO_Ana_\d{4}\.pdf$/);
-    assert.equal(sent[0].attachments[0].content.toString(), '%PDF compromiso');
-  } finally {
-    catalogo.setCustomTypes([]);
-  }
-});
