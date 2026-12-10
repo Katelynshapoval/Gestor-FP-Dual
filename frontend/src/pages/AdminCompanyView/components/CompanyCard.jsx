@@ -170,8 +170,9 @@ export const EspecialidadList = ({
             const editing = editingId === idOferta;
             const saving = savingId === idOferta;
             return (
-              <li key={idOferta || e.id_especialidad} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1.5">
-                <span className="min-w-0 break-words text-sm text-charcoal-800">{cicloLabel(e)}</span>
+              <li key={idOferta || e.id_especialidad} className="px-3 py-1.5">
+                <div className="flex min-h-8 items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 break-words text-sm text-charcoal-800">{cicloLabel(e)}</span>
                 {editing ? (
                   <span className="flex shrink-0 items-center gap-1">
                     <input
@@ -228,8 +229,9 @@ export const EspecialidadList = ({
                     )}
                   </span>
                 )}
+                </div>
                 {editing && String(current).trim() !== "" && Number(current) === 0 && (
-                  <p role="note" className="m-0 basis-full pb-1 text-xs leading-5 text-amber-900">
+                  <p role="note" className="m-0 pb-1 pt-1 text-xs leading-5 text-amber-900">
                     Con 0 plazas el ciclo se quita de la solicitud.
                     {avisoConvenio ? " Como cambian los ciclos, la empresa tendrá que firmar un convenio nuevo." : ""}
                   </p>
