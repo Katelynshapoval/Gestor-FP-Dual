@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import EstadoBadge from "../../components/ui/EstadoBadge.jsx";
-import ReadField from "../../components/ui/ReadField.jsx";
+import ReadField, { DataList } from "../../components/ui/ReadField.jsx";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
 import { getJSON, postJSON } from "../../utils/api.js";
 import { formatFecha as formatDate } from "../../utils/fechas.js";
@@ -75,17 +75,17 @@ export default function MisDatos({ solicitud, onChanged }) {
   return (
     <>
       <div className="form-card">
-        <h2 className="form-section-title">Mi solicitud</h2>
-        <div className="mb-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="form-section-title mb-0">Mi solicitud</h2>
           <EstadoBadge kind="solicitud" value={solicitud?.estado_validacion} />
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <DataList>
           <ReadField label="Nombre" value={solicitud.nombre} />
           <ReadField label="DNI / NIE" value={solicitud.dni} />
-          <ReadField label="Especialidad" value={solicitud.especialidad} />
+          <ReadField label="Ciclo" value={solicitud.especialidad} />
           <ReadField label="Convocatoria" value={solicitud.convocatoria} />
           <ReadField label="Fecha de solicitud" value={formatDate(solicitud.fecha_solicitud)} />
-        </div>
+        </DataList>
         {solicitud.estado_validacion === "RECHAZADO" && solicitud.motivo && (
           <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <p className="font-semibold">Motivo</p>

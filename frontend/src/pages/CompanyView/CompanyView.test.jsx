@@ -134,3 +134,10 @@ test("a pending change request is shown and edited, not duplicated", async () =>
   expect(within(dialogo).getByLabelText(/^Web/)).toHaveValue("https://n.test");
   expect(within(dialogo).getByRole("button", { name: "Actualizar solicitud de cambios" })).toBeInTheDocument();
 });
+
+test("the fiscal address reads as one line; the province only when it differs from the town", async () => {
+  const { direccionEnUnaLinea } = await import("./index.jsx");
+  expect(direccionEnUnaLinea("Calle Cobalto 14", "50016", "Zaragoza", "Zaragoza")).toBe("Calle Cobalto 14, 50016 Zaragoza");
+  expect(direccionEnUnaLinea("Av. Uno 1", null, "Utebo", "Zaragoza")).toBe("Av. Uno 1, Utebo (Zaragoza)");
+  expect(direccionEnUnaLinea(null, null, null, null)).toBeNull();
+});

@@ -1,5 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
-import ReadField from "../../components/ui/ReadField.jsx";
+import ReadField, { DataList } from "../../components/ui/ReadField.jsx";
+
+// «Calle Cobalto 14, 50016 Zaragoza (Zaragoza)»: the province only when it
+// is not the same as the town.
+export function direccionEnUnaLinea(calle, cp, municipio, provincia) {
+  const ciudad = [cp, municipio].filter(Boolean).join(" ");
+  const prov = provincia && provincia !== municipio ? `(${provincia})` : null;
+  return [calle, [ciudad, prov].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null;
+}
 import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 import { getJSON, postJSON } from "../../utils/api.js";
@@ -307,98 +315,61 @@ const MisDatos = ({
         )}
       </EditDialog>
 
-      {/* Principal coordinator section */}
-      <div className="form-card">
-        <h2 className="form-section-title">Coordinador principal</h2>
-        <p className="field-hint">
-          <strong>Importante:</strong> Esta persona recibe las notificaciones y
-          documentos del proyecto DUAL y gestiona el acceso al portal con el CIF.
-          Los tutores de alumnos se gestionan en la pestaña «Tutores».
-        </p>
-        <div className="grid gap-4 md:grid-cols-3">
-          <ReadField
-            label="Email coordinador principal"
-            value={solicitud.emailCoordinador || solicitud.coordinador_email}
-          />
-          <ReadField
-            label="Nombre coordinador principal"
-            value={solicitud.nombreCoordinador || solicitud.coordinador_nombre}
-          />
-          <ReadField
-            label="Teléfono coordinador principal"
-            value={
-              solicitud.telefonoCoordinador || solicitud.coordinador_telefono
-            }
-          />
-        </div>
-      </div>
+      {/* The approved data as one panel of label / value lists (D.2). */}
+      <div className="form-card space-y-8">
+        <section aria-labelledby="dat-coord">
+          <h2 id="dat-coord" className="form-section-title mb-1">Coordinador principal</h2>
+          <p className="field-hint mb-3">
+            Recibe los avisos y documentos y entra al portal con el CIF. Los tutores de los alumnos están en «Tutores».
+          </p>
+          <DataList>
+            <ReadField label="Nombre" value={solicitud.nombreCoordinador || solicitud.coordinador_nombre} />
+            <ReadField label="Correo" value={solicitud.emailCoordinador || solicitud.coordinador_email} copiar />
+            <ReadField label="Teléfono" value={solicitud.telefonoCoordinador || solicitud.coordinador_telefono} copiar />
+          </DataList>
+        </section>
 
-      {/* Company info section */}
-      <div className="form-card">
-        <h2 className="form-section-title">Datos de la empresa</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <ReadField
-            label="Razón social"
-            value={solicitud.razonSocial || solicitud.empresa}
-          />
-          <ReadField label="CIF" value={solicitud.cif} />
-          <ReadField
-            label="Teléfono empresa"
-            value={solicitud.telEmpresa || solicitud.telefono}
-          />
-          <ReadField
-            label="Dirección fiscal"
-            value={solicitud.dirRazSocial || solicitud.domicilio_legal}
-          />
-          <ReadField
-            label="Municipio"
-            value={solicitud.municipio || solicitud.localidad_legal}
-          />
-          <ReadField
-            label="Provincia"
-            value={solicitud.provincia || solicitud.provincia_legal}
-          />
-          <ReadField
-            label="Código postal"
-            value={solicitud.cpRazSoc || solicitud.cp_legal}
-          />
-        </div>
-      </div>
+        <section aria-labelledby="dat-empresa">
+          <h2 id="dat-empresa" className="form-section-title mb-3">Datos de la empresa</h2>
+          <DataList>
+            <ReadField label="Razón social" value={solicitud.razonSocial || solicitud.empresa} />
+            <ReadField label="CIF" value={solicitud.cif} copiar />
+            <ReadField label="Teléfono" value={solicitud.telEmpresa || solicitud.telefono} copiar />
+            <ReadField
+              label="Dirección fiscal"
+              value={direccionEnUnaLinea(
+                solicitud.dirRazSocial || solicitud.domicilio_legal,
+                solicitud.cpRazSoc || solicitud.cp_legal,
+                solicitud.municipio || solicitud.localidad_legal,
+                solicitud.provincia || solicitud.provincia_legal,
+              )}
+            />
+          </DataList>
+        </section>
 
-      {/* Legal representative */}
-      <div className="form-card">
-        <h2 className="form-section-title">Responsable legal</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          <ReadField
-            label="Nombre responsable legal"
-            value={solicitud.responsableLegal || solicitud.representante_nombre}
-          />
-          <ReadField
-            label="DNI responsable"
-            value={solicitud.dniRl || solicitud.representante_dni}
-          />
-          <ReadField
-            label="Cargo"
-            value={solicitud.cargo || solicitud.representante_cargo}
-          />
-        </div>
-      </div>
+        <section aria-labelledby="dat-legal">
+          <h2 id="dat-legal" className="form-section-title mb-3">Responsable legal</h2>
+          <DataList>
+            <ReadField label="Nombre" value={solicitud.responsableLegal || solicitud.representante_nombre} />
+            <ReadField label="DNI / NIE" value={solicitud.dniRl || solicitud.representante_dni} />
+            <ReadField label="Cargo" value={solicitud.cargo || solicitud.representante_cargo} />
+          </DataList>
+        </section>
 
-      {/* Job position details */}
-      <div className="form-card">
-        <h2 className="form-section-title">Puesto de trabajo</h2>
-        <div className="space-y-4">
-          <ReadField
-            label="Descripción del puesto"
-            value={<span className="whitespace-pre-wrap">{solicitud.descripcionPuesto || solicitud.descripcion_puesto || "—"}</span>}
-          />
-          <ReadField
-            label="Dirección del lugar de trabajo"
-            value={
-              solicitud.direccionLugarTrabajo || solicitud.domicilio_trabajo
-            }
-          />
-        </div>
+        <section aria-labelledby="dat-puesto">
+          <h2 id="dat-puesto" className="form-section-title mb-3">Puesto de trabajo</h2>
+          <DataList>
+            <ReadField
+              label="Descripción"
+              value={
+                (solicitud.descripcionPuesto || solicitud.descripcion_puesto) && (
+                  <span className="whitespace-pre-wrap font-normal">{solicitud.descripcionPuesto || solicitud.descripcion_puesto}</span>
+                )
+              }
+            />
+            <ReadField label="Lugar de trabajo" value={solicitud.direccionLugarTrabajo || solicitud.domicilio_trabajo} />
+          </DataList>
+        </section>
       </div>
 
       {/* Requested specialities and student counts */}
