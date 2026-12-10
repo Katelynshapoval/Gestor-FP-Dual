@@ -15,6 +15,7 @@ import { SkeletonCards } from "../../components/ui/Loading.jsx";
 import { listPanelClass } from "../../components/ui/cardStyles";
 import { TONOS } from "../../components/reservas/ReservaResumenBadges.jsx";
 import { useFirmarDocumentos } from "../../components/firma/FirmarDocumentos.jsx";
+import { avisarValidado, retirarValidacion } from "../../utils/validarDocumento.js";
 
 const FILTER_SELECT_CLASS =
   "rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-charcoal-900 outline-none transition-colors duration-150 focus:outline-none focus-visible:border-charcoal-500 focus-visible:ring-2 focus-visible:ring-charcoal-400/25";
@@ -331,8 +332,11 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
                   onValidate={() =>
                     run(itemKey(item), async () => {
                       const data = await postJSON(`/documentos/${item.id_documento}/validar`, {});
-                      toast.success(data.message || "Documento validado.");
+                      avisarValidado(toast, { idDocumento: item.id_documento, mensaje: data.message, onHecho: reload });
                     })
+                  }
+                  onRetirarValidacion={() =>
+                    run(itemKey(item), () => retirarValidacion(toast, item.id_documento))
                   }
                   onReject={() => setRejecting(item)}
                   onGenerate={() => generar(item, false)}
@@ -393,8 +397,23 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
         motivo={viewing?.estado_operativo === "RECHAZADO" ? viewing.motivo : null}
         busy={viewing ? busyId === itemKey(viewing) : false}
         actions={
-          viewing && (viewing.puede_firmar || viewing.puede_revisar) ? (
+          viewing && (viewing.puede_firmar || viewing.puede_revisar || viewing.puede_retirar_validacion) ? (
             <>
+              {viewing.puede_retirar_validacion && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busyId !== null}
+                  onClick={() =>
+                    run(itemKey(viewing), async () => {
+                      await retirarValidacion(toast, viewing.id_documento);
+                      setViewing(null);
+                    })
+                  }
+                >
+                  Retirar validación
+                </button>
+              )}
               {viewing.puede_firmar && (
                 <button
                   type="button"
@@ -420,7 +439,7 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
                     onClick={() =>
                       run(itemKey(viewing), async () => {
                         const data = await postJSON(`/documentos/${viewing.id_documento}/validar`, {});
-                        toast.success(data.message || "Documento validado.");
+                        avisarValidado(toast, { idDocumento: viewing.id_documento, mensaje: data.message, onHecho: reload });
                         setViewing(null);
                       })
                     }
@@ -633,6 +652,7 @@ function DocumentRow({
   onView,
   onOpenReserva,
   onValidate,
+  onRetirarValidacion,
   onReject,
   onGenerate,
   onRegenerate,
@@ -685,6 +705,7 @@ function DocumentRow({
           onView={onView}
           onOpenReserva={onOpenReserva}
           onValidate={onValidate}
+          onRetirarValidacion={onRetirarValidacion}
           onReject={onReject}
           onGenerate={onGenerate}
           onRegenerate={onRegenerate}
@@ -696,7 +717,7 @@ function DocumentRow({
   );
 }
 
-function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onReject, onGenerate, onRegenerate, onSign, onOpenTemplates }) {
+function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onRetirarValidacion, onReject, onGenerate, onRegenerate, onSign, onOpenTemplates }) {
   const buttons = [];
   // Regenerar is rare and undoes signatures: first and quiet, away from Firmar.
   if (item.puede_regenerar) {
@@ -724,6 +745,13 @@ function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onReje
     buttons.push(
       <button key="plantillas" type="button" className="btn btn-secondary btn-sm" onClick={onOpenTemplates}>
         Ir a plantillas
+      </button>,
+    );
+  }
+  if (item.puede_retirar_validacion && onRetirarValidacion) {
+    buttons.push(
+      <button key="retirar" type="button" className="btn btn-ghost btn-sm text-muted" disabled={busy} onClick={onRetirarValidacion}>
+        Retirar validación
       </button>,
     );
   }

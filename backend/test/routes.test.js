@@ -104,6 +104,7 @@ const ESPERADO = [
   'GET /documentos/:id/descargar :: AUTH',
   'POST /documentos/:id/validar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'POST /documentos/:id/rechazar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
+  'POST /documentos/:id/retirar-validacion :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'GET /documentos/plantillas :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'POST /documentos/plantillas :: AUTH ROLE:ADMINISTRADOR',
   'GET /documentos/plantillas/:id/descargar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',

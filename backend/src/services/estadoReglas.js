@@ -50,6 +50,32 @@ function documentoRechazable(def, doc) {
   return null;
 }
 
+// Phase F: staff take back a validation (the document goes back to review,
+// signatures kept). Not when something already rests on it:
+// - a required document of a CONFIRMED reservation (the confirmation needed it);
+// - the document whose validation validated the company application, once the
+//   company has reservations (they were made because it was validated).
+// ctx: { validoEmpresa, reservasActivas }
+function validacionRetirable(def, doc, ctx = {}) {
+  if (!doc) return deny(404, "NO_ENCONTRADO", "Documento no encontrado.");
+  if (!Number(doc.es_actual)) {
+    return deny(409, "VERSION_ANTERIOR", "Este documento es una versión anterior: su validación ya no se puede retirar.");
+  }
+  if (doc.estado_validacion !== "VALIDADO") return deny(409, "NO_VALIDADO", "El documento ya no está validado.");
+  if (doc.estado_reserva === "CANCELADA") {
+    return deny(409, "RESERVA_CANCELADA", "La reserva está cancelada: su documentación ya no se revisa.");
+  }
+  if (doc.estado_reserva === "CONFIRMADA" && def?.required) {
+    return deny(409, "RESERVA_CONFIRMADA",
+      "La reserva ya se confirmó con este documento validado. Si tiene un error, recházalo indicando el motivo.");
+  }
+  if (ctx.validoEmpresa && ctx.reservasActivas > 0) {
+    return deny(409, "EMPRESA_CON_RESERVAS",
+      "Al validar este documento se validó la empresa, que ya tiene reservas. Si tiene un error, recházalo indicando el motivo.");
+  }
+  return null;
+}
+
 function documentoFirmable(def, doc, rolFirma) {
   if (!doc || !Number(doc.tiene_archivo)) return deny(404, "SIN_ARCHIVO", "No hay un documento que firmar.");
   if (!def?.signers?.length) return deny(400, "SIN_FIRMA", "Este documento no requiere firma.");
@@ -178,6 +204,7 @@ module.exports = {
   bajaTransicion,
   documentoValidable,
   documentoRechazable,
+  validacionRetirable,
   documentoFirmable,
   tipoContratoCambiable,
   reservaConfirmable,

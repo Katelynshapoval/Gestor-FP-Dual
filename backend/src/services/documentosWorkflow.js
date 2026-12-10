@@ -93,6 +93,10 @@ function projectItem(def, rol, ctx, row, firmas = [], options = {}) {
   );
   const puedeGenerar = isStaff && def.generated && !file && templateAvailable;
   const puedeRegenerar = isStaff && def.generated && file && (def.replaceIfValidated || !validated);
+  // Phase F: back to review (estadoReglas.validacionRetirable). A required
+  // document of a confirmed reservation stays: the confirmation rests on it.
+  const puedeRetirarValidacion = isStaff && validated && file && Boolean(row?.id_documento)
+    && !(ctx.estado_reserva === "CONFIRMADA" && def.required);
 
   const origen = row?.origen_documento || null;
   const origenConocido = origen === "SUBIDA" || origen === "GENERADO";
@@ -125,6 +129,7 @@ function projectItem(def, rol, ctx, row, firmas = [], options = {}) {
     puede_firmar: puedeFirmar,
     puede_generar: puedeGenerar,
     puede_regenerar: puedeRegenerar,
+    puede_retirar_validacion: puedeRetirarValidacion,
     firmas: derived.firmas,
     origen_documento: origenConocido ? origen : "LEGACY",
     origen_label: origen === "GENERADO" ? "Generado" : origen === "SUBIDA" ? "Subida" : "No registrado",
@@ -448,7 +453,8 @@ async function buildStaffList() {
   const [reservas] = await pool.query(
     `SELECT r.id_reserva, tc.nombre AS tipo_contrato, tc.nombre_mostrar AS tipo_contrato_nombre, r.tipo_contrato_otro, a.nombre AS alumno, a.dni, sa.id_alumno,
             emp.empresa, emp.cif, se.id_empresa, esp.nombre AS especialidad, ee.id_especialidad,
-            se.id_solicitud_empresa, sa.id_solicitud_alumno, se.id_convocatoria, c.nombre AS convocatoria
+            se.id_solicitud_empresa, sa.id_solicitud_alumno, se.id_convocatoria, c.nombre AS convocatoria,
+            er.nombre AS estado_reserva
        FROM dual_reservas r
        JOIN dual_estados_reserva er ON er.id_estado_reserva = r.id_estado_reserva
        LEFT JOIN dual_tipos_contrato tc ON tc.id_tipo_contrato = r.id_tipo_contrato
@@ -502,6 +508,7 @@ async function buildStaffList() {
       "ADMINISTRADOR",
       {
         id_reserva: reserva.id_reserva,
+        estado_reserva: reserva.estado_reserva,
         id_solicitud_alumno: reserva.id_solicitud_alumno,
         id_solicitud_empresa: reserva.id_solicitud_empresa,
         id_alumno: reserva.id_alumno,
@@ -549,6 +556,7 @@ async function reservaDocumentos(reserva, rol) {
     cif: reserva.cif,
     especialidad: reserva.especialidad,
     convocatoria: reserva.convocatoria,
+    estado_reserva: reserva.estado_reserva,
   };
   const items = itemsForReserva(
     rol, ctx, reserva.tipo_contrato_clave, docMap, firmaMap, templates, reserva.tipo_contrato,
@@ -568,6 +576,7 @@ function soloConsulta(item) {
     puede_firmar: false,
     puede_generar: false,
     puede_regenerar: false,
+    puede_retirar_validacion: false,
     accion_pendiente: null,
     accion_pendiente_de: [],
     requiere_accion_actual: false,

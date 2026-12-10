@@ -18,6 +18,7 @@ import MotivoDialog from "../../components/ui/MotivoDialog.jsx";
 import PageHeader from "../../components/ui/PageHeader";
 import PaginationBar, { paginate, usePageClamp } from "../../components/ui/PaginationBar";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
+import { avisarValidado } from "../../utils/validarDocumento.js";
 
 // One convenio state per company, the same one its card shows.
 export function estadoConvenio(c) {
@@ -112,7 +113,8 @@ const AdminCompanyView = () => {
     setConvenioBusy(true);
     try {
       const data = await postJSON(`/documentos/${viewingConvenio.id_documento_convenio}/validar`, {});
-      toast.success(data.message || "Convenio validado.");
+      const idConvenio = viewingConvenio.id_documento_convenio;
+      avisarValidado(toast, { idDocumento: idConvenio, mensaje: data.message || "Convenio validado.", onHecho: fetchCompanies });
       setViewingConvenio(null);
       fetchCompanies();
     } catch (err) {

@@ -566,6 +566,106 @@ exports.uploadContexto = async function (req, res) {
 // page when the file has none) and records the signature, in one transaction.
 // A PDF that cannot be changed (encrypted, damaged) keeps the signature as a
 // confirmation only (CONFIRMACION_APP). → { status, body }
+// Did the validation of this document also validate its company application?
+// (documentos.validar records it on the application's VALIDAR event.) And how
+// many active reservations hang on that application.
+async function empresaValidadaPor(conn, doc) {
+  if (!doc.id_solicitud_empresa || doc.estado_solicitud_empresa !== "VALIDADO") return { validoEmpresa: false, reservasActivas: 0 };
+  const [[ev]] = await conn.query(
+    `SELECT detalle FROM dual_eventos
+      WHERE entidad = 'SOLICITUD_EMPRESA' AND id_entidad = ? AND accion = 'VALIDAR'
+      ORDER BY id_evento DESC LIMIT 1`,
+    [doc.id_solicitud_empresa],
+  );
+  let detalle = ev?.detalle || null;
+  if (typeof detalle === "string") {
+    try { detalle = JSON.parse(detalle); } catch { detalle = null; }
+  }
+  const validoEmpresa = Number(detalle?.por_convenio) === doc.id_documento || Number(detalle?.por_documento) === doc.id_documento;
+  if (!validoEmpresa) return { validoEmpresa: false, reservasActivas: 0 };
+  const [[act]] = await conn.query(
+    `SELECT COUNT(*) AS n
+       FROM dual_reservas r
+       JOIN dual_estados_reserva er ON er.id_estado_reserva = r.id_estado_reserva
+       JOIN dual_solicitud_empresa_especialidades ee ON ee.id_solicitud_empresa_especialidad = r.id_solicitud_empresa_especialidad
+      WHERE ee.id_solicitud_empresa = ? AND er.nombre IN ('PENDIENTE', 'CONFIRMADA')`,
+    [doc.id_solicitud_empresa],
+  );
+  return { validoEmpresa: true, reservasActivas: Number(act?.n) || 0 };
+}
+
+// POST /documentos/:id/retirar-validacion — phase F. The document goes back to
+// review (PENDIENTE) with its file and signatures as they are; nobody has to
+// upload or sign again. If its validation had validated the company
+// application (and the company has no reservations yet), the application goes
+// back to pending too; a convenio's renewal it closed is opened again.
+exports.retirarValidacion = async function (req, res) {
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: "Documento no válido." });
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const doc = await lockDocumento(conn, id);
+    const def = doc ? defByClave(doc.tipo) : null;
+    const ctx = doc ? await empresaValidadaPor(conn, doc) : {};
+    const denied = reglas.validacionRetirable(def, doc, ctx);
+    if (denied) {
+      await conn.rollback();
+      return res.status(denied.status).json({ error: denied.error, code: denied.code });
+    }
+
+    await conn.query(
+      `UPDATE dual_documentos
+          SET id_estado_validacion = (SELECT id_estado_validacion FROM dual_estados_validacion WHERE nombre = 'PENDIENTE'),
+              motivo = NULL
+        WHERE id_documento = ?`,
+      [id],
+    );
+    await recordEvent(conn, {
+      entidad: "DOCUMENTO", id, accion: "RETIRAR_VALIDACION", antes: "VALIDADO", despues: "PENDIENTE", user: req.user,
+      detalle: { clave: doc.tipo, ...(ctx.validoEmpresa ? { empresa_a_pendiente: doc.id_solicitud_empresa } : {}) },
+    });
+
+    let renovacionReabierta = false;
+    if (doc.tipo === "CONVENIO" && doc.id_solicitud_empresa) {
+      const [r] = await conn.query(
+        `UPDATE dual_convenio_renovaciones SET resuelta_en = NULL
+          WHERE id_solicitud_empresa = ? AND id_documento_nuevo = ? AND resuelta_en IS NOT NULL`,
+        [doc.id_solicitud_empresa, id],
+      );
+      renovacionReabierta = Number(r?.affectedRows || 0) > 0;
+    }
+
+    if (ctx.validoEmpresa) {
+      await conn.query(
+        `UPDATE dual_solicitudes_empresa
+            SET id_estado_validacion = (SELECT id_estado_validacion FROM dual_estados_validacion WHERE nombre = 'PENDIENTE'),
+                motivo = NULL
+          WHERE id_solicitud_empresa = ?`,
+        [doc.id_solicitud_empresa],
+      );
+      await recordEvent(conn, {
+        entidad: "SOLICITUD_EMPRESA", id: doc.id_solicitud_empresa, accion: "RETIRAR_VALIDACION",
+        antes: "VALIDADO", despues: "PENDIENTE", user: req.user, detalle: { por_documento: id, clave: doc.tipo },
+      });
+    }
+
+    await conn.commit();
+    return res.json({
+      message: ctx.validoEmpresa
+        ? `Validación retirada: ${def.nombre} vuelve a revisión y la empresa, a pendiente.`
+        : `Validación retirada: ${def.nombre} vuelve a revisión.`,
+      empresa_a_pendiente: ctx.validoEmpresa,
+      renovacion_reabierta: renovacionReabierta,
+    });
+  } catch (err) {
+    await conn.rollback();
+    return sendSqlError(res, err);
+  } finally {
+    conn.release();
+  }
+};
+
 async function firmarDocumento(user, idDocumento) {
   const rolFirma = workflow.actorOf(user.rol);
   const conn = await pool.getConnection();

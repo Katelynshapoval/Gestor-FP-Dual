@@ -10,6 +10,7 @@ import MotivoDialog from "./ui/MotivoDialog.jsx";
 import { useConfirm, useToast } from "./feedback/ToastProvider.jsx";
 import { FIRMA, tipoContratoLabel } from "../utils/labels.js";
 import { useFirmarDocumentos } from "./firma/FirmarDocumentos.jsx";
+import { avisarValidado, retirarValidacion } from "../utils/validarDocumento.js";
 
 // One component for every document a user can act on: view (shared PdfViewer),
 // upload/replace, generate/regenerate, sign, and — for staff — validate or
@@ -49,11 +50,12 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
 
   // Runs one action; the error toast keeps the backend's own message
   // (e.g. "Faltan firmas antes de validar: alumno.").
-  const run = async (action, successMessage) => {
+  const run = async (action, successMessage, { aviso = null } = {}) => {
     setBusy(true);
     try {
       const data = await action();
-      toast.success(data?.message || successMessage);
+      if (aviso) aviso(data);
+      else toast.success(data?.message || successMessage);
       await refresh();
       return true;
     } catch (err) {
@@ -102,8 +104,21 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
   };
 
   const handleValidar = async () => {
-    const ok = await run(() => postJSON(`/documentos/${doc.id_documento}/validar`, {}), "Documento validado.");
+    const ok = await run(() => postJSON(`/documentos/${doc.id_documento}/validar`, {}), "Documento validado.", {
+      aviso: (data) => avisarValidado(toast, { idDocumento: doc.id_documento, mensaje: data?.message, onHecho: refresh }),
+    });
     if (ok) setViewing(false);
+  };
+
+  // Phase F: back to review, file and signatures kept.
+  const handleRetirarValidacion = async () => {
+    setBusy(true);
+    try {
+      await retirarValidacion(toast, doc.id_documento, refresh);
+      setViewing(false);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleRechazar = async (motivo) => {
@@ -152,6 +167,11 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
       {doc.puede_firmar && (
         <button type="button" className="btn btn-outline-brand btn-sm" onClick={handleFirmar} disabled={busy}>
           Firmar
+        </button>
+      )}
+      {doc.puede_retirar_validacion && (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={handleRetirarValidacion} disabled={busy}>
+          Retirar validación
         </button>
       )}
       {doc.puede_revisar && (
@@ -282,7 +302,7 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
         estado={showStatus ? { kind: "documento", value: status, labelOverride: doc.estado_operativo_label } : undefined}
         firmas={doc.firmas || []}
         motivo={doc.estado_operativo === "RECHAZADO" ? doc.motivo || "Sin motivo indicado." : null}
-        actions={doc.puede_firmar || doc.puede_revisar ? reviewActions : null}
+        actions={doc.puede_firmar || doc.puede_revisar || doc.puede_retirar_validacion ? reviewActions : null}
         busy={busy}
         fileName={`${doc.clave || "documento"}_${doc.id_documento}.pdf`}
       />

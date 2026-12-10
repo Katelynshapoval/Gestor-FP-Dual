@@ -85,6 +85,8 @@ router.get('/documentos/:id/descargar', requireAuth, asyncHandler(svc.descargar)
 // Validate / reject (admin / coordinador only)
 router.post('/documentos/:id/validar',  requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(svc.validar));
 router.post('/documentos/:id/rechazar', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(svc.rechazar));
+// Phase F: back to review, file and signatures kept.
+router.post('/documentos/:id/retirar-validacion', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(svc.retirarValidacion));
 
 const docxUpload = multer({
   storage: multer.memoryStorage(),

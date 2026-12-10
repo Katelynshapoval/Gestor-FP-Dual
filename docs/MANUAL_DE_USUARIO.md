@@ -795,6 +795,8 @@ Mientras falte algo, el estado del anexo en «Documentos de la reserva» indica 
 
 Pulsa **«Cancelar reserva»**, escribe el motivo y confirma. El centro puede cancelar reservas pendientes y confirmadas.
 
+Durante unos segundos aparece abajo el aviso «Reserva de …: se cancela en unos segundos» con el botón **«Deshacer»**. Mientras se ve, todavía no se ha cancelado nada ni se ha avisado a nadie: «Deshacer» la deja como estaba. Al desaparecer el aviso (o si lo cierras, o cierras la página) se cancela y se envían los correos.
+
 **Una reserva cancelada es definitiva**: ya no se puede modificar, pero conserva todo lo que tenía (tipo de contrato, tutor, anexo, firmas y motivo) y se puede abrir para consultarlo. Si más adelante se vuelve a reservar al mismo alumno en la misma empresa, se crea una **reserva nueva** que empieza desde cero; las dos aparecen enlazadas en «Intentos relacionados».
 
 #### Reasignar a otra empresa
@@ -828,6 +830,13 @@ Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«
 
 1. En **«Acción pendiente de»** elige **Centro** (o entra desde la tarjeta del Panel).
 2. Abre cada documento con **«Ver»**, compruébalo y pulsa **«Validar»** o **«Rechazar»**.
+
+**Si validaste por error:** el aviso «Documento validado» trae el botón **«Deshacer»**. Más tarde, el documento validado tiene **«Retirar validación»**: vuelve a revisión con su archivo y sus firmas, y nadie tiene que subirlo ni firmarlo otra vez. No se puede retirar cuando algo ya depende de esa validación:
+
+- un documento obligatorio de una reserva **ya confirmada**;
+- el documento que validó la solicitud de la empresa, si la empresa **ya tiene reservas**.
+
+En esos casos, si el documento tiene un error, recházalo con un motivo. Si al retirar la validación del convenio la empresa vuelve a estar pendiente, la tarjeta lo muestra y la renovación del convenio, si la había, se vuelve a abrir.
 
 ![Seguimiento filtrado por Estado Pendiente de validar, con un CV y los botones Ver, Rechazar y Validar](manual/imagenes/documentos-pendientes-validar.png)
 _Un documento pendiente de validar, con sus acciones._
