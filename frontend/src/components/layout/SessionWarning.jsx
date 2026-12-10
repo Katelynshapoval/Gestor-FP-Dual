@@ -23,7 +23,7 @@ export default function SessionWarning() {
   return (
     <div
       role="status"
-      className="animate-slide-down sticky top-0 z-30 mx-4 mt-3 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-card md:mx-6"
+      className="animate-slide-down mx-4 mt-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 md:mx-6"
     >
       <PiClockBold aria-hidden="true" className="mt-0.5 shrink-0 text-amber-600" />
       <p className="m-0 flex-1">

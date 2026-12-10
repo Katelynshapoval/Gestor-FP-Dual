@@ -416,10 +416,11 @@ details[open]::details-content {
   }
 }
 
-/* Connection bar (components/estados/AvisoConexion.jsx). */
+/* Connection bar (components/estados/AvisoConexion.jsx): it stays in view
+   while offline, but just under the top bar (4rem), never over it. */
 .aviso-conexion {
   position: sticky;
-  top: 0;
+  top: 4rem;
   z-index: 30;
   display: flex;
   flex-wrap: wrap;
