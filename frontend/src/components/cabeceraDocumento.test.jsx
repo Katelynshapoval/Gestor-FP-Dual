@@ -105,6 +105,27 @@ describe("document card", () => {
     expect(llamadas[0].path).toBe("/documentos/reserva/8/anexo");
   });
 
+  test("replacing a file others have signed says whose signatures go, and asks first", async () => {
+    const { llamadas } = simularApi({ "POST /documentos/reserva/8/anexo": {} });
+    const firmado = doc({
+      clave: "ANEXO_II", nombre: "Anexo II", id_documento: 5, puede_subir: false, puede_reemplazar: true,
+      firmas: [{ rol: "ALUMNO", rol_label: "Alumno", estado: "FIRMADO" }, { rol: "EMPRESA", rol_label: "Empresa", estado: "PENDIENTE" }],
+    });
+    renderPagina(<DocumentoItem doc={firmado} onRefresh={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Archivo PDF de Anexo II"), { target: { files: [pdf("anexo.pdf")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Reemplazar" }));
+    let pregunta = await screen.findByRole("dialog", { name: "Reemplazar Anexo II" });
+    expect(pregunta).toHaveTextContent("Ya ha firmado: Alumno");
+    fireEvent.click(within(pregunta).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(llamadas).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Reemplazar" }));
+    pregunta = await screen.findByRole("dialog", { name: "Reemplazar Anexo II" });
+    fireEvent.click(within(pregunta).getByRole("button", { name: "Reemplazar" }));
+    expect(await screen.findByText("Documento reemplazado.")).toBeInTheDocument();
+    expect(llamadas[0].path).toBe("/documentos/reserva/8/anexo");
+  });
+
   // Migration 027: "Firmar" opens the signing dialog on that document; the
   // saved signature is stamped after one confirmation.
   test("sign opens the signing dialog on that document; a refusal keeps the server's message", async () => {

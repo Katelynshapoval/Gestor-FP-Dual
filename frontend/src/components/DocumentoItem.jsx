@@ -76,6 +76,15 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
   const handleUpload = async () => {
     if (!file) return;
     setFileError("");
+    // Replacing a signed file drops those signatures: say whose, and ask.
+    if (doc.id_documento && doc.firmas?.some((f) => f.estado === "FIRMADO")) {
+      const accepted = await confirm({
+        title: `Reemplazar ${doc.nombre}`,
+        message: avisoRegenerar(doc.firmas),
+        confirmLabel: "Reemplazar",
+      });
+      if (!accepted) return;
+    }
     const ok = await run(async () => {
       const fd = new FormData();
       fd.append("archivo", file);
