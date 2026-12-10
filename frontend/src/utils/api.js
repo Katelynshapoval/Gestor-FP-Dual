@@ -40,8 +40,43 @@ function authHeaders(extra = {}) {
   return { ...CSRF_HEADERS, ...extra };
 }
 
+// ── Cache of GET answers (speed, phase C) ───────────────────────────────────
+// - Identical GETs in flight share one request.
+// - The last answer of every GET is kept in memory, so a page opened again
+//   can show it at once (datosGuardados) while it reloads in the background.
+// - Catalogues that hardly ever change (CATALOGOS) are answered from memory
+//   for the rest of the session; any other answer only while it is under
+//   RECIENTE_MS old (the start-up prefetch of paginas.js, a double request).
+// - Any write (POST, PUT, PATCH, DELETE), done or refused, empties it, and so do
+//   logging in, logging out and an expired session: nothing of one user is
+//   ever shown to another, and nobody sees data from before their own change.
+// Only in memory: closing the tab forgets it.
+const CATALOGOS = /^\/(especialidades|tiposContrato|transportes|tipos-documento)(\?|$)/;
+const RECIENTE_MS = 2000;
+const guardadas = new Map(); // url → { data, at }
+const enVuelo = new Map();
+let generacion = 0;
+
+const copia = (data) => (typeof structuredClone === "function" ? structuredClone(data) : JSON.parse(JSON.stringify(data)));
+
+const esEscritura = (options) => !["GET", "HEAD"].includes(String(options?.method || "GET").toUpperCase());
+
+export function vaciarCache() {
+  guardadas.clear();
+  enVuelo.clear();
+  generacion += 1;
+}
+
+// The last answer of this GET (a copy), or undefined.
+export function datosGuardados(url) {
+  return guardadas.has(url) ? copia(guardadas.get(url).data) : undefined;
+}
+
+if (typeof window !== "undefined") window.addEventListener(SESSION_EXPIRED_EVENT, vaciarCache);
+
 // Ends the session on the server too (clears the cookie). Never fails.
 export async function closeServerSession() {
+  vaciarCache();
   try {
     await fetch("/auth/logout", { method: "POST", headers: { ...CSRF_HEADERS } });
   } catch {
@@ -110,6 +145,9 @@ async function send(url, options = {}) {
       message: "No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.",
     });
   }
+  // Any write that reached the server, done or refused (a 409 says the data
+  // changed meanwhile), empties the cache: the reload that follows is fresh.
+  if (esEscritura(options)) vaciarCache();
   if (!response.ok) {
     const body = await readResponseBody(response);
     if (response.status === 401) notifyUnauthorized(url, inSession, body);
@@ -126,6 +164,7 @@ export async function fetchLoose(url, options) {
   let res;
   try {
     res = await fetch(url, options);
+    if (esEscritura(options)) vaciarCache(); // a login starts with nothing cached
   } catch {
     throw apiError({ url, status: 0, body: { code: "NETWORK" }, message: "No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo." });
   }
@@ -142,8 +181,24 @@ async function requestJSON(url, options) {
   return readResponseBody(response);
 }
 
-// Authenticated GET that returns parsed JSON
-export const getJSON = (url) => requestJSON(url, { headers: authHeaders() });
+// Authenticated GET that returns parsed JSON (see the cache above).
+export function getJSON(url) {
+  const g = guardadas.get(url);
+  if (g && (CATALOGOS.test(url) || Date.now() - g.at < RECIENTE_MS)) return Promise.resolve(copia(g.data));
+  if (enVuelo.has(url)) return enVuelo.get(url).then(copia);
+  const gen = generacion;
+  const p = requestJSON(url, { headers: authHeaders() })
+    .then((data) => {
+      // An answer that started before a write or a logout is not kept.
+      if (gen === generacion) guardadas.set(url, { data: copia(data), at: Date.now() });
+      return data;
+    })
+    .finally(() => {
+      if (enVuelo.get(url) === p) enVuelo.delete(url);
+    });
+  enVuelo.set(url, p);
+  return p.then(copia);
+}
 
 // Authenticated GET that returns a Blob (used for PDF downloads)
 export const getBlob = async (url) => {

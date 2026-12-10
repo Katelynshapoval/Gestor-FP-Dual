@@ -7,7 +7,9 @@ import App from "./App";
 
 vi.mock("./components/layout/PageLayout.jsx", async () => {
   const { Outlet } = await import("react-router-dom");
-  return { default: () => <Outlet /> };
+  const { Suspense } = await import("react");
+  // Pages are fetched on demand (paginas.js): the real layout waits for them too.
+  return { default: () => <Suspense fallback={null}><Outlet /></Suspense> };
 });
 // vi.mock factories are hoisted above the imports, so the helper is too.
 const { pagina } = vi.hoisted(() => ({
@@ -41,11 +43,11 @@ function como(rol) {
   }
 }
 
-function abrir(ruta, rol) {
+async function abrir(ruta, rol) {
   como(rol);
   window.history.pushState({}, "", ruta);
   const { unmount } = render(<App />);
-  const texto = screen.getByText(/^PAGINA:/).textContent.replace("PAGINA:", "");
+  const texto = (await screen.findByText(/^PAGINA:/)).textContent.replace("PAGINA:", "");
   const destino = window.location.pathname;
   unmount();
   return { pagina: texto, destino };
@@ -87,37 +89,37 @@ const CASOS = RUTAS.flatMap(([ruta, page, roles]) => ROLES.map((rol) => {
 describe("access to every page", () => {
   afterAll(() => localStorage.clear());
 
-  test.each(CASOS)("%s as %s → %s", (ruta, rol, esperada) => {
-    expect(abrir(ruta, rol === "visitante" ? null : rol).pagina).toBe(esperada);
+  test.each(CASOS)("%s as %s → %s", async (ruta, rol, esperada) => {
+    expect((await abrir(ruta, rol === "visitante" ? null : rol)).pagina).toBe(esperada);
   });
 
-  test("an expired session counts as a visitor", () => {
+  test("an expired session counts as a visitor", async () => {
     localStorage.setItem("user", JSON.stringify({ data: { id: 1, rol: "ADMINISTRADOR", token: "t" }, expires: Date.now() - 1 }));
     window.history.pushState({}, "", "/configuracion/correos");
     const { unmount } = render(<App />);
-    expect(screen.getByText(/^PAGINA:/).textContent).toBe("PAGINA:Login");
+    expect((await screen.findByText(/^PAGINA:/)).textContent).toBe("PAGINA:Login");
     unmount();
   });
 
-  test("old addresses keep working, with their query string", () => {
-    expect(abrir("/linkStudents?x=1", "COORDINADOR")).toEqual({ pagina: "LinkStudents", destino: "/alumnos" });
+  test("old addresses keep working, with their query string", async () => {
+    expect(await abrir("/linkStudents?x=1", "COORDINADOR")).toEqual({ pagina: "LinkStudents", destino: "/alumnos" });
     expect(window.location.search).toBe("?x=1");
-    expect(abrir("/companiesView", "ADMINISTRADOR").destino).toBe("/empresas");
-    expect(abrir("/documentsView", "ADMINISTRADOR").destino).toBe("/documentos");
-    expect(abrir("/convocatorias", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
-    expect(abrir("/personal", "ADMINISTRADOR").destino).toBe("/configuracion/personal");
-    expect(abrir("/correos?clave=x", "ADMINISTRADOR")).toEqual({ pagina: "Correos", destino: "/configuracion/correos" });
+    expect((await abrir("/companiesView", "ADMINISTRADOR")).destino).toBe("/empresas");
+    expect((await abrir("/documentsView", "ADMINISTRADOR")).destino).toBe("/documentos");
+    expect(await abrir("/convocatorias", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
+    expect((await abrir("/personal", "ADMINISTRADOR")).destino).toBe("/configuracion/personal");
+    expect(await abrir("/correos?clave=x", "ADMINISTRADOR")).toEqual({ pagina: "Correos", destino: "/configuracion/correos" });
     expect(window.location.search).toBe("?clave=x");
-    expect(abrir("/convocatorias", "COORDINADOR")).toEqual({ pagina: "Panel", destino: "/panel" });
+    expect(await abrir("/convocatorias", "COORDINADOR")).toEqual({ pagina: "Panel", destino: "/panel" });
   });
 
-  test("Configuración opens its first tab; an unknown tab goes back to it", () => {
-    expect(abrir("/configuracion", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
-    expect(abrir("/configuracion/otra", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
-    expect(abrir("/configuracion", "COORDINADOR").pagina).toBe("Panel");
+  test("Configuración opens its first tab; an unknown tab goes back to it", async () => {
+    expect(await abrir("/configuracion", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
+    expect(await abrir("/configuracion/otra", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
+    expect((await abrir("/configuracion", "COORDINADOR")).pagina).toBe("Panel");
   });
 
-  test("an unknown address goes to the home page", () => {
-    expect(abrir("/no-existe", null)).toEqual({ pagina: "Home", destino: "/" });
+  test("an unknown address goes to the home page", async () => {
+    expect(await abrir("/no-existe", null)).toEqual({ pagina: "Home", destino: "/" });
   });
 });

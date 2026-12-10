@@ -1,34 +1,40 @@
+import { Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { User } from "./context/UserContext";
 import PageLayout from "./components/layout/PageLayout.jsx";
 import { ToastProvider } from "./components/feedback/ToastProvider.jsx";
 
+// Home and Login come with the first download (most visits start there);
+// every other page is fetched when opened, or earlier by the menu (paginas.js).
 import Home from "./pages/Home/Home.jsx";
 import Login from "./pages/Login";
-import AddDualStudent from "./pages/AddDualStudent";
-import AddCompanyRequest from "./pages/AddCompanyRequest";
-import LinkStudents from "./pages/LinkStudents";
-import CompanyView from "./pages/CompanyView/";
-import AdminCompanyView from "./pages/AdminCompanyView/AdminCompanyView.jsx";
-import Convocatorias from "./pages/Convocatorias/Convocatorias.jsx";
-import Personal from "./pages/Personal/Personal.jsx";
-import Correos from "./pages/Correos/Correos.jsx";
-import Envios from "./pages/Envios/Envios.jsx";
-import TiposDocumento from "./pages/TiposDocumento/TiposDocumento.jsx";
-import Configuracion from "./pages/Configuracion/Configuracion.jsx";
-import StudentMain from "./pages/StudentMain";
-import AdminDocumentsView from "./pages/AdminDocumentsView";
-import Panel from "./pages/Panel/Panel.jsx";
-import Reservas from "./pages/Reservas/Reservas.jsx";
 import RequireRole from "./components/auth/RequireRole.jsx";
-import CambiarPassword from "./pages/CambiarPassword.jsx";
-import { RecuperarPassword, RestablecerPassword } from "./pages/RecuperarPassword.jsx";
-import Ayuda from "./pages/Ayuda/Ayuda.jsx";
-import MiFirma from "./pages/MiFirma.jsx";
-import FirmaMovil from "./pages/FirmaMovil.jsx";
-import FirmaCentro from "./pages/Configuracion/FirmaCentro.jsx";
-import Ciclos from "./pages/Ciclos/Ciclos.jsx";
 import { FirmarDocumentosProvider } from "./components/firma/FirmarDocumentos.jsx";
+import { pagina } from "./paginas.js";
+
+const AddDualStudent = pagina("/addDualStudent");
+const AddCompanyRequest = pagina("/addCompanyRequest");
+const LinkStudents = pagina("/alumnos");
+const CompanyView = pagina("/companyMain");
+const AdminCompanyView = pagina("/empresas");
+const Convocatorias = pagina("/configuracion/convocatorias");
+const Personal = pagina("/configuracion/personal");
+const Correos = pagina("/configuracion/correos");
+const Envios = pagina("/configuracion/envios");
+const TiposDocumento = pagina("/configuracion/documentos");
+const Configuracion = pagina("/configuracion");
+const StudentMain = pagina("/studentMain");
+const AdminDocumentsView = pagina("/documentos");
+const Panel = pagina("/panel");
+const Reservas = pagina("/reservas");
+const CambiarPassword = pagina("/cambiarPassword");
+const RecuperarPassword = pagina("/recuperar-contrasena", "RecuperarPassword");
+const RestablecerPassword = pagina("/recuperar-contrasena", "RestablecerPassword");
+const Ayuda = pagina("/ayuda");
+const MiFirma = pagina("/mi-firma");
+const FirmaMovil = pagina("/firma-movil");
+const FirmaCentro = pagina("/configuracion/firma");
+const Ciclos = pagina("/configuracion/ciclos");
 import { STAFF } from "./navigation.js";
 
 import "./styles/main.css";
@@ -50,7 +56,14 @@ function App() {
             <FirmarDocumentosProvider>
             <Routes>
               {/* The page a phone opens from the signature QR: no menu, only the pad. */}
-              <Route path="/firma-movil" element={<FirmaMovil />} />
+              <Route
+                path="/firma-movil"
+                element={
+                  <Suspense fallback={null}>
+                    <FirmaMovil />
+                  </Suspense>
+                }
+              />
               <Route element={<PageLayout />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />

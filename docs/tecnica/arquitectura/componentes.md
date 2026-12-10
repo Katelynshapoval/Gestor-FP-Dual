@@ -143,3 +143,21 @@ Puntos delicados de acoplamiento:
 - `pages/Ayuda/`: [`manual.js`](../../../frontend/src/pages/Ayuda/manual.js) divide el Markdown del manual en capítulos (cada `##` precedido de `<a id>`; el título, la versión y el «Índice» se quedan fuera), guarda qué anclas tiene cada capítulo, lo pasa a HTML con `marked`, lo sanea con DOMPurify y busca en sus apartados sin tildes ni mayúsculas. [`faq.js`](../../../frontend/src/pages/Ayuda/faq.js) tiene las preguntas frecuentes y las tarjetas de perfil, que enlazan a anclas del manual. [`Ayuda.jsx`](../../../frontend/src/pages/Ayuda/Ayuda.jsx) muestra un capítulo cada vez: cualquier enlace `#ancla` (tarjetas, preguntas, resultados, enlaces del propio manual o la URL) abre el capítulo que la contiene, guarda la ancla en el historial y vuelve a desplazarse cuando cargan las capturas que hay encima. `#indice` lleva a la lista de capítulos.
 
 El frontend **no decide reglas de negocio**: los botones se habilitan según `puede_*`, `acciones.*.permitido` o el estado recibido, y el backend vuelve a comprobarlo todo. Excepción conocida: la validación de formato del NSS solo existe en el formulario; la del DNI/NIE del alumno se repite en el backend desde SEC-001 ([comportamientos especiales](../comportamientos-especiales/solicitudes.md#dni-del-alumno-en-el-backend)).
+
+### 2.4 Rendimiento
+
+Medido con una compilación de producción servida como en `deploy/nginx.conf` (gzip), conexión de 20 Mbit/s y 40 ms, administrador con los datos de demostración (diciembre de 2026, antes → después de la fase C):
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| JS al abrir `/login` (gzip) | 237 kB | 88 kB |
+| Carga completa del Panel (LCP) | ~355 ms | ~270 ms |
+| Volver a Reservas / Alumnos ya visitados | ~70 / ~95 ms | ~35 / ~45 ms |
+| Logo de la cabecera | 240 kB (dos veces) | 7 kB |
+
+Cómo se consigue:
+
+- **Una descarga por página** ([`paginas.js`](../../../frontend/src/paginas.js)): `App.jsx` carga con `React.lazy` todas las páginas salvo Inicio y Login. El menú descarga el código de una página al pasar el ratón o enfocarla, y el de todo el menú del usuario cuando el navegador está libre (`requestIdleCallback`). Al arrancar, `arrancar()` pide a la vez el código de la página que se abre y sus primeros datos (`DATOS`, por rol), en vez de esperar a uno para pedir lo otro. El diálogo «Firmar documentos» (pad de firma, QR, visor PDF) está en su propio fichero y solo se descarga al abrirlo. Si tras un despliegue falta un fichero de una página, se recarga una vez para coger la versión nueva.
+- **Caché de respuestas GET** ([`utils/api.js`](../../../frontend/src/utils/api.js)): peticiones iguales en vuelo se comparten; la última respuesta de cada GET se guarda en memoria y las páginas principales (Panel, Reservas, Alumnos, Empresas, Mi proceso Dual) la muestran al instante con `datosGuardados()` mientras recargan en segundo plano. Los catálogos (`/especialidades`, `/tiposContrato`, `/transportes`, `/tipos-documento`) se sirven de memoria toda la sesión; cualquier otra respuesta, solo si tiene menos de 2 s. **Cualquier escritura (hecha o rechazada), el inicio y el cierre de sesión y una sesión caducada vacían la caché**: nadie ve datos de otro usuario ni de antes de su propio cambio. Solo en memoria: al cerrar la pestaña se pierde.
+- **Primera pintura sin animación de entrada**: `index.jsx` marca `html[data-primera-carga]` y la animación de página solo se usa al cambiar de página (`PageLayout` quita la marca).
+- **Backend**: todas las respuestas llevan `Cache-Control: private, no-cache` (ningún proxy guarda datos personales; el navegador revalida con el `ETag` de Express y recibe un 304 si no cambió). Las listas tardan menos de 25 ms con los datos de demostración; `EXPLAIN` no muestra índices que falten (los recorridos completos que aparecen son de tablas de decenas de filas, donde MySQL prefiere recorrer).

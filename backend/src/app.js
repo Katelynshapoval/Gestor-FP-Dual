@@ -27,6 +27,10 @@ app.use((req, res, next) => {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    // Personal data: never kept by a proxy; the browser may keep it but must
+    // ask again each time, and an unchanged answer comes back as a short
+    // 304 (Express's ETag). A route can set its own (downloads, no-store).
+    "Cache-Control": "private, no-cache",
   });
   if (req.secure) res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();

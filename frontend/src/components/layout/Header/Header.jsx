@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useUser } from "../../../context/UserContext";
 import { PiCaretDoubleLeftBold, PiCaretDoubleRightBold, PiKeyBold, PiListBold, PiPenNibBold, PiSignOutBold, PiXBold } from "react-icons/pi";
 import { homeForRole, isActivePath, navForUser } from "../../../navigation.js";
+import { precargar, precargarEnReposo } from "../../../paginas.js";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -33,6 +34,10 @@ const SidebarLink = ({ item, active, collapsed }) => {
   return (
     <Link
       to={to}
+      // Fetch the page's code as soon as the pointer or the focus is on it.
+      onMouseEnter={() => precargar(to)}
+      onFocus={() => precargar(to)}
+      onTouchStart={() => precargar(to)}
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? text : undefined}
       title={collapsed ? text : undefined}
@@ -93,6 +98,15 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
 
   const items = navForUser(user);
   const home = user ? homeForRole(user.rol) : "/";
+
+  // Signed in: the rest of this menu downloads while the browser is idle.
+  const rutasMenu = items.map((i) => i.to).join(",");
+  useEffect(() => {
+    if (!user) return undefined;
+    const rutas = rutasMenu.split(",");
+    if (rutas.includes("/configuracion")) rutas.push("/configuracion/convocatorias");
+    return precargarEnReposo(rutas);
+  }, [user, rutasMenu]);
   const closeDrawer = () => setOpen(false);
 
   // The drawer closes on navigation (back/forward included).

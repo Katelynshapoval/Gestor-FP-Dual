@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PiCheckCircleBold, PiHourglassMediumBold, PiXCircleBold } from "react-icons/pi";
 import { useUrlFilters } from "../../hooks/useUrlFilters.js";
 import { useConvocatoriaEstado } from "../../hooks/useConvocatoriaEstado.js";
@@ -9,7 +9,7 @@ import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 
 import { signedBadgeClass } from "../../components/ui/cardStyles";
-import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
+import { datosGuardados, esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
 
 import CompanyCard from "./components/CompanyCard";
@@ -33,9 +33,11 @@ const AdminCompanyView = () => {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const [companies, setCompanies] = useState([]);
-  const [allReservations, setAllReservations] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Opened again, it shows the last lists at once and refreshes them quietly.
+  const [companies, setCompanies] = useState(() => datosGuardados("/solicitudes/empresa/todas") || []);
+  const [allReservations, setAllReservations] = useState(() => datosGuardados("/reservas") || []);
+  const [loading, setLoading] = useState(() => !(datosGuardados("/solicitudes/empresa/todas") && datosGuardados("/reservas")));
+  const conDatosRef = useRef(!loading);
   const [error, setError] = useState(null);
   const [expandedCards, setExpandedCards] = useState(new Set());
   const [viewingConvenio, setViewingConvenio] = useState(null);
@@ -50,8 +52,8 @@ const AdminCompanyView = () => {
   const activaNombre = useConvocatoriaEstado().data?.activa?.nombre || null;
   // "activa" resolves to the active convocatoria; with none active, all are shown.
   const filterCourse = curso === "todas" ? "" : curso === "activa" ? activaNombre || "" : curso;
-  const [transports, setTransports] = useState([]);
-  const [catalogo, setCatalogo] = useState([]);
+  const [transports, setTransports] = useState(() => datosGuardados("/transportes") || []);
+  const [catalogo, setCatalogo] = useState(() => datosGuardados("/especialidades") || []);
 
   useEffect(() => {
     if (!user) {
@@ -59,7 +61,8 @@ const AdminCompanyView = () => {
       return;
     }
 
-    setLoading(true);
+    // Only the first load shows the skeleton; a reload keeps the list on screen.
+    if (!conDatosRef.current) setLoading(true);
     setError(null);
     Promise.all([
       getJSON("/solicitudes/empresa/todas"),
@@ -74,6 +77,7 @@ const AdminCompanyView = () => {
         );
         setTransports(Array.isArray(transportsData) ? transportsData : []);
         setCatalogo(Array.isArray(especialidadesData) ? especialidadesData : []);
+        conDatosRef.current = true;
         setLoading(false);
       })
       .catch((err) => {

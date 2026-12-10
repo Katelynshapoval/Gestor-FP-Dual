@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { User } from "./context/UserContext";
 import { ToastProvider } from "./components/feedback/ToastProvider.jsx";
 import { FirmarDocumentosProvider } from "./components/firma/FirmarDocumentos.jsx";
+import { vaciarCache } from "./utils/api.js";
 
 // Logs a role in, as the app stores it after login.
 export function iniciarSesion(user) {
@@ -19,6 +20,8 @@ export function iniciarSesion(user) {
 // A value that is { status, body } answers with that status; anything else is
 // a 200 JSON body. Unknown routes answer 404 and are recorded in `noEncontradas`.
 export function simularApi(routes = {}) {
+  // New answers: nothing remembered from the previous ones (utils/api.js cache).
+  vaciarCache();
   const llamadas = [];
   const noEncontradas = [];
   global.fetch = vi.fn(async (url, options = {}) => {

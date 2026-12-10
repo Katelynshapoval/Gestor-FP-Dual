@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getJSON } from "../../utils/api.js";
+import { datosGuardados, getJSON } from "../../utils/api.js";
 import PageHeader from "../../components/ui/PageHeader";
 import ReservasLista from "./ReservasLista";
 import { useConvocatoriaEstado } from "../../hooks/useConvocatoriaEstado.js";
@@ -8,8 +8,9 @@ import { SkeletonCards } from "../../components/ui/Loading.jsx";
 // Staff reservations list, its own menu entry since Phase 4 (D.1). All actions
 // happen in the shared ReservaDetalle panel opened from each row.
 const Reservas = () => {
-  const [reservas, setReservas] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // A page opened again shows its last list at once and refreshes it quietly.
+  const [reservas, setReservas] = useState(() => datosGuardados("/reservas") || []);
+  const [loading, setLoading] = useState(() => !datosGuardados("/reservas"));
   const [error, setError] = useState(null);
   const activaNombre = useConvocatoriaEstado().data?.activa?.nombre || null;
 

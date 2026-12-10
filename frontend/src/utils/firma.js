@@ -1,6 +1,6 @@
 // Signature images in the browser (docs/tecnica/logica-de-negocio/documentos-y-firmas.md § 4). Everything the server
 // stores is a PNG with a transparent background, cut to the ink.
-import { getJSON, publicJSON, apiError, CSRF_HEADERS } from "./api.js";
+import { getJSON, publicJSON, apiError, CSRF_HEADERS, vaciarCache } from "./api.js";
 
 export const TINTA = "#1b2a5c"; // dark blue, like a pen: it stands out from printed text
 const MAX_ANCHO = 1000;
@@ -112,6 +112,7 @@ async function enviar(url, { method, form, headers = {} }) {
   } catch {
     throw apiError({ url, status: 0, body: { code: "NETWORK" }, message: "No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo." });
   }
+  vaciarCache();
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw apiError({ url, status: response.status, body });
   return body;

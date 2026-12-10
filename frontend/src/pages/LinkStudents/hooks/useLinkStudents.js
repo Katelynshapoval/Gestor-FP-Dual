@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../../context/UserContext";
 import { useToast } from "../../../components/feedback/ToastProvider.jsx";
-import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../../utils/api.js";
+import { datosGuardados, esConflicto, getJSON, mensajeConflicto, postJSON } from "../../../utils/api.js";
 import { useUrlFilters } from "../../../hooks/useUrlFilters.js";
 import { useConvocatoriaEstado } from "../../../hooks/useConvocatoriaEstado.js";
 import { coincide } from "../../../utils/busqueda.js";
@@ -34,11 +34,13 @@ export const useLinkStudents = () => {
   const toast = useToast();
 
   // Staff sees all student applications; empresa sees available students for its specialities
-  const [linkRequests, setLinkRequests] = useState([]);
+  // Staff: opened again, the last list shows at once and refreshes quietly.
+  const [guardada] = useState(() => (user?.rol !== "EMPRESA" ? datosGuardados("/solicitudes/alumno?include=full") : undefined));
+  const [linkRequests, setLinkRequests] = useState(() => (Array.isArray(guardada) ? guardada : []));
   // Quota offers for the authenticated empresa (empresa role only)
   const [companyOffers, setCompanyOffers] = useState([]);
   const [companyState, setCompanyState] = useState("loading");
-  const [status, setStatus] = useState("loading");
+  const [status, setStatus] = useState(() => (Array.isArray(guardada) ? "ready" : "loading"));
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -48,7 +50,7 @@ export const useLinkStudents = () => {
   const activaNombre = convocatoriaEstado.data?.activa?.nombre || null;
 
   const isEmpresa = user?.rol === "EMPRESA";
-  const loadedRef = useRef(false);
+  const loadedRef = useRef(Array.isArray(guardada));
   const requestRef = useRef(0);
 
   useEffect(() => {

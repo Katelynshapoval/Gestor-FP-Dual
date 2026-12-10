@@ -81,6 +81,8 @@ test('every response carries the security headers and no X-Powered-By', async ()
   assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
   assert.equal(r.headers.get('x-powered-by'), null);
   assert.equal(r.headers.get('strict-transport-security'), null, 'HSTS only over HTTPS');
+  assert.equal(r.headers.get('cache-control'), 'private, no-cache', 'never kept by a proxy; revalidated');
+  assert.ok(r.headers.get('etag'), 'an ETag, so an unchanged answer can come back as 304');
 });
 
 test('malformed JSON is a 400 in JSON, not an HTML stack trace', async () => {

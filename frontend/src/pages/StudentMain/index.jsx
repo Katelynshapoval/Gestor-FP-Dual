@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../context/UserContext";
-import { getJSON } from "../../utils/api.js";
+import { datosGuardados, getJSON } from "../../utils/api.js";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import MisDatos from "./MisDatos.jsx";
 import MisReservas from "./MisReservas.jsx";
@@ -99,16 +99,23 @@ function StudentMain() {
   const { user } = useUser();
   const navigate = useNavigate();
   const [view, setView] = useState("datos");
-  const [solicitud, setSolicitud] = useState(null);
-  const [reservas, setReservas] = useState([]);
-  const [documentos, setDocumentos] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Opened again, it shows what it showed last and refreshes it quietly.
+  const [guardado] = useState(() => {
+    const sol = datosGuardados("/solicitudes/alumno/mia");
+    const resv = datosGuardados("/reservas/alumno");
+    const docs = datosGuardados("/documentos/alumno/mios");
+    return sol && resv && docs ? { sol, resv, docs } : null;
+  });
+  const [solicitud, setSolicitud] = useState(guardado?.sol ?? null);
+  const [reservas, setReservas] = useState(Array.isArray(guardado?.resv) ? guardado.resv : []);
+  const [documentos, setDocumentos] = useState(Array.isArray(guardado?.docs?.items) ? guardado.docs.items : []);
+  const [loading, setLoading] = useState(!guardado);
   const [error, setError] = useState(null);
   const [reservaAbierta, setReservaAbierta] = useState(null);
 
   // WF-17: "no application" is recognised by status and code, not by message text.
-  const load = useCallback(() => {
-    setLoading(true);
+  const load = useCallback(({ silencioso = false } = {}) => {
+    if (!silencioso) setLoading(true);
     setError(null);
     return Promise.all([
       getJSON("/solicitudes/alumno/mia").catch((err) => {
@@ -143,8 +150,8 @@ function StudentMain() {
       navigate("/login");
       return;
     }
-    load();
-  }, [user, navigate, load]);
+    load({ silencioso: Boolean(guardado) });
+  }, [user, navigate, load, guardado]);
 
   if (!user || user.rol !== "ALUMNO") return null;
 

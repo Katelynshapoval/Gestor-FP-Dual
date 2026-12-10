@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { PiArrowClockwiseBold, PiArrowRightBold, PiArrowsClockwiseBold, PiBuildingsBold, PiCheckCircleBold, PiClipboardTextBold, PiFileTextBold, PiNotePencilBold, PiStudentBold } from "react-icons/pi";
 import PageHeader from "../../components/ui/PageHeader";
 import { FilterSelect } from "../../components/ui/FilterBar.jsx";
-import { getJSON } from "../../utils/api.js";
+import { datosGuardados, getJSON } from "../../utils/api.js";
 import { useUser } from "../../context/UserContext";
 import { useUrlFilters } from "../../hooks/useUrlFilters.js";
 import { formatFecha } from "../../utils/fechas.js";
@@ -168,9 +168,14 @@ const Skeleton = () => (
 const Panel = () => {
   const { user } = useUser();
   const { filters, setFilter } = useUrlFilters({ convocatoria: "" });
-  const [state, setState] = useState({ status: "loading", data: null, error: null });
+  // Opened again, it shows the last figures at once and refreshes them quietly.
+  const [state, setState] = useState(() => {
+    const url = `/panel/resumen${filters.convocatoria ? `?${qs({ convocatoria: filters.convocatoria })}` : ""}`;
+    const data = datosGuardados(url);
+    return data ? { status: "refreshing", data, error: null } : { status: "loading", data: null, error: null };
+  });
   // Administrators also see how email delivery is doing (migration 031).
-  const [salud, setSalud] = useState(null);
+  const [salud, setSalud] = useState(() => datosGuardados("/envios-correo/salud") || null);
   const esAdmin = user?.rol === "ADMINISTRADOR";
 
   const load = useCallback(() => {

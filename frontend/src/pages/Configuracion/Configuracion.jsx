@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { SkeletonCards } from "../../components/ui/Loading.jsx";
 import PageHeader from "../../components/ui/PageHeader";
 import Tabs from "../../components/ui/Tabs.jsx";
 
@@ -40,7 +42,10 @@ export default function Configuracion() {
         onChange={(id) => navigate(`/configuracion/${id}`)}
       >
         <div key={actual} className="animate-fade-in">
-          <Outlet />
+          {/* Each tab is its own download; the title and the tabs stay put. */}
+          <Suspense fallback={<SkeletonCards />}>
+            <Outlet />
+          </Suspense>
         </div>
       </Tabs>
     </div>
