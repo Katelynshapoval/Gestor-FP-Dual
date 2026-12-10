@@ -20,6 +20,8 @@ import {
   TextField,
   useStepForm,
   useUnsavedWarning,
+  useBorrador,
+  BorradorAviso,
 } from "../../components/forms/StepForm.jsx";
 
 
@@ -160,7 +162,12 @@ function AddDualStudent() {
   const [submitting, setSubmitting] = useState(false);
   const [enviado, setEnviado] = useState(null);
 
-  useUnsavedWarning(form.dirty && !enviado);
+  const borrador = useBorrador("solicitud_alumno", form, {
+    omitir: ["cv", "anexoDga", "firma", "password", "password2"],
+    activo: !enviado,
+  });
+  // The draft keeps what was typed; only files, signature and password would be lost.
+  useUnsavedWarning(form.dirty && !enviado && borrador.pierde);
 
   const cargarEspecialidades = () => {
     setEspecialidades({ status: "loading", items: [] });
@@ -204,6 +211,7 @@ function AddDualStudent() {
       const result = await postForm("/solicitudes/alumno", data);
       setEnviado({ cuentaExistente: Boolean(result?.cuenta_existente) });
       form.setDirty(false);
+      borrador.limpiar();
     } catch (err) {
       toast.error(err.message || "No se pudo enviar la solicitud. Inténtalo de nuevo.");
     } finally {
@@ -255,6 +263,7 @@ function AddDualStudent() {
               else handleSubmit();
             }}
           >
+            <BorradorAviso borrador={borrador} que="una solicitud" />
             <Stepper steps={STEPS} current={step} onGoTo={form.goTo} />
             <ErrorSummary errors={errors} labels={LABELS} />
             <p className="mb-5 text-xs text-muted">

@@ -1,7 +1,7 @@
 // The public student application form: school email, ciclo, personal data
 // (with a legal guardian for minors), contact, Social Security number, PDFs,
 // password, and exactly what is uploaded.
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import AddDualStudent from "./index.jsx";
 import { iniciarSesion, renderPagina, simularApi } from "../../testUtils";
 
@@ -18,7 +18,11 @@ const pdf = (name = "cv.pdf") => new File(["%PDF-1.4"], name, { type: "applicati
 const ETIQUETA_ARCHIVO = { "campo-cv": /^Currículum \(PDF\)/, "campo-anexoDga": /^Anexo DGA \(PDF\)/ };
 const subir = (id, file) => fireEvent.change(screen.getAllByLabelText(ETIQUETA_ARCHIVO[id])[0], { target: { files: [file] } });
 
-beforeEach(() => iniciarSesion(null));
+beforeEach(() => {
+  iniciarSesion(null);
+  localStorage.clear();
+});
+const borrador = () => JSON.parse(localStorage.getItem("fpdual_borrador_solicitud_alumno") || "null");
 
 async function pasoCiclo() {
   escribir("Email del centro", " ana.ruiz@zaragoza.salesianos.edu ");
@@ -153,6 +157,8 @@ test("documents must be PDFs; the whole application is uploaded once with both f
   expect(fd.get("anexoDga").name).toBe("dga.pdf");
   expect(fd.get("firma")).toBeNull();
   expect(fd.get("password")).toBe("secreta1");
+  // Sending deletes the draft.
+  expect(borrador()).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Presentar otra solicitud" }));
   expect(await screen.findByRole("heading", { name: "Ciclo" })).toBeInTheDocument();
@@ -179,4 +185,47 @@ test("a refusal from the server is shown and nothing is lost", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Enviar solicitud" }));
   expect(await screen.findByText("No se ha podido verificar tu identidad.")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Revisión y envío" })).toBeInTheDocument();
+});
+
+test("draft: kept on this device without files or password; continue where it was left, or start again", async () => {
+  simularApi({ "GET /especialidades": ESP });
+  renderPagina(<AddDualStudent />);
+  await pasoCiclo();
+  pasoPersonales();
+  siguiente();
+  await screen.findByRole("heading", { name: "Contacto y movilidad" });
+  escribir("Teléfono", "600123456");
+  await waitFor(() => expect(borrador()?.valores?.telefono).toBe("600123456"));
+  const guardado = borrador();
+  expect(guardado.paso).toBe(2);
+  expect(guardado.valores.dni).toBe("12345678Z");
+  for (const k of ["cv", "anexoDga", "firma", "password", "password2"]) expect(guardado.valores).not.toHaveProperty(k);
+  expect(screen.getByText(/Se guarda lo que escribes en este dispositivo/)).toBeInTheDocument();
+
+  // Back later: the form offers the draft and does not overwrite it meanwhile.
+  cleanup();
+  renderPagina(<AddDualStudent />);
+  expect(await screen.findByText(/Tienes una solicitud a medias/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Continuar donde lo dejé" }));
+  expect(await screen.findByRole("heading", { name: "Contacto y movilidad" })).toBeInTheDocument();
+  expect(screen.getByLabelText(/^Teléfono/)).toHaveValue("600123456");
+  expect(screen.queryByText(/Tienes una solicitud a medias/)).toBeNull();
+
+  // «Empezar de cero» deletes it.
+  cleanup();
+  renderPagina(<AddDualStudent />);
+  fireEvent.click(await screen.findByRole("button", { name: "Empezar de cero" }));
+  expect(borrador()).toBeNull();
+  expect(screen.getByLabelText(/^Email del centro/)).toHaveValue("");
+});
+
+test("draft: older than 7 days is dropped", async () => {
+  localStorage.setItem("fpdual_borrador_solicitud_alumno", JSON.stringify({
+    v: 1, guardadoEn: new Date(Date.now() - 8 * 864e5).toISOString(), paso: 1, valores: { dni: "1Z" },
+  }));
+  simularApi({ "GET /especialidades": ESP });
+  renderPagina(<AddDualStudent />);
+  await screen.findByRole("heading", { name: "Ciclo" });
+  expect(screen.queryByText(/Tienes una solicitud a medias/)).toBeNull();
+  expect(borrador()).toBeNull();
 });

@@ -93,7 +93,148 @@ export function useStepForm({ steps, initialValues, validateStep }) {
     setDirty(false);
   };
 
-  return { values, set, errors, step, dir, steps, next, back, goTo, validateAll, reset, dirty, setDirty, headingRef };
+  // Continue a saved draft (useBorrador): the saved values over the initial
+  // ones, at the saved step, or at the first earlier step that is no longer
+  // complete (files and passwords are never saved, so that step comes back).
+  const restore = (saved, savedStep = 0) => {
+    const merged = { ...initialValues, ...saved };
+    let target = Math.min(Math.max(Number(savedStep) || 0, 0), steps.length - 1);
+    for (let i = 0; i < target; i += 1) {
+      const found = Object.values(validateStep(steps[i].id, merged) || {}).filter(Boolean);
+      if (found.length) {
+        target = i;
+        break;
+      }
+    }
+    setValues(merged);
+    setErrors({});
+    setDir(null);
+    setStep(target);
+    setDirty(true);
+  };
+
+  return { values, set, errors, step, dir, steps, next, back, goTo, validateAll, reset, restore, dirty, setDirty, headingRef };
+}
+
+// Drafts of the public application forms (phase F). What has been typed is
+// kept in this browser (localStorage) for 7 days, so the form can be finished
+// later on the same device. Never saved: the fields in `omitir` (files, the
+// signature, passwords). On opening the form with a draft the person chooses
+// to continue it or start again; sending the form deletes it.
+const DIAS_BORRADOR = 7;
+const claveBorrador = (clave) => `fpdual_borrador_${clave}`;
+
+function leerBorrador(clave) {
+  try {
+    const raw = localStorage.getItem(claveBorrador(clave));
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    const edad = Date.now() - new Date(data.guardadoEn).getTime();
+    if (!data.valores || !(edad >= 0 && edad < DIAS_BORRADOR * 864e5)) {
+      localStorage.removeItem(claveBorrador(clave));
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function quitarBorrador(clave) {
+  try {
+    localStorage.removeItem(claveBorrador(clave));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function useBorrador(clave, form, { omitir = [], activo = true } = {}) {
+  const [pendiente, setPendiente] = useState(() => leerBorrador(clave));
+  const [guardadoEn, setGuardadoEn] = useState(null);
+  const omitirKey = omitir.join(",");
+
+  // Save shortly after each change, once the person has chosen what to do
+  // with an earlier draft (until then that draft must not be overwritten).
+  useEffect(() => {
+    if (!activo || pendiente || !form.dirty) return undefined;
+    const t = setTimeout(() => {
+      const fuera = new Set(omitirKey ? omitirKey.split(",") : []);
+      const valores = Object.fromEntries(Object.entries(form.values).filter(([k]) => !fuera.has(k)));
+      const ahora = new Date().toISOString();
+      try {
+        localStorage.setItem(claveBorrador(clave), JSON.stringify({ v: 1, guardadoEn: ahora, paso: form.step, valores }));
+        setGuardadoEn(ahora);
+      } catch {
+        /* storage full or blocked: the form still works, without a draft */
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [activo, pendiente, form.dirty, form.values, form.step, clave, omitirKey]);
+
+  return {
+    pendiente,
+    guardadoEn,
+    // Something typed that the draft cannot keep (a file, the signature, a password).
+    pierde: omitir.some((k) => {
+      const v = form.values[k];
+      return Array.isArray(v) ? v.length > 0 : Boolean(v);
+    }),
+    continuar: () => {
+      form.restore(pendiente.valores, pendiente.paso);
+      setGuardadoEn(pendiente.guardadoEn);
+      setPendiente(null);
+    },
+    empezarDeCero: () => {
+      quitarBorrador(clave);
+      setPendiente(null);
+    },
+    borrar: () => {
+      quitarBorrador(clave);
+      setGuardadoEn(null);
+      form.reset();
+    },
+    // After sending: the draft has done its job.
+    limpiar: () => {
+      quitarBorrador(clave);
+      setGuardadoEn(null);
+    },
+  };
+}
+
+const fechaBorrador = (iso) =>
+  new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+// The offer to continue (above the form) or the quiet "saved" line.
+export function BorradorAviso({ borrador, que = "la solicitud" }) {
+  if (borrador.pendiente) {
+    return (
+      <div role="status" className="mb-6 rounded-lg border border-surface-200 bg-surface-50 px-4 py-3 text-sm text-charcoal-800">
+        <p className="m-0">
+          <strong className="font-semibold">Tienes {que} a medias</strong>, guardada en este dispositivo el{" "}
+          {fechaBorrador(borrador.pendiente.guardadoEn)}. Los archivos y la contraseña no se guardan: tendrás que añadirlos de nuevo.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary btn-sm" onClick={borrador.continuar}>
+            Continuar donde lo dejé
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={borrador.empezarDeCero}>
+            Empezar de cero
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (!borrador.guardadoEn) return null;
+  return (
+    <p className="mb-5 text-xs leading-5 text-muted">
+      Se guarda lo que escribes en este dispositivo durante 7 días (sin archivos ni contraseña), para que puedas terminar más tarde.
+      En un ordenador compartido,{" "}
+      <button type="button" className="font-semibold text-charcoal-800 underline underline-offset-2" onClick={borrador.borrar}>
+        borra lo escrito
+      </button>{" "}
+      al terminar.
+    </p>
+  );
 }
 
 // Warns before closing or reloading the tab with unsent data.

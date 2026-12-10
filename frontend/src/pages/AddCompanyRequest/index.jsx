@@ -17,6 +17,8 @@ import {
   TextField,
   useStepForm,
   useUnsavedWarning,
+  useBorrador,
+  BorradorAviso,
 } from "../../components/forms/StepForm.jsx";
 import { InlineLoading } from "../../components/ui/Loading.jsx";
 
@@ -153,7 +155,9 @@ const AddCompanyRequest = () => {
   const [submitting, setSubmitting] = useState(false);
   const [enviado, setEnviado] = useState(false);
 
-  useUnsavedWarning(form.dirty && !enviado);
+  const borrador = useBorrador("solicitud_empresa", form, { omitir: ["password", "password2"], activo: !enviado });
+  // The draft keeps what was typed; only the password would be lost.
+  useUnsavedWarning(form.dirty && !enviado && borrador.pierde);
 
   useEffect(() => {
     setCatalogo((c) => ({ ...c, status: "loading" }));
@@ -223,6 +227,7 @@ const AddCompanyRequest = () => {
       });
       setEnviado(true);
       form.setDirty(false);
+      borrador.limpiar();
     } catch (err) {
       toast.error(err.message || "No se pudo enviar la solicitud. Inténtalo de nuevo.");
     } finally {
@@ -240,7 +245,7 @@ const AddCompanyRequest = () => {
 
   return (
     <div className="page-container max-w-4xl">
-      <PageHeader
+      <PageHeader
         title="Solicitud de empresa colaboradora"
         subtitle="Primer paso para participar en el programa de FP Dual. No tiene vinculación legal: el compromiso se formaliza con el convenio."
       />
@@ -262,6 +267,7 @@ const AddCompanyRequest = () => {
               else handleSubmit();
             }}
           >
+            <BorradorAviso borrador={borrador} que="una solicitud" />
             <Stepper steps={STEPS} current={step} onGoTo={form.goTo} />
             <ErrorSummary errors={errors} labels={LABELS} />
             <p className="mb-5 text-xs text-muted">
