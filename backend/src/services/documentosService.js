@@ -561,11 +561,6 @@ exports.uploadContexto = async function (req, res) {
   return guardedSave(req, res, def, parents, "Documento subido correctamente.");
 };
 
-// Signs the current file as the caller's role (migration 027): stamps the
-// saved signature image into the PDF (at its mark, or on a "Hoja de firmas"
-// page when the file has none) and records the signature, in one transaction.
-// A PDF that cannot be changed (encrypted, damaged) keeps the signature as a
-// confirmation only (CONFIRMACION_APP). → { status, body }
 // Did the validation of this document also validate its company application?
 // (documentos.validar records it on the application's VALIDAR event.) And how
 // many active reservations hang on that application.
@@ -651,6 +646,8 @@ exports.retirarValidacion = async function (req, res) {
     }
 
     await conn.commit();
+    // 032: the company is told its application is back under review.
+    if (ctx.validoEmpresa) notificar.solicitudEmpresaARevision(doc.id_solicitud_empresa, `«${def.nombre}»`);
     return res.json({
       message: ctx.validoEmpresa
         ? `Validación retirada: ${def.nombre} vuelve a revisión y la empresa, a pendiente.`
@@ -666,6 +663,11 @@ exports.retirarValidacion = async function (req, res) {
   }
 };
 
+// Signs the current file as the caller's role (migration 027): stamps the
+// saved signature image into the PDF (at its mark, or on a "Hoja de firmas"
+// page when the file has none) and records the signature, in one transaction.
+// A PDF that cannot be changed (encrypted, damaged) keeps the signature as a
+// confirmation only (CONFIRMACION_APP). → { status, body }
 async function firmarDocumento(user, idDocumento) {
   const rolFirma = workflow.actorOf(user.rol);
   const conn = await pool.getConnection();

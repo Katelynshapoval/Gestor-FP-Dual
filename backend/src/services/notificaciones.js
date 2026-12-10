@@ -488,6 +488,27 @@ const reservaConfirmada = safe('reserva_confirmada', async (idReserva) => {
   return true;
 });
 
+// Phase F (032): the centre took a confirmation back; the reservation is
+// pending again. Both the student and the company hear why.
+const reservaDesconfirmada = safe('reserva_desconfirmada', async (idReserva, motivo) => {
+  const r = await datosReserva(idReserva);
+  if (!r) return false;
+  const valores = { ...valoresReserva(r), motivo };
+  await Promise.all([
+    enviar('reserva_desconfirmada_alumno', r.email_alumno, valores),
+    enviar('reserva_desconfirmada_empresa', r.email_empresa, valores),
+  ]);
+  return true;
+});
+
+// Phase F (032): a withdrawn validation put the company application back to
+// pending; `documento` is the document whose validation was withdrawn.
+const solicitudEmpresaARevision = safe('solicitud_empresa_a_revision', async (idSolicitud, documento) => {
+  const d = await datosSolicitudEmpresa(idSolicitud);
+  if (!d) return false;
+  return enviar('solicitud_empresa_a_revision', d.email, { ...valoresEmpresa(d), documento });
+});
+
 // Places of a ciclo reduced: pending reservations were cancelled. The caller
 // passes the committed summary (the cancelled rows no longer count as active).
 const cupoReducido = safe('cupo_reducido_empresa', async ({ email, empresa, especialidad, cantidadAnterior, cantidadNueva, canceladas }) =>
@@ -525,6 +546,8 @@ module.exports = {
   reservaCreada,
   reservaCancelada,
   reservaConfirmada,
+  reservaDesconfirmada,
+  solicitudEmpresaARevision,
   cupoReducido,
   escapeHtml,
 };

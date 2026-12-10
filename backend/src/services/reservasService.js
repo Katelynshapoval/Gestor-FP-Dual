@@ -952,6 +952,27 @@ exports.confirmar = async function (req, res) {
   });
 };
 
+// POST /reservas/:id/desconfirmar — phase F (032): staff take a confirmation
+// back, with a reason. The reservation is pending again; the student and the
+// company are told. Other attempts it cancelled stay cancelled (D2).
+exports.desconfirmar = async function (req, res) {
+  const idReserva = parseId(req.params.id);
+  const motivo = String(req.body?.motivo || '').trim();
+  if (!idReserva) return res.status(400).json({ error: 'Reserva no válida.' });
+  if (!motivo) return res.status(400).json({ error: 'Indica por qué se deshace la confirmación.' });
+  if (motivo.length > 500) return res.status(400).json({ error: 'El motivo no puede pasar de 500 caracteres.' });
+
+  return transicion(res, async (conn) => {
+    await tx.desconfirmar(conn, { idReserva, motivo, user: req.user });
+    return {
+      body: {
+        message: 'Confirmación deshecha: la reserva vuelve a estar pendiente. Se ha avisado al alumno y a la empresa.',
+        estado_reserva: ESTADOS_RESERVA.PENDIENTE,
+      },
+    };
+  }, { after: () => notificar.reservaDesconfirmada(idReserva, motivo) });
+};
+
 const STAFF = ['ADMINISTRADOR', 'COORDINADOR'];
 
 // Reservation row with everything the detail panel and the rules need.

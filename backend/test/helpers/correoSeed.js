@@ -12,6 +12,7 @@ const FILE = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '022_cor
 const FILE_023 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '023_correo_adjuntos.sql');
 const FILE_024 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '024_correo_adjuntos_documentos.sql');
 const FILE_026 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '026_convenio_por_empresa.sql');
+const FILE_032 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '032_deshacer.sql');
 
 // Parses `INSERT INTO `t` (cols) VALUES (...), (...) AS nueva ...;` as written by
 // the migration: single-quoted strings ('' and \\ \n escapes), integers, NULL.
@@ -71,6 +72,7 @@ const TEXT = fs.readFileSync(FILE, 'utf8').replace(/\r\n/g, '\n');
 const TEXT_023 = fs.readFileSync(FILE_023, 'utf8').replace(/\r\n/g, '\n');
 const TEXT_024 = fs.readFileSync(FILE_024, 'utf8').replace(/\r\n/g, '\n');
 const TEXT_026 = fs.readFileSync(FILE_026, 'utf8').replace(/\r\n/g, '\n');
+const TEXT_032 = fs.readFileSync(FILE_032, 'utf8').replace(/\r\n/g, '\n');
 
 // `SET @name = '…';` of a migration, unescaped as parseInsert does.
 function setValue(sqlText, name) {
@@ -138,6 +140,16 @@ function construir() {
   const recibida = setValue(TEXT_026, 'recibida_026');
   base.plantillas.find((p) => p.clave === 'solicitud_empresa_recibida').cuerpo = recibida;
   base.historial.find((h) => h.clave_plantilla === 'solicitud_empresa_recibida' && h.version === 1).cuerpo = recibida;
+
+  // 032: company back to review, confirmation undone (no attachments).
+  for (const p of parseInsert(TEXT_032, 'dual_correo_plantillas')) {
+    base.plantillas.push({ ...p, version: 1 });
+    base.historial.push({
+      clave_plantilla: p.clave, version: 1, asunto: p.asunto, cuerpo: p.cuerpo, activa: p.activa,
+      lleva_adjuntos: p.lleva_adjuntos, adjuntos: null,
+    });
+  }
+  base.variables.push(...parseInsert(TEXT_032, 'dual_correo_variables'));
   return base;
 }
 

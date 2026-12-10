@@ -175,6 +175,7 @@ const CONFLICTOS_SIGNAL = [
       'solo una reserva pendiente puede confirmarse.',
       'solo una reserva pendiente puede pasar a confirmada.',
       'el estado de la reserva no permite cancelacion administrativa.',
+      'solo se puede deshacer la confirmacion de una reserva confirmada.',
     ],
     code: 'RESERVA_CAMBIADA',
     message: 'Esta reserva acaba de cambiar de estado (otra persona la ha confirmado o cancelado).',

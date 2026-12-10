@@ -4,7 +4,8 @@
 // runs one procedure on it and records the audit event on the SAME connection, so
 // the change and its event commit or roll back together. This is the only module
 // that calls sp_reservar_alumno, sp_confirmar_reserva, sp_reasignar_reserva,
-// sp_cancelar_reserva and sp_cancelar_reserva_admin (a test checks it); the
+// sp_cancelar_reserva, sp_cancelar_reserva_admin and sp_desconfirmar_reserva
+// (a test checks it); the
 // procedures themselves refuse to run outside a transaction (migration 018).
 //
 // Lock order (018): student application → company application → offers
@@ -172,6 +173,19 @@ async function confirmar(conn, { idReserva, idTipoContrato, user, detalle = {} }
   return otras.map((o) => o.id_reserva);
 }
 
+// Phase F (032): a confirmation taken back. The reservation is PENDIENTE again
+// (its place, contract type and documents stay); the attempts the confirmation
+// cancelled stay cancelled. The procedure takes the locks in 018's order and
+// refuses anything but CONFIRMADA. The reason lives in the event.
+async function desconfirmar(conn, { idReserva, motivo, user }) {
+  assertConn(conn);
+  await callProcedure(conn, "sp_desconfirmar_reserva", [idReserva]);
+  await recordEvent(conn, {
+    entidad: "RESERVA", id: idReserva, accion: "DESCONFIRMAR",
+    antes: ESTADOS_RESERVA.CONFIRMADA, despues: ESTADOS_RESERVA.PENDIENTE, user, motivo,
+  });
+}
+
 // Reassignment: cancels the origin and creates a new attempt linked to it.
 // Returns { idNueva, antes }.
 async function reasignar(conn, { idReservaOrigen, idOferta, motivo, user }) {
@@ -204,6 +218,6 @@ async function reasignar(conn, { idReservaOrigen, idOferta, motivo, user }) {
 }
 
 module.exports = {
-  reservar, cancelarPendiente, cancelarAdmin, confirmar, reasignar,
+  reservar, cancelarPendiente, cancelarAdmin, confirmar, desconfirmar, reasignar,
   estadoBloqueado, bloquearSolicitudDeReserva, bloquearOfertas, bloquearParaConfirmar,
 };

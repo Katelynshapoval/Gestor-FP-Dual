@@ -47,5 +47,6 @@ router.post('/reservas/:id/tipo-contrato', requireAuth, requireRole('ADMINISTRAD
 
 // Admin / Coordinador: confirm reservation
 router.post('/reservas/:id/confirmar', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(svc.confirmar));
+router.post('/reservas/:id/desconfirmar', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(svc.desconfirmar));
 
 module.exports = router;

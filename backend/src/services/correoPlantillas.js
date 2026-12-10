@@ -34,6 +34,8 @@ const CONTRATO = {
   convenio_renovar_centro: ['empresa', 'convocatoria', 'motivo', 'ciclos_anteriores', 'ciclos_nuevos', 'pasos', 'enlace_portal'],
   solicitud_empresa_validada: EMPRESA_SOL,
   solicitud_empresa_rechazada: [...EMPRESA_SOL, 'motivo'],
+  // Migration 032: a withdrawn validation put the application back to review.
+  solicitud_empresa_a_revision: [...EMPRESA_SOL, 'documento'],
   documento_rechazado_alumno: [...ALUMNO_SOL, 'documento', 'motivo'],
   documento_rechazado_empresa: [...EMPRESA_SOL, 'documento', 'motivo'],
   documento_rechazado_reserva: [...RESERVA, 'documento', 'motivo'],
@@ -43,6 +45,8 @@ const CONTRATO = {
   reserva_cancelada_empresa: RESERVA,
   reserva_confirmada_alumno: RESERVA,
   reserva_confirmada_empresa: RESERVA,
+  reserva_desconfirmada_alumno: [...RESERVA, 'motivo'],
+  reserva_desconfirmada_empresa: [...RESERVA, 'motivo'],
   cupo_reducido_empresa: ['empresa', 'ciclo', 'plazas_antes', 'plazas_despues', 'reservas_canceladas'],
   restablecer_contrasena: ['nombre', 'enlace'],
   [PIE]: [],

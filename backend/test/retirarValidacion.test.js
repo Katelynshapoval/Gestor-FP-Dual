@@ -83,6 +83,9 @@ test('the convenio that validated the company: the company back to pending, the 
   assert.deepEqual(emp.params, [10]);
   const ev = escrituras().filter((c) => c.sql.startsWith('INSERT INTO dual_eventos')).map((c) => [c.params[0], c.params[2]]);
   assert.deepEqual(ev, [['DOCUMENTO', 'RETIRAR_VALIDACION'], ['SOLICITUD_EMPRESA', 'RETIRAR_VALIDACION']]);
+  // 032: the company is told its application is back under review.
+  assert.deepEqual(avisos.map((a) => a.slice(0, 2)), [['solicitudEmpresaARevision', 10]]);
+  assert.match(avisos[0][2], /^«.+»$/);
 });
 
 test('a convenio validated after the company was already validated leaves the company alone', async () => {
@@ -90,6 +93,7 @@ test('a convenio validated after the company was already validated leaves the co
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.empresa_a_pendiente, false);
   assert.ok(!escrituras().some((c) => c.sql.startsWith('UPDATE dual_solicitudes_empresa')));
+  assert.equal(avisos.length, 0);
 });
 
 test('refused, nothing written: the company already has reservations; a confirmed reservation needed the annex', async () => {

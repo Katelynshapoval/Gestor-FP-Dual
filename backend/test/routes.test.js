@@ -123,6 +123,7 @@ const ESPERADO = [
   'POST /reservas/:id/reasignar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'POST /reservas/:id/tipo-contrato :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'POST /reservas/:id/confirmar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
+  'POST /reservas/:id/desconfirmar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'GET /tutores/empresa :: AUTH ROLE:EMPRESA',
   'POST /tutores/empresa :: AUTH ROLE:EMPRESA',
   'GET /tutores/empresa/:idEmpresa :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA',
