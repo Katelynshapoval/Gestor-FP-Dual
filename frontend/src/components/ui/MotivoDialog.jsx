@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import Modal from "./Modal.jsx";
 import InlineNotice from "./InlineNotice.jsx";
+import useCerrarConCambios from "../forms/useCerrarConCambios.js";
 
 // One dialog for every "give a reason" action: cancel or reassign a reservation,
 // reject a document or an application, reopen… (PM-7).
@@ -38,6 +39,7 @@ export default function MotivoDialog({
   }, [open]);
 
   const trimmed = motivo.trim();
+  const cerrar = useCerrarConCambios(Boolean(trimmed) && !busy, onClose);
   const disabled = busy || !canConfirm || (required && !trimmed);
 
   const submit = async (event) => {
@@ -58,14 +60,14 @@ export default function MotivoDialog({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={cerrar}
       title={title}
       description={description}
       size="sm"
       busy={busy}
       footer={
         <>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} disabled={busy}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={cerrar} disabled={busy}>
             Volver
           </button>
           <button

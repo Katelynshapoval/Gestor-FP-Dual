@@ -10,6 +10,7 @@ import InlineNotice from "../../components/ui/InlineNotice.jsx";
 import Modal from "../../components/ui/Modal.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
+import useCerrarConCambios from "../../components/forms/useCerrarConCambios.js";
 
 const TURNOS = [
   { value: 0, label: "Diurno" },
@@ -64,6 +65,9 @@ export function CicloDialog({ open, ciclo, onClose, onSave }) {
   const [busy, setBusy] = useState(false);
   const editando = Boolean(ciclo);
   const fijo = editando && ciclo.en_uso;
+  const inicial = ciclo ? { codigo: ciclo.codigo, nombre: ciclo.nombre, turno: Number(ciclo.turno) } : VACIO;
+  const cambios = ["codigo", "nombre", "turno"].some((k) => String(form[k] ?? "") !== String(inicial[k] ?? ""));
+  const cerrar = useCerrarConCambios(open && cambios && !busy, onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -107,14 +111,14 @@ export function CicloDialog({ open, ciclo, onClose, onSave }) {
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={cerrar}
       busy={busy}
       size="md"
       title={editando ? `Editar «${ciclo.nombre}»` : "Nuevo ciclo"}
       description="Los ciclos activos aparecen en las solicitudes de alumnos y empresas."
       footer={
         <>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} disabled={busy}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={cerrar} disabled={busy}>
             Cancelar
           </button>
           <button type="submit" form={`${id}-form`} className="btn btn-primary btn-sm" disabled={busy}>

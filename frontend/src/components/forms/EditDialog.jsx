@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PiLockSimpleBold } from "react-icons/pi";
 import Modal from "../ui/Modal.jsx";
-import { useConfirm } from "../feedback/ToastProvider.jsx";
+import useCerrarConCambios from "./useCerrarConCambios.js";
 
 // Data editing dialog shared by the company and student forms, both for
 // Administración (direct edit) and the portals (sent for review):
@@ -113,7 +113,6 @@ export default function EditDialog({
   changes = 0,
   children,
 }) {
-  const confirm = useConfirm();
   const m = MODE[mode] || MODE.direct;
   const contentRef = useRef(null);
   // Focus starts on the first field, not on the section index.
@@ -123,18 +122,10 @@ export default function EditDialog({
     },
   }).current;
 
+  const cerrar = useCerrarConCambios(changes > 0, onClose);
   const close = async () => {
     if (submitting) return;
-    if (changes > 0) {
-      const ok = await confirm({
-        title: "Descartar cambios",
-        message: "Hay cambios sin guardar. Si cierras, se perderán.",
-        confirmLabel: "Descartar",
-        cancelLabel: "Seguir editando",
-      });
-      if (!ok) return;
-    }
-    onClose();
+    await cerrar();
   };
 
   return (
