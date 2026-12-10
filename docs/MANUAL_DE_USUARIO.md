@@ -298,6 +298,7 @@ _Un alumno con un Anexo II por firmar. La empresa y el centro ya han firmado; co
 - **Visor de documentos**: al pulsar «Ver documento» o «Ver» se abre el PDF dentro de la aplicación, con los botones **«Descargar»** y **«Nueva pestaña»**. En el móvil se recomienda abrirlo en una pestaña nueva.
 - **Datos sin enviar**: si sales de un formulario a medias, el navegador te avisa antes de cerrar la página.
 - **Ventana de edición de datos**: es la misma para empresas y alumnos, la abra el centro o la propia empresa o alumno. Arriba, unos botones llevan a cada sección del formulario; debajo del título se indica si los cambios se aplican al momento («Edición directa · sin aprobación») o se envían al centro («Se envía al centro para revisión»). Abajo, **«Cancelar»**, el botón de guardar o enviar y cuántos campos has cambiado. Los campos que no se pueden cambiar aparecen bloqueados, con un candado: el DNI/NIE del alumno y, cuando edita la propia empresa, el CIF. Si cierras con cambios sin guardar, se pide confirmación («Descartar cambios»).
+- **Ventanas con un motivo o un formulario corto** (rechazar, cancelar, deshacer una confirmación, nuevo ciclo…): si has escrito algo y la cierras (con Esc, pulsando fuera, con la ✕ o con «Volver»), también se pregunta antes de descartarlo.
 
 <a id="ayuda"></a>
 
@@ -339,6 +340,14 @@ En la página de inicio y en los dos formularios aparece un aviso:
 - **«El plazo de solicitudes está cerrado.»**: el formulario no se muestra. Se indica cuándo empieza la próxima convocatoria (o «Todavía no hay fecha para la próxima convocatoria»). Desde ahí puedes ir a **«Acceder al portal»** si ya participas.
 
 Las convocatorias se abren y se cierran solas según sus fechas.
+
+### Terminar la solicitud más tarde
+
+Mientras rellenas cualquiera de los dos formularios, lo que escribes se guarda **en ese dispositivo y ese navegador** durante 7 días. Si cierras la página, al volver a abrir el formulario aparece «Tienes una solicitud a medias»: pulsa **«Continuar donde lo dejé»** para seguir en el paso en que estabas, o **«Empezar de cero»** para borrarla.
+
+- **No se guardan** los archivos (CV, Anexo DGA), la firma ni la contraseña: tendrás que añadirlos otra vez.
+- Al **enviar** la solicitud, el borrador se borra.
+- En un **ordenador compartido**, pulsa «borra lo escrito» (debajo del formulario) cuando termines, para que nadie más vea tus datos.
 
 <a id="solicitud-alumno"></a>
 
@@ -1393,7 +1402,7 @@ Las solicitudes solo se admiten mientras hay una **convocatoria activa**, y eso 
 | Situación | ¿Se puede subir otro? | Qué hacer |
 | --- | --- | --- |
 | Sin archivo | Sí: «Subir» | Sube el PDF. |
-| Pendiente de validar | Sí: «Reemplazar» | Si te has equivocado, sustitúyelo. Las firmas registradas sobre el archivo anterior se pierden. |
+| Pendiente de validar | Sí: «Reemplazar» | Si te has equivocado, sustitúyelo. Las firmas registradas sobre el archivo anterior se pierden: si alguien ya había firmado, la aplicación te dice quién y pregunta antes. |
 | **Rechazado** | Sí: «Reemplazar» | Lee el **Motivo**, corrige y sube el nuevo. Un documento rechazado no se puede firmar ni validar hasta que se sustituya. |
 | **Validado** | **No** (salvo el Calendario) | Ya está revisado y aceptado. Si hay que corregir algo, habla con el centro. |
 
