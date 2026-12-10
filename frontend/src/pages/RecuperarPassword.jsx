@@ -15,7 +15,7 @@ async function post(url, body) {
 
 // Same look as the login page.
 const Card = ({ title, subtitle, children }) => (
-  <AccesoLayout>
+  <AccesoLayout conPlazo={false}>
     <h1>{title}</h1>
     <p className="subtitle">{subtitle}</p>
     {children}
@@ -83,7 +83,7 @@ export function RecuperarPassword() {
               {error}
             </div>
           )}
-          <p className="m-0 text-center text-xs">
+          <p className="m-0 text-sm">
             <Link to="/login" className="text-muted underline">
               Volver a Acceder
             </Link>

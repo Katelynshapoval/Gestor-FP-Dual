@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
-import { PiArrowRightBold, PiBuildingsBold, PiEyeBold, PiEyeSlashBold, PiStudentBold } from "react-icons/pi";
+import { PiArrowRightBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
 import AccesoLayout from "../components/acceso/AccesoLayout.jsx";
 
@@ -103,9 +103,9 @@ const Login = () => {
 
   if (mustChangePassword) {
     return (
-      <AccesoLayout>
+      <AccesoLayout conPlazo={false}>
           <h1>Cambiar contraseña</h1>
-          <p className="subtitle">Es tu primera vez: elige una contraseña nueva antes de continuar.</p>
+          <p className="subtitle">Debes establecer una nueva contraseña antes de continuar.</p>
 
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div className="space-y-1">
@@ -159,7 +159,7 @@ const Login = () => {
   return (
     <AccesoLayout>
       <h1>Acceder</h1>
-      <p className="subtitle">Entra para ver tu solicitud, tus reservas y tus documentos.</p>
+      <p className="subtitle">Para ver tu solicitud, tus reservas y tus documentos.</p>
 
       {sessionNotice && (
         <p role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -235,24 +235,12 @@ const Login = () => {
         {error && <div className="login-error" role="alert">{error}</div>}
       </form>
 
-      {/* For people who arrive here before applying. */}
-      <div className="mt-7 border-t border-surface-200 pt-5">
-        <p className="m-0 text-sm font-semibold text-charcoal-900">¿Aún no has presentado tu solicitud?</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link to="/addDualStudent" className="btn btn-secondary btn-sm">
-            <PiStudentBold aria-hidden="true" /> Soy alumno o alumna
-          </Link>
-          <Link to="/addCompanyRequest" className="btn btn-secondary btn-sm">
-            <PiBuildingsBold aria-hidden="true" /> Soy una empresa
-          </Link>
-        </div>
-        <p className="mb-0 mt-4 text-xs text-muted">
-          ¿Dudas?{" "}
-          <Link to="/ayuda" className="font-medium text-charcoal-950 underline underline-offset-2">
-            Consulta la ayuda
-          </Link>
-        </p>
-      </div>
+      <p className="mb-0 mt-6 text-sm text-charcoal-700">
+        ¿Dudas para entrar?{" "}
+        <Link to="/ayuda" className="font-medium text-charcoal-950 underline decoration-charcoal-300 underline-offset-2 hover:decoration-charcoal-950">
+          Consulta la ayuda
+        </Link>
+      </p>
     </AccesoLayout>
   );
 };

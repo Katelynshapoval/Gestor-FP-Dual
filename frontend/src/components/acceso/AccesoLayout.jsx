@@ -1,76 +1,115 @@
-import { PiBuildingsBold, PiChalkboardTeacherBold, PiStudentBold } from "react-icons/pi";
+import { Link } from "react-router-dom";
+import { PiArrowRightBold } from "react-icons/pi";
 import { useConvocatoriaEstado } from "../../hooks/useConvocatoriaEstado.js";
 import { formatFecha } from "../../utils/fechas.js";
 
-// The sign-in pages (Acceder, cambiar la contraseña al entrar, recuperarla):
-// one card with the school's identity on a dark panel and the form beside it.
-// On phones the panel shrinks to a short band above the form, so the fields
-// stay within reach of the first screen.
+// The sign-in pages (Acceder, the forced password change, recovering it).
+// No card, no decoration: the form on the page, aligned like every other
+// page, and beside it (below it on phones) the facts people come for — the
+// application period with real dates and how many days are left, and where
+// to apply. Plain typography and real numbers instead of slogans.
 
-const PERFILES = [
-  { Icon: PiStudentBold, quien: "Alumnos", que: "Sigue tu solicitud y tus reservas, y firma tus documentos." },
-  { Icon: PiBuildingsBold, quien: "Empresas", que: "Elige alumnos, añade tutores y firma el convenio y los anexos." },
-  { Icon: PiChalkboardTeacherBold, quien: "Centro", que: "Valida solicitudes y documentos de toda la convocatoria." },
-];
+const DIA = 24 * 3600 * 1000;
+const inicioDelDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const fecha = (s) => inicioDelDia(new Date(s));
 
-// The application period, as a small chip: open (green dot) or closed (grey).
-// Nothing while it loads or if it cannot be checked: it is extra information.
 function Plazo() {
   const estado = useConvocatoriaEstado();
   if (estado.status !== "ready") return null;
   const { abierta, activa, proxima } = estado.data;
-  const texto = abierta
-    ? `Plazo abierto · convocatoria ${activa.nombre}, hasta el ${formatFecha(activa.fecha_fin)}`
-    : proxima
-      ? `Plazo cerrado · la convocatoria ${proxima.nombre} abre el ${formatFecha(proxima.fecha_inicio)}`
-      : "Plazo de solicitudes cerrado";
+  const hoy = inicioDelDia(new Date());
+
+  if (abierta && activa) {
+    const ini = fecha(activa.fecha_inicio);
+    const fin = fecha(activa.fecha_fin);
+    const quedan = Math.max(0, Math.round((fin - hoy) / DIA));
+    const avance = Math.min(1, Math.max(0, (hoy - ini) / Math.max(DIA, fin - ini)));
+    return (
+      <section aria-labelledby="acceso-plazo">
+        <h2 id="acceso-plazo" className="acceso-etiqueta">
+          Convocatoria {activa.nombre}
+        </h2>
+        <p className="acceso-cifra">
+          {quedan}
+          <span> {quedan === 1 ? "día" : "días"}</span>
+        </p>
+        <p className="m-0 text-sm text-charcoal-800">
+          {quedan === 0 ? "Hoy es el último día para presentar solicitudes." : "para presentar solicitudes."}
+        </p>
+        {/* Where we are in the period: start, today, end. */}
+        <div className="mt-5" aria-hidden="true">
+          <div className="relative h-1 rounded-full bg-surface-200">
+            <div className="absolute inset-y-0 left-0 rounded-full bg-charcoal-900" style={{ width: `${avance * 100}%` }} />
+          </div>
+          <div className="mt-2 flex justify-between gap-3 text-xs tabular-nums text-muted">
+            <span>{formatFecha(activa.fecha_inicio)}</span>
+            <span>{formatFecha(activa.fecha_fin)}</span>
+          </div>
+        </div>
+        <p className="sr-only">
+          Plazo abierto del {formatFecha(activa.fecha_inicio)} al {formatFecha(activa.fecha_fin)}.
+        </p>
+      </section>
+    );
+  }
+
+  const abre = proxima ? Math.max(0, Math.round((fecha(proxima.fecha_inicio) - hoy) / DIA)) : null;
   return (
-    <p className="acceso-plazo">
-      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${abierta ? "bg-green-400" : "bg-charcoal-400"}`} />
-      {texto}
-    </p>
+    <section aria-labelledby="acceso-plazo">
+      <h2 id="acceso-plazo" className="acceso-etiqueta">
+        {proxima ? `Convocatoria ${proxima.nombre}` : "Plazo de solicitudes"}
+      </h2>
+      {proxima ? (
+        <>
+          <p className="acceso-cifra">
+            {abre}
+            <span> {abre === 1 ? "día" : "días"}</span>
+          </p>
+          <p className="m-0 text-sm text-charcoal-800">para que se abra el plazo, el {formatFecha(proxima.fecha_inicio)}.</p>
+        </>
+      ) : (
+        <p className="m-0 text-sm text-charcoal-800">Cerrado. Todavía no hay fecha para la próxima convocatoria.</p>
+      )}
+    </section>
   );
 }
 
-const AccesoLayout = ({ children }) => (
+const AccesoLayout = ({ children, conPlazo = true }) => (
   <div className="acceso">
-    <div className="acceso-tarjeta">
-      <aside className="acceso-marca" aria-label="Gestor FP Dual · Salesianos Zaragoza">
-        <div className="hidden items-center gap-3 lg:flex">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white">
-            <img src="/logo-96.png" alt="" width={28} height={28} />
-          </span>
-          <span className="min-w-0 text-sm leading-tight">
-            <span className="block font-semibold text-white">Salesianos Zaragoza</span>
-            <span className="block text-charcoal-300">FP Dual Intensiva</span>
-          </span>
-        </div>
-
-        <p className="acceso-lema">
-          Tu FP Dual,
-          <br />
-          en un solo sitio.
-        </p>
-
-        <ul className="acceso-perfiles">
-          {PERFILES.map(({ Icon, quien, que }) => (
-            <li key={quien} className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
-                <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
-              </span>
-              <span className="min-w-0 text-sm leading-5">
-                <span className="block font-semibold text-white">{quien}</span>
-                <span className="block text-charcoal-300">{que}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <Plazo />
-      </aside>
-
-      <div className="acceso-formulario">{children}</div>
+    <div className="acceso-formulario">
+      {children}
     </div>
+
+    {conPlazo && (
+      <aside className="acceso-lateral" aria-label="Plazo y solicitudes">
+        <Plazo />
+        <section aria-labelledby="acceso-solicitar" className="mt-9">
+          <h2 id="acceso-solicitar" className="acceso-etiqueta">
+            ¿Aún no has presentado tu solicitud?
+          </h2>
+          <ul className="m-0 list-none divide-y divide-surface-200 border-y border-surface-200 p-0">
+            <li>
+              <Link to="/addDualStudent" className="acceso-enlace group">
+                <span>
+                  <span className="block font-semibold text-charcoal-950">Soy alumno o alumna</span>
+                  <span className="block text-xs text-muted">Datos, ciclo, CV y Anexo DGA</span>
+                </span>
+                <PiArrowRightBold aria-hidden="true" className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+              </Link>
+            </li>
+            <li>
+              <Link to="/addCompanyRequest" className="acceso-enlace group">
+                <span>
+                  <span className="block font-semibold text-charcoal-950">Soy una empresa</span>
+                  <span className="block text-xs text-muted">Ciclos y plazas que ofrecéis</span>
+                </span>
+                <PiArrowRightBold aria-hidden="true" className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+              </Link>
+            </li>
+          </ul>
+        </section>
+      </aside>
+    )}
   </div>
 );
 
