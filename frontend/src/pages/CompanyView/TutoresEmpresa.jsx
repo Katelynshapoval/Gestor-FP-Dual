@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getJSON, patchJSON, postJSON } from "../../utils/api.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
 import { SkeletonRows } from "../../components/ui/Loading.jsx";
+import { PiEnvelopeSimpleBold, PiIdentificationCardBold, PiPhoneBold } from "react-icons/pi";
 import { dniNieValido, normalizarEmail, normalizarTelefono, telefonoValido } from "../../utils/formatValidation.js";
 
 const emptyForm = () => ({
@@ -305,28 +306,30 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
             return (
               <article
                 key={t.id_empresa_tutor}
-                className={`min-w-0 rounded-lg border bg-white p-5 shadow-card ${
-                  activo ? "border-surface-200" : "border-surface-200 bg-surface-50"
+                className={`flex min-w-0 flex-col overflow-hidden rounded-lg border border-surface-200 shadow-card ${
+                  activo ? "bg-white" : "bg-surface-50"
                 }`}
               >
+                <div className="flex-1 p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className={`truncate text-base font-semibold ${activo ? "text-charcoal-950" : "text-muted"}`} title={t.nombre || undefined}>
                       {t.nombre}
                     </p>
-                    <span
-                      className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-xs ${
-                        activo
-                          ? "border-green-200 bg-green-50 text-green-800"
-                          : "border-surface-200 bg-white text-muted"
-                      }`}
-                    >
-                      {activo ? "Activo" : "Inactivo"}
-                    </span>
-                    {esCoordinador && (
-                      <span className="ml-2 mt-1 inline-flex rounded-full border border-charcoal-200 bg-charcoal-50 px-2 py-0.5 text-xs text-charcoal-800">
-                        Coordinador principal
-                      </span>
+                    {!isEditing && t.cargo && <p className="m-0 mt-0.5 truncate text-sm text-muted" title={t.cargo}>{t.cargo}</p>}
+                    {(esCoordinador || !activo) && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {esCoordinador && (
+                          <span className="inline-flex rounded-full border border-charcoal-200 bg-charcoal-50 px-2 py-0.5 text-xs text-charcoal-800">
+                            Coordinador principal
+                          </span>
+                        )}
+                        {!activo && (
+                          <span className="inline-flex rounded-full border border-surface-300 bg-white px-2 py-0.5 text-xs text-muted">
+                            Inactivo
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
                   {!isEditing && (puedeEditar || puedeActivar) && (
@@ -363,14 +366,6 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                   )}
                 </div>
 
-                {!isEditing && esCoordinador && (
-                  <p className="mt-2 text-xs text-muted">
-                    {staff
-                      ? "Sus datos se cambian en «Información» con el lápiz (editar datos de la empresa)."
-                      : "Para cambiar sus datos usa «Datos de la empresa › Editar datos»; el centro revisa el cambio."}
-                  </p>
-                )}
-
                 {!isEditing && activo && enCurso > 0 && porQueNo === t.id_empresa_tutor && (
                   <div
                     id={`tutor-${t.id_empresa_tutor}-no`}
@@ -388,19 +383,20 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                   </div>
                 )}
 
-                {!isEditing && enCurso > 0 && porQueNo !== t.id_empresa_tutor && (
-                  <p className="mt-2 text-xs text-muted">
-                    Tutor de {enCurso} {enCurso === 1 ? "alumno" : "alumnos"} este curso.
-                  </p>
-                )}
-
                 {!isEditing && (
-                  <div className="mt-3 grid gap-2 text-sm text-muted sm:grid-cols-2">
-                    <p className="min-w-0 break-words" title={t.email || undefined}>{t.email || "Sin email"}</p>
-                    <p>{t.telefono || "Sin teléfono"}</p>
-                    <p>{t.dni || "Sin DNI"}</p>
-                    <p>{t.cargo || "Sin cargo"}</p>
-                  </div>
+                  <ul className="m-0 mt-4 list-none space-y-1.5 p-0 text-sm text-charcoal-800">
+                    {[
+                      [PiEnvelopeSimpleBold, "Email", t.email, "Sin email"],
+                      [PiPhoneBold, "Teléfono", t.telefono, "Sin teléfono"],
+                      [PiIdentificationCardBold, "DNI/NIE", t.dni, "Sin DNI"],
+                    ].map(([Icon, etiqueta, valor, vacio]) => (
+                      <li key={etiqueta} className="flex min-w-0 items-center gap-2.5">
+                        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400" />
+                        <span className="sr-only">{etiqueta}: </span>
+                        <span className={`min-w-0 truncate ${valor ? "" : "text-muted"}`} title={valor || undefined}>{valor || vacio}</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
 
                 {isEditing && (
@@ -450,6 +446,24 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                         {submitting ? "Guardando…" : "Guardar"}
                       </button>
                     </div>
+                  </div>
+                )}
+                </div>
+
+                {!isEditing && ((enCurso > 0 && porQueNo !== t.id_empresa_tutor) || esCoordinador) && (
+                  <div className="space-y-0.5 border-t border-surface-200 bg-surface-50 px-5 py-2.5 text-xs leading-5 text-muted">
+                    {enCurso > 0 && porQueNo !== t.id_empresa_tutor && (
+                      <p className="m-0 font-medium text-charcoal-700">
+                        Tutor de {enCurso} {enCurso === 1 ? "alumno" : "alumnos"} este curso.
+                      </p>
+                    )}
+                    {esCoordinador && (
+                      <p className="m-0">
+                        {staff
+                          ? "Sus datos se cambian en «Información» con el lápiz (editar datos de la empresa)."
+                          : "Sus datos se cambian en «Datos de la empresa › Editar datos»; el centro revisa el cambio."}
+                      </p>
+                    )}
                   </div>
                 )}
               </article>
