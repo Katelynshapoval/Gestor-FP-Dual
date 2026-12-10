@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
-import { PiArrowRightBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
+import { PiArrowRightBold, PiBuildingsBold, PiChalkboardTeacherBold, PiEyeBold, PiEyeSlashBold, PiStudentBold } from "react-icons/pi";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
 import AccesoLayout, { fechaDeHoy, saludo } from "../components/acceso/AccesoLayout.jsx";
 
@@ -182,11 +182,13 @@ const Login = () => {
             autoCapitalize="none"
             spellCheck={false}
             placeholder="DNI/NIE, CIF o correo"
+            aria-describedby="login-usuario-ayuda"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
             className="input"
           />
+          <QueUsuario />
         </div>
 
         <div className="space-y-1">
@@ -237,6 +239,35 @@ const Login = () => {
     </AccesoLayout>
   );
 };
+
+// Which username each person uses: the most common sign-in mistake.
+const USUARIOS = [
+  { Icon: PiStudentBold, quien: "Alumnado", que: "Tu DNI o NIE", ejemplo: "12345678Z" },
+  { Icon: PiBuildingsBold, quien: "Empresas", que: "CIF de la empresa", ejemplo: "B12345678" },
+  { Icon: PiChalkboardTeacherBold, quien: "Centro", que: "Tu correo del centro", ejemplo: null },
+];
+
+function QueUsuario() {
+  return (
+    <ul id="login-usuario-ayuda" aria-label="Qué usuario usar" className="m-0 mt-2 list-none divide-y divide-surface-200 rounded-lg border border-surface-200 bg-surface-50 p-0">
+      {USUARIOS.map(({ Icon, quien, que, ejemplo }) => (
+        <li key={quien} className="flex items-center gap-2.5 px-3 py-2 text-[13px] leading-5">
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-500" />
+          <span className="w-[4.75rem] shrink-0 font-semibold text-charcoal-900">{quien}</span>
+          <span className="min-w-0 flex-1 text-charcoal-700">
+            {que}
+            {ejemplo && (
+              <span className="ml-1.5 whitespace-nowrap font-mono text-xs text-muted">
+                <span className="sr-only">, por ejemplo </span>
+                {ejemplo}
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default Login;
 
