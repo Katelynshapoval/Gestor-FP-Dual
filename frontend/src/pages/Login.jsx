@@ -110,7 +110,7 @@ const Login = () => {
 
           <form onSubmit={handleChangePassword} className="space-y-4 text-left mt-5">
             <div className="space-y-1">
-              <label htmlFor="nueva-password" className="text-xs font-semibold text-muted uppercase tracking-wide">
+              <label htmlFor="nueva-password" className="text-sm font-semibold text-charcoal-800">
                 Nueva contraseña
               </label>
               <input
@@ -127,7 +127,7 @@ const Login = () => {
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="confirmar-password" className="text-xs font-semibold text-muted uppercase tracking-wide">
+              <label htmlFor="confirmar-password" className="text-sm font-semibold text-charcoal-800">
                 Confirmar contraseña
               </label>
               <input
@@ -175,7 +175,7 @@ const Login = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4 text-left mt-5">
           <div className="space-y-1">
-            <label htmlFor="login-usuario" className="text-xs font-semibold text-muted uppercase tracking-wide">
+            <label htmlFor="login-usuario" className="text-sm font-semibold text-charcoal-800">
               Usuario
             </label>
             <input
@@ -191,7 +191,7 @@ const Login = () => {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="login-password" className="text-xs font-semibold text-muted uppercase tracking-wide">
+            <label htmlFor="login-password" className="text-sm font-semibold text-charcoal-800">
               Contraseña
             </label>
             <input

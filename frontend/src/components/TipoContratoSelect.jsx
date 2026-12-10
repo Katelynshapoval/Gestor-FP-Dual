@@ -176,7 +176,7 @@ const TipoContratoSelect = ({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <label
           htmlFor={selectId}
-          className={labelOculto ? "sr-only" : "shrink-0 text-xs font-semibold uppercase tracking-widest text-muted"}
+          className={labelOculto ? "sr-only" : "text-xs font-medium text-muted shrink-0"}
         >
           Tipo de contrato
         </label>

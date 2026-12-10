@@ -461,7 +461,7 @@ function Resumen({ r }) {
                 <Icon aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{term}</dt>
+                <dt className="text-xs font-medium text-muted">{term}</dt>
                 <dd className="m-0 min-w-0 break-words text-sm font-medium text-charcoal-950">
                   {value ? <LongText>{value}</LongText> : "—"}
                 </dd>
@@ -497,7 +497,7 @@ function Section({ title, Icon, children }) {
 function Card({ title, Icon, children }) {
   return (
     <section className="rounded-lg border border-surface-200 bg-white p-4">
-      <h3 className="mb-3 mt-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted">
+      <h3 className="text-sm font-semibold text-charcoal-900 mb-3 mt-0 flex items-center gap-2">
         {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5 text-charcoal-950" />}
         {title}
       </h3>

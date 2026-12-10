@@ -207,7 +207,6 @@ const Panel = () => {
   return (
     <div className="page-container space-y-6">
       <PageHeader
-        kicker="Gestión"
         title="Panel"
         subtitle={
           conv

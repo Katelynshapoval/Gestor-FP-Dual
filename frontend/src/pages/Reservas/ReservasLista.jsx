@@ -160,7 +160,7 @@ const ReservasLista = ({ reservations, onReservationUpdate, activaNombre }) => {
           {GRUPOS.map(([key, titulo]) =>
             grupos[key]?.length ? (
               <section key={key} className="space-y-2" aria-label={titulo}>
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-charcoal-700">
+                <h2 className="text-sm font-semibold text-charcoal-900">
                   {titulo} ({grupos[key].length})
                 </h2>
                 {grupos[key].map((r) => (

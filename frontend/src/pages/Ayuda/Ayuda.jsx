@@ -130,7 +130,7 @@ function ManualHits({ hits, onGo }) {
             onClick={(event) => onGo(event, hit.id)}
             className="block rounded-lg border border-surface-200 bg-white px-4 py-3 shadow-card outline-none transition-[border-color,box-shadow] duration-150 hover:border-charcoal-300 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
           >
-            <span className="block text-xs font-semibold uppercase tracking-wide text-muted">{hit.chapter}</span>
+            <span className="text-xs font-medium text-muted block">{hit.chapter}</span>
             <span className="mt-0.5 block break-words font-semibold text-charcoal-950">{hit.title}</span>
             <span className="mt-1 block break-words text-sm leading-6 text-charcoal-700">{hit.snippet}</span>
           </a>
@@ -154,7 +154,7 @@ function SearchResults({ query, preguntas, hits, hasAnchor, onGo }) {
     <div className="flex flex-col gap-8">
       {preguntas.length > 0 && (
         <div>
-          <h3 className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-muted">
+          <h3 className="text-sm font-semibold text-charcoal-900 m-0 mb-3">
             Preguntas frecuentes · {preguntas.length}
           </h3>
           <FaqList items={preguntas} hasAnchor={hasAnchor} onGo={onGo} />
@@ -162,7 +162,7 @@ function SearchResults({ query, preguntas, hits, hasAnchor, onGo }) {
       )}
       {hits.length > 0 && (
         <div>
-          <h3 className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-muted">
+          <h3 className="text-sm font-semibold text-charcoal-900 m-0 mb-3">
             En el manual · {hits.length}
           </h3>
           <ManualHits hits={hits} onGo={onGo} />
@@ -186,7 +186,7 @@ function ChapterNav({ chapters, active, onGo, loading }) {
         <PiQuestionBold aria-hidden="true" className="h-4 w-4 text-charcoal-950" />
         Preguntas frecuentes
       </a>
-      <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-widest text-muted">Manual</p>
+      <p className="text-xs font-medium text-muted mb-2 px-2">Manual</p>
       {loading && chapters.length === 0 && (
         <ol aria-hidden="true" className="m-0 flex list-none flex-col gap-3 p-0 px-2 pt-1 motion-safe:animate-pulse">
           {["w-32", "w-40", "w-36", "w-44", "w-28", "w-40", "w-36", "w-32", "w-44"].map((w, i) => (
@@ -273,7 +273,7 @@ function ChapterReader({ intro, chapters, chapter, onGo }) {
   return (
     <article className="overflow-hidden rounded-lg border border-surface-200 bg-white shadow-card">
       <header id={chapter.id} className="scroll-mt-24 border-b border-surface-200 bg-surface-50 px-5 py-5 sm:px-8">
-        <p className="m-0 text-xs font-semibold uppercase tracking-widest text-charcoal-950">
+        <p className="text-xs font-medium text-muted m-0">
           Capítulo {index + 1} de {chapters.length}
         </p>
         <h3 className="m-0 mt-1 font-display text-2xl font-semibold leading-tight text-charcoal-950">{chapter.title}</h3>
@@ -439,8 +439,7 @@ export default function Ayuda() {
 
   return (
     <div className="page-container">
-      <PageHeader
-        kicker="Ayuda"
+      <PageHeader
         title="¿En qué podemos ayudarte?"
         subtitle="Busca una duda, elige la guía de tu perfil o recorre el manual de usuario capítulo a capítulo."
       />

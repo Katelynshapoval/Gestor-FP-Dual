@@ -92,7 +92,7 @@ const TutorAssignSelect = ({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <label
           htmlFor={`tutor-reserva-${idReserva}`}
-          className={bare ? "sr-only" : "shrink-0 text-xs font-semibold uppercase tracking-widest text-muted"}
+          className={bare ? "sr-only" : "text-xs font-medium text-muted shrink-0"}
         >
           Tutor de empresa
         </label>

@@ -48,8 +48,7 @@ export default function AdminDocumentsView() {
   return (
     <div className="flex-1 bg-surface-100">
       <div className="page-container space-y-6">
-        <PageHeader
-          kicker="Gestión"
+        <PageHeader
           title="Documentos"
           subtitle="Consulta, valida y controla los documentos del proceso Dual."
           espacio="ninguno"

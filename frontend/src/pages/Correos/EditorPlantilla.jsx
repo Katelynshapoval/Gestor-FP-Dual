@@ -65,7 +65,7 @@ function crearCondicion(n, etiquetas) {
   const marca = (texto) => {
     const s = document.createElement("span");
     s.className =
-      "mr-1 rounded bg-amber-200/70 px-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-amber-950 align-[0.1em]";
+      "mr-1 rounded bg-amber-200/70 px-1 text-xs font-semibold text-amber-950 align-[0.1em]";
     s.textContent = texto;
     return s;
   };

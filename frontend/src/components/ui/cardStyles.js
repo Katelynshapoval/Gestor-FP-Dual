@@ -11,9 +11,9 @@ export const cardEspClass = "text-xs text-muted";
 export const signedBadgeClass =
   "inline-flex items-center gap-1.5 rounded-md border border-transparent px-2.5 py-1 text-xs font-semibold";
 
-// Section label without its bottom margin, for rows that space it themselves.
-export const sectionLabelBaseClass =
-  "flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-charcoal-700 before:h-3 before:w-1 before:rounded before:bg-brand-600 before:content-['']";
+// Section heading inside a card (sentence case), without its bottom margin,
+// for rows that space it themselves.
+export const sectionLabelBaseClass = "flex items-center gap-2 text-[0.9375rem] font-semibold text-charcoal-950";
 
 export const sectionLabelClass = `mb-4 ${sectionLabelBaseClass}`;
 

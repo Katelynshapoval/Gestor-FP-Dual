@@ -383,7 +383,7 @@ export const ReviewSection = ({ title, rows, onEdit }) => (
         .filter(([, v]) => v !== null && v !== undefined && v !== "")
         .map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{k}</dt>
+            <dt className="text-xs font-medium text-muted">{k}</dt>
             <dd className="m-0 break-words text-charcoal-900">{v}</dd>
           </div>
         ))}

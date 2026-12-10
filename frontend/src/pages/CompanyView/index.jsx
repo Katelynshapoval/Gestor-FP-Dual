@@ -322,7 +322,7 @@ const MisDatos = ({
         <h2 className="form-section-title">Datos de la empresa</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <ReadField
-            label="Razón Social"
+            label="Razón social"
             value={solicitud.razonSocial || solicitud.empresa}
           />
           <ReadField label="CIF" value={solicitud.cif} />
@@ -331,7 +331,7 @@ const MisDatos = ({
             value={solicitud.telEmpresa || solicitud.telefono}
           />
           <ReadField
-            label="Dirección Razón Social"
+            label="Dirección fiscal"
             value={solicitud.dirRazSocial || solicitud.domicilio_legal}
           />
           <ReadField
@@ -343,7 +343,7 @@ const MisDatos = ({
             value={solicitud.provincia || solicitud.provincia_legal}
           />
           <ReadField
-            label="Código Postal"
+            label="Código postal"
             value={solicitud.cpRazSoc || solicitud.cp_legal}
           />
         </div>
@@ -351,7 +351,7 @@ const MisDatos = ({
 
       {/* Legal representative */}
       <div className="form-card">
-        <h2 className="form-section-title">Responsable Legal</h2>
+        <h2 className="form-section-title">Responsable legal</h2>
         <div className="grid gap-4 md:grid-cols-3">
           <ReadField
             label="Nombre responsable legal"
@@ -387,7 +387,7 @@ const MisDatos = ({
 
       {/* Requested specialities and student counts */}
       <div className="form-card">
-        <h2 className="form-section-title">Ciclo(s) de Grado solicitados</h2>
+        <h2 className="form-section-title">Ciclos y plazas solicitados</h2>
         <EspecialidadCuposEditor
           solicitudId={solicitud.id_solicitud_empresa}
           especialidades={esps}
@@ -405,7 +405,7 @@ const MisDatos = ({
 
       {/* Transport options */}
       <div className="form-card">
-        <h2 className="form-section-title">Métodos de Transporte posibles</h2>
+        <h2 className="form-section-title">Transporte para llegar al puesto</h2>
         <p className="field-hint">
           Medios de transporte con los que el alumno puede acceder al puesto.
         </p>
@@ -751,7 +751,6 @@ const CompanyView = () => {
   return (
     <div className="page-container">
       <PageHeader
-        kicker="Mi empresa"
         title={empresaNombre}
         subtitle={[solicitud?.cif || user.cif, solicitud?.convocatoria && `Convocatoria ${solicitud.convocatoria}`].filter(Boolean).join(" · ")}
         actions={<FirmarTodoBoton onDone={refreshReservasYDocumentos} />}

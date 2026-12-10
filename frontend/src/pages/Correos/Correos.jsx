@@ -118,7 +118,7 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
         )}
         {grupos.map((g) => (
           <div key={g.id} className="mb-1">
-            <div className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-widest text-charcoal-500">
+            <div className="text-xs font-medium text-muted px-4 pb-1 pt-3">
               {g.label}
             </div>
             <ul className="m-0 list-none p-0">
@@ -280,7 +280,7 @@ function VistaPrevia({ correo, preview, cargando }) {
       <div className="flex items-center justify-between gap-3 border-b border-surface-200 px-5 py-3.5">
         <h2
           id="preview-title"
-          className="m-0 text-xs font-semibold uppercase tracking-widest text-charcoal-700"
+          className="text-sm font-semibold text-charcoal-900 m-0"
         >
           Vista previa
         </h2>
@@ -767,7 +767,7 @@ export default function Correos() {
                 >
                   <header className="flex flex-col gap-4 border-b border-surface-200 px-5 py-5 sm:flex-row sm:items-start sm:justify-between md:px-6">
                     <div className="min-w-0">
-                      <div className="mb-1 text-xs font-semibold uppercase tracking-widest text-charcoal-950">
+                      <div className="text-xs font-medium text-muted mb-1">
                         {GRUPOS[detalle.grupo] || detalle.grupo}
                       </div>
                       <h2

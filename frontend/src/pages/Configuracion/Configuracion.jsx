@@ -29,8 +29,7 @@ export default function Configuracion() {
 
   return (
     <div className="page-container">
-      <PageHeader
-        kicker="Administración"
+      <PageHeader
         title="Configuración"
         subtitle="Periodos de solicitud, ciclos, cuentas del personal, correos automáticos, documentos y la firma del centro."
         espacio="corto"

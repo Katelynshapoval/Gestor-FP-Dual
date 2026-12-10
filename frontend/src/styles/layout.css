@@ -21,12 +21,10 @@
     @apply mb-8 mt-2 max-w-[65ch] text-sm leading-6 text-muted md:text-base;
   }
 
+  /* A quiet line above a title (only the home page: the school's name). The
+     other pages have no eyebrow: the menu already says where you are. */
   .page-kicker {
-    @apply mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-700;
-  }
-
-  .page-kicker::before {
-    @apply h-4 w-1 rounded bg-brand-600 content-[''];
+    @apply mb-2 text-sm font-medium text-muted;
   }
 
   .no-scrollbar {

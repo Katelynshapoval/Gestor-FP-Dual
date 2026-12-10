@@ -87,7 +87,6 @@ const LinkStudents = () => {
     <div className="flex-1 bg-surface-100">
       <div className="page-container space-y-6">
         <PageHeader
-          kicker={isEmpresa ? "Mi empresa" : "Gestión"}
           title={isEmpresa ? "Alumnos disponibles" : "Alumnos"}
           subtitle={subtitle}
           className="mb-0"

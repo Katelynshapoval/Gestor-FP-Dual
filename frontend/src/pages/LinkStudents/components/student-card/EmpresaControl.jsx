@@ -92,7 +92,7 @@ const EmpresaControl = ({ r, onAdminReserve, onChanged }) => {
       ))}
 
       <div className={empresaSlotClass}>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Reservar en empresa</p>
+        <p className="text-xs font-medium text-muted mb-2">Reservar en empresa</p>
         {ofertas === null ? (
           <InlineLoading>Cargando ofertas…</InlineLoading>
         ) : ofertasError ? (

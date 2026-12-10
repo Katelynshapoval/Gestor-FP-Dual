@@ -157,7 +157,7 @@ export default function FirmaCentro() {
 
           {previa && (
             <div className="mt-5 animate-fade-in">
-              <p className="m-0 mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Así quedará en un documento</p>
+              <p className="text-xs font-medium text-muted m-0 mb-2">Así quedará en un documento</p>
               {/* A sample signature block, the proportions of the box a template reserves. */}
               <div className="rounded-xl border border-surface-200 bg-white px-5 py-4 text-[13px] leading-5 text-charcoal-800">
                 <p className="m-0">…y en prueba de conformidad, las partes firman el presente documento.</p>

@@ -224,8 +224,7 @@ function AddDualStudent() {
 
   return (
     <div className="page-container max-w-4xl">
-      <PageHeader
-        kicker="Alumnado"
+      <PageHeader
         title="Presentar candidatura"
         subtitle="Inscríbete en el programa de FP Dual. Te llevará unos 10 minutos; ten a mano tu CV y el Anexo DGA en PDF."
       />

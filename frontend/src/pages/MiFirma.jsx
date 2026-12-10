@@ -93,8 +93,7 @@ export default function MiFirma() {
 
   return (
     <div className="page-container">
-      <PageHeader
-        kicker="Cuenta"
+      <PageHeader
         title="Mi firma"
         subtitle="La creas una vez y se inserta en los documentos cuando pulsas Firmar."
         actions={<FirmarTodoBoton />}

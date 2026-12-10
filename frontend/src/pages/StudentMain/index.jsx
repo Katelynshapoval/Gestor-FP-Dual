@@ -161,7 +161,6 @@ function StudentMain() {
   return (
     <div className="page-container">
       <PageHeader
-        kicker="Mi proceso Dual"
         title={user.nombre || "Portal del alumno"}
         subtitle={
           solicitud

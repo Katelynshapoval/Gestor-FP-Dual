@@ -122,8 +122,7 @@ const CambiarPassword = () => {
 
   return (
     <div className="page-container">
-      <PageHeader
-        kicker="Cuenta"
+      <PageHeader
         title="Cambiar contraseña"
         subtitle="Introduce tu contraseña actual y la nueva contraseña."
       />

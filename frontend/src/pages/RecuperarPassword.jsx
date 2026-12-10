@@ -5,7 +5,7 @@ import { useToast } from "../components/feedback/ToastProvider.jsx";
 
 const inputCls =
   "w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-charcoal-900 outline-none transition focus:border-charcoal-500 focus:ring-2 focus:ring-charcoal-400/25";
-const labelCls = "text-xs font-semibold uppercase tracking-wide text-muted";
+const labelCls = "text-sm font-semibold text-charcoal-800";
 
 async function post(url, body) {
   const { res, data } = await fetchLoose(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

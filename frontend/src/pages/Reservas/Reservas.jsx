@@ -28,7 +28,7 @@ const Reservas = () => {
 
   return (
     <div className="page-container space-y-6">
-      <PageHeader kicker="Gestión" title="Reservas" subtitle="Agrupadas por lo que necesitan a continuación. Cada reserva se gestiona desde su panel." />
+      <PageHeader title="Reservas" subtitle="Agrupadas por lo que necesitan a continuación. Cada reserva se gestiona desde su panel." />
       {loading ? (
         <SkeletonCards count={5} label="Cargando reservas…" />
       ) : error ? (

@@ -12,7 +12,7 @@ function DatosReserva({ reserva, onOpen }) {
       {reserva.tipo_contrato && <p className="mt-1 text-xs text-muted">Contrato: {tipoContratoLabel(reserva.tipo_contrato)}</p>}
       {reserva.tutor_nombre && (
         <div className="mt-3 rounded-md border border-surface-200 bg-white/70 px-3 py-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted">Tutor de empresa</p>
+          <p className="text-xs font-medium text-muted">Tutor de empresa</p>
           <p className="mt-1 text-sm font-medium text-charcoal-950">{reserva.tutor_nombre}</p>
           {reserva.tutor_email && <p className="mt-0.5 text-xs text-muted">{reserva.tutor_email}</p>}
           {reserva.tutor_telefono && <p className="mt-0.5 text-xs text-muted">{reserva.tutor_telefono}</p>}
@@ -89,7 +89,7 @@ export default function MisReservas({ reservas = [], onChanged }) {
 
       {cancelled.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted">Historial</h3>
+          <h3 className="text-sm font-semibold text-charcoal-900">Historial</h3>
           {cancelled.map((r) => (
             <div key={r.id_reserva} className="rounded-lg border border-surface-200 bg-white px-4 py-3">
               <EstadoBadge kind="reserva" value="CANCELADA" labelOverride="Reserva cancelada" />

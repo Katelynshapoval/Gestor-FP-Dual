@@ -240,8 +240,7 @@ const AddCompanyRequest = () => {
 
   return (
     <div className="page-container max-w-4xl">
-      <PageHeader
-        kicker="Empresas"
+      <PageHeader
         title="Solicitud de empresa colaboradora"
         subtitle="Primer paso para participar en el programa de FP Dual. No tiene vinculación legal: el compromiso se formaliza con el convenio."
       />

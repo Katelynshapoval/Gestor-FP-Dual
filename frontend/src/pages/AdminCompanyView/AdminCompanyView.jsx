@@ -234,8 +234,7 @@ const AdminCompanyView = () => {
   if (loading)
     return (
       <div className="page-container space-y-6">
-        <PageHeader
-          kicker="Gestión"
+        <PageHeader
           title="Empresas"
           subtitle="Solicitudes de empresa, convenios, ciclos y plazas, tutores y cambios de datos."
         />
@@ -257,8 +256,7 @@ const AdminCompanyView = () => {
 
   return (
     <div className="page-container space-y-6">
-      <PageHeader
-        kicker="Gestión"
+      <PageHeader
         title="Empresas"
         subtitle="Solicitudes de empresa, convenios, ciclos y plazas, tutores y cambios de datos."
         actions={

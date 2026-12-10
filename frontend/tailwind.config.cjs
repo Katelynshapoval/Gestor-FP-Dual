@@ -45,6 +45,11 @@ module.exports = {
           300: "#d6d2c8",
         },
       },
+      // 13px is the smallest text in the app (labels, meta lines, badges):
+      // text-xs is redefined from Tailwind's 12px.
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.125rem" }],
+      },
       fontFamily: {
         display: ['"Roboto"', "sans-serif"],
         body: ['"Roboto"', "sans-serif"],

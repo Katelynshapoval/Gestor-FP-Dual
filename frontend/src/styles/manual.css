@@ -160,10 +160,8 @@
   }
   .manual-body th {
     background: #f4f3ef;
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     white-space: nowrap;
     color: #55554d;
   }
