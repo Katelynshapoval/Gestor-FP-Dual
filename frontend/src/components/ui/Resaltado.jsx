@@ -6,7 +6,7 @@ export default function Resaltado({ texto, query, codigo = false }) {
   if (!query?.trim()) return texto ?? null;
   return trozosResaltados(texto, query, { esCodigo: codigo }).map((t, i) =>
     t.marcado ? (
-      <mark key={i} className="rounded-[3px] bg-amber-100 px-px text-inherit">
+      <mark key={i} className="rounded-[2px] bg-amber-100 p-0 text-inherit">
         {t.texto}
       </mark>
     ) : (
