@@ -4,6 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Header from "./Header/Header";
 import Footer from "./Footer/Footer";
 import SessionWarning from "./SessionWarning.jsx";
+import AvisoConexion from "../estados/AvisoConexion.jsx";
 import PageErrorBoundary from "./PageErrorBoundary.jsx";
 import { useUser } from "../../context/UserContext";
 import { pageTitle } from "../../navigation.js";
@@ -63,6 +64,7 @@ const PageLayout = ({ children }) => {
 
       <div className="columna-pagina flex min-h-0 min-w-0 flex-1 flex-col md:col-start-2 md:row-start-2">
         <main id="contenido" ref={mainRef} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
+          <AvisoConexion />
           <SessionWarning />
           {/* A soft fade-and-rise when moving to another section of the app
               (tabs inside a section keep their own, lighter transition). */}

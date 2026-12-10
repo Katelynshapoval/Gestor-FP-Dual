@@ -19,6 +19,11 @@
 
 export const SESSION_EXPIRED_EVENT = "fpdual:session-expired";
 
+// The server could not be reached, or a proxy answered that it is down
+// (502/503/504): the connection bar (AvisoConexion) shows and retries.
+export const SERVIDOR_CAIDO_EVENT = "fpdual:servidor-caido";
+const avisarServidorCaido = () => window.dispatchEvent(new Event(SERVIDOR_CAIDO_EVENT));
+
 // Must match CSRF_VALUE in backend/src/middleware/auth.js.
 export const CSRF_HEADERS = Object.freeze({ "X-Requested-With": "fpdual" });
 
@@ -138,6 +143,7 @@ async function send(url, options = {}) {
   try {
     response = await fetch(url, options);
   } catch {
+    avisarServidorCaido();
     throw apiError({
       url,
       status: 0,
@@ -149,6 +155,7 @@ async function send(url, options = {}) {
   // changed meanwhile), empties the cache: the reload that follows is fresh.
   if (esEscritura(options)) vaciarCache();
   if (!response.ok) {
+    if ([502, 503, 504].includes(response.status)) avisarServidorCaido();
     const body = await readResponseBody(response);
     if (response.status === 401) notifyUnauthorized(url, inSession, body);
     throw apiError({ url, status: response.status, body });

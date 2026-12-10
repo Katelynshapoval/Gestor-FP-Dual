@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
 import { PiArrowRightBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
 import AccesoLayout, { fechaDeHoy, saludo } from "../components/acceso/AccesoLayout.jsx";
 
-// Redirects the user to their role's home page after a successful login
-function redirectByRole(rol, navigate) {
+// After signing in: back to the page that asked for it (an expired session,
+// a link from an email), otherwise the role's home page.
+function redirectByRole(rol, navigate, desde) {
+  if (desde && desde.startsWith("/") && !desde.startsWith("//") && desde !== "/login") return navigate(desde, { replace: true });
   if (rol === "EMPRESA") navigate("/companyMain");
   else if (rol === "ALUMNO") navigate("/studentMain");
   else navigate("/panel");
@@ -16,6 +18,7 @@ function redirectByRole(rol, navigate) {
 const Login = () => {
   const { setUser, sessionNotice, clearSessionNotice } = useUser();
   const navigate = useNavigate();
+  const desde = useLocation().state?.desde;
   const toast = useToast();
 
   const [username, setUsername] = useState("");
@@ -51,7 +54,7 @@ const Login = () => {
       }
 
       setUser({ ...data.user, expira: data.expira });
-      redirectByRole(data.user.rol, navigate);
+      redirectByRole(data.user.rol, navigate, desde);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -90,7 +93,7 @@ const Login = () => {
         setPassword("");
         setUser({ ...me, expira: data.expira, must_change_password: false });
         toast.success("Contraseña actualizada.");
-        redirectByRole(me.rol, navigate);
+        redirectByRole(me.rol, navigate, desde);
       } else {
         throw new Error("Contraseña actualizada. Inicia sesión de nuevo.");
       }

@@ -1,7 +1,7 @@
 // Which page each role reaches at every address of the app (App.js routes and
 // RequireRole). Pages are replaced by placeholders, so no request is made.
 // Visitors are sent to the login; a logged-in user on a page that is not for
-// their role is sent to their own home.
+// their role sees «No tienes acceso»; an unknown address shows the 404 page.
 import { render, screen } from "@testing-library/react";
 import App from "./App";
 
@@ -47,14 +47,14 @@ async function abrir(ruta, rol) {
   como(rol);
   window.history.pushState({}, "", ruta);
   const { unmount } = render(<App />);
-  const texto = (await screen.findByText(/^PAGINA:/)).textContent.replace("PAGINA:", "");
+  const texto = (await screen.findByText(/^PAGINA:|^No tienes acceso|^Esta página no existe/)).textContent;
+  const pagina = texto.startsWith("PAGINA:") ? texto.replace("PAGINA:", "") : texto.startsWith("No tienes") ? "SinAcceso" : "NoEncontrada";
   const destino = window.location.pathname;
   unmount();
-  return { pagina: texto, destino };
+  return { pagina, destino };
 }
 
 const ROLES = [null, "ADMINISTRADOR", "COORDINADOR", "EMPRESA", "ALUMNO"];
-const INICIO = { ADMINISTRADOR: "Panel", COORDINADOR: "Panel", EMPRESA: "CompanyView", ALUMNO: "StudentMain" };
 
 // ruta → page, and the roles allowed in (null = anyone, even without login).
 const RUTAS = [
@@ -82,7 +82,7 @@ const CASOS = RUTAS.flatMap(([ruta, page, roles]) => ROLES.map((rol) => {
   let esperada;
   if (!roles || (rol && roles.includes(rol))) esperada = page;
   else if (!rol) esperada = "Login";
-  else esperada = INICIO[rol];
+  else esperada = "SinAcceso";
   return [ruta, rol || "visitante", esperada];
 }));
 
@@ -110,16 +110,17 @@ describe("access to every page", () => {
     expect((await abrir("/personal", "ADMINISTRADOR")).destino).toBe("/configuracion/personal");
     expect(await abrir("/correos?clave=x", "ADMINISTRADOR")).toEqual({ pagina: "Correos", destino: "/configuracion/correos" });
     expect(window.location.search).toBe("?clave=x");
-    expect(await abrir("/convocatorias", "COORDINADOR")).toEqual({ pagina: "Panel", destino: "/panel" });
+    expect(await abrir("/convocatorias", "COORDINADOR")).toEqual({ pagina: "SinAcceso", destino: "/configuracion/convocatorias" });
   });
 
   test("Configuración opens its first tab; an unknown tab goes back to it", async () => {
     expect(await abrir("/configuracion", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
     expect(await abrir("/configuracion/otra", "ADMINISTRADOR")).toEqual({ pagina: "Convocatorias", destino: "/configuracion/convocatorias" });
-    expect((await abrir("/configuracion", "COORDINADOR")).pagina).toBe("Panel");
+    expect((await abrir("/configuracion", "COORDINADOR")).pagina).toBe("SinAcceso");
   });
 
-  test("an unknown address goes to the home page", async () => {
-    expect(await abrir("/no-existe", null)).toEqual({ pagina: "Home", destino: "/" });
+  test("an unknown address shows «Esta página no existe» and keeps the address", async () => {
+    expect(await abrir("/no-existe", null)).toEqual({ pagina: "NoEncontrada", destino: "/no-existe" });
+    expect(await abrir("/panel/otra", "ADMINISTRADOR")).toEqual({ pagina: "NoEncontrada", destino: "/panel/otra" });
   });
 });

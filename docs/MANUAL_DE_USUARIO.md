@@ -26,6 +26,7 @@ _Versión del manual: 28/10/2026. Describe la aplicación tal y como funciona en
 8. [Manual del alumno](#alumno)
    - [Portal del alumno](#portal-alumno) · [Mis documentos](#alumno-documentos) · [Mis reservas y firma del anexo](#alumno-reservas) · [Corregir datos personales](#alumno-datos)
 9. [Situaciones especiales y preguntas frecuentes](#situaciones-especiales)
+   - [Pantallas de aviso: 404, sin acceso, error, sin conexión](#faq-errores)
 
 ---
 
@@ -123,7 +124,7 @@ Hasta que no la cambies no puedes usar el resto de la aplicación. Las empresas 
 
 ### Sesión caducada
 
-Por seguridad, la sesión dura unas **8 horas**. Cuando caduca, la aplicación te lleva a la pantalla de acceso con el aviso **«Tu sesión ha caducado. Inicia sesión de nuevo.»** Vuelve a entrar; lo que ya estaba guardado no se pierde, pero sí lo que estuvieras escribiendo sin enviar.
+Por seguridad, la sesión dura unas **8 horas**. Cuando caduca, la aplicación te lleva a la pantalla de acceso con el aviso **«Tu sesión ha caducado. Inicia sesión de nuevo.»** Vuelve a entrar: la aplicación te devuelve a la página en la que estabas. Lo que ya estaba guardado no se pierde, pero sí lo que estuvieras escribiendo sin enviar.
 
 También puedes ver estos avisos:
 
@@ -1317,6 +1318,18 @@ _Una petición de corrección pendiente en el portal del alumno._
 <a id="situaciones-especiales"></a>
 
 ## 9. Situaciones especiales y preguntas frecuentes
+
+<a id="faq-errores"></a>
+
+### Pantallas de aviso: página inexistente, sin acceso, error o sin conexión
+
+| Lo que ves | Qué significa | Qué hacer |
+| --- | --- | --- |
+| **404 · «Esta página no existe»** | El enlace está mal escrito o es antiguo. | Pulsa «Ir al inicio» o «Volver». Si venía en un correo, cópialo entero. |
+| **403 · «No tienes acceso a esta sección»** | Has entrado con un perfil que no puede ver esa página (por ejemplo, una empresa abriendo un enlace del personal). | «Ir a mi inicio». Si crees que deberías verla, escribe al centro desde Ayuda con la dirección. |
+| **«No se ha podido mostrar esta página»** | Un error inesperado en esa página. El menú sigue funcionando. | «Reintentar» o «Volver a cargar». Si se repite, avisa al centro con la **referencia del error** que aparece debajo. |
+| Barra amarilla **«Sin conexión a internet»** o **«El servidor no responde»** | Se ha cortado la conexión o el servidor no contesta. | Nada: lo que estás haciendo no se pierde y la aplicación vuelve a probar sola. Al recuperarse, la barra se pone verde («Conexión recuperada»). |
+| **503 · «El servicio no está disponible ahora mismo»** | La aplicación se está reiniciando o actualizando. | Espera unos minutos y pulsa «Volver a intentarlo». Si dura más de media hora, avisa en secretaría. |
 
 <a id="faq-alumno-existente"></a>
 

@@ -11,6 +11,7 @@ import "@fontsource/roboto/latin-ext-400.css";
 import "@fontsource/roboto/latin-ext-500.css";
 import "@fontsource/roboto/latin-ext-700.css";
 import App from "./App";
+import ErrorRaiz from "./components/estados/ErrorRaiz.jsx";
 import { arrancar } from "./paginas.js";
 
 // The page being opened and its data start downloading now, together.
@@ -23,6 +24,8 @@ document.documentElement.dataset.primeraCarga = "";
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>
-    <App />
+    <ErrorRaiz>
+      <App />
+    </ErrorRaiz>
   </React.StrictMode>,
 );

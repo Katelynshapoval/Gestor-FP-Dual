@@ -364,3 +364,71 @@ details[open]::details-content {
     --ancho-menu: 4.5rem;
   }
 }
+
+/* Error and "something is not right" pages (components/estados). */
+.estado-pagina {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 4rem 1.25rem 4rem;
+  overflow-wrap: anywhere;
+}
+.estado-pagina-codigo {
+  margin: 0 0 0.75rem;
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  @apply text-surface-300;
+}
+.estado-pagina-titulo {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  @apply text-charcoal-950;
+}
+.estado-pagina-texto {
+  margin-top: 0.75rem;
+  @apply text-[0.9375rem] leading-6 text-charcoal-700;
+}
+.estado-pagina-texto a {
+  @apply font-medium text-charcoal-950 underline decoration-charcoal-300 underline-offset-2 hover:decoration-charcoal-950;
+}
+.estado-pagina-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.75rem;
+}
+.estado-pagina-ref {
+  margin: 2rem 0 0;
+  padding-top: 1rem;
+  @apply border-t border-surface-200 text-xs text-muted;
+}
+@media (min-width: 768px) {
+  .estado-pagina {
+    padding-top: 6rem;
+  }
+  .estado-pagina-codigo {
+    font-size: 6rem;
+  }
+}
+
+/* Connection bar (components/estados/AvisoConexion.jsx). */
+.aviso-conexion {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 1rem;
+  @apply border-b border-amber-200 bg-amber-50 text-sm text-amber-950;
+}
+.aviso-conexion-ok {
+  margin: 0;
+  @apply border-green-200 bg-green-50 text-green-900;
+}

@@ -12,4 +12,15 @@
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	header -Server
 	reverse_proxy web:80
+
+	# The app does not answer (restarting, updating, down): a static page
+	# instead of a blank error (deploy/errores/50x.html, mounted read-only).
+	handle_errors 502 503 504 {
+		root * /srv/errores
+		rewrite * /50x.html
+		header Cache-Control "no-store"
+		file_server {
+			status 503
+		}
+	}
 }

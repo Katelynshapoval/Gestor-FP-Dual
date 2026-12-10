@@ -36,6 +36,7 @@ const FirmaMovil = pagina("/firma-movil");
 const FirmaCentro = pagina("/configuracion/firma");
 const Ciclos = pagina("/configuracion/ciclos");
 import { STAFF } from "./navigation.js";
+import NoEncontrada from "./components/estados/NoEncontrada.jsx";
 
 import "./styles/main.css";
 
@@ -100,7 +101,7 @@ function App() {
                 <Route path="/convocatorias" element={<Legacy to="/configuracion/convocatorias" />} />
                 <Route path="/personal" element={<Legacy to="/configuracion/personal" />} />
                 <Route path="/correos" element={<Legacy to="/configuracion/correos" />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NoEncontrada />} />
               </Route>
             </Routes>
             </FirmarDocumentosProvider>
