@@ -36,7 +36,7 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState(null); // "cancelar" | "reasignar"
+  const [dialog, setDialog] = useState(null); // "cancelar" | "reasignar" | "desconfirmar"
   const [viewingHist, setViewingHist] = useState(null);
   const [idReserva, setIdReserva] = useState(idInicial);
 
@@ -101,6 +101,21 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
     }
   };
 
+  // Phase F (032): back to pending, with a reason the student and the company
+  // receive by email. A stale screen closes the dialog and shows what is true now;
+  // any other error stays inside the dialog (MotivoDialog shows it).
+  const desconfirmar = async (motivo) => {
+    try {
+      const res = await postJSON(`/reservas/${r.id_reserva}/desconfirmar`, { motivo });
+      toast.success(res.message || "Confirmación deshecha.");
+    } catch (err) {
+      if (!esConflicto(err)) throw err;
+      toast.warning(mensajeConflicto(err));
+    }
+    setDialog(null);
+    await changed();
+  };
+
   // Sent after the «Deshacer» toast ends (utils/cancelarReserva.js).
   const cancelar = async (motivo) => {
     cancelarConDeshacer(toast, {
@@ -130,6 +145,11 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
               {acciones.reasignar?.permitido && (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog("reasignar")} disabled={busy}>
                   Reasignar
+                </button>
+              )}
+              {acciones.desconfirmar?.permitido && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog("desconfirmar")} disabled={busy}>
+                  Deshacer confirmación
                 </button>
               )}
               {acciones.cancelar?.permitido && (
@@ -305,6 +325,24 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
         label="Motivo de la cancelación"
         confirmLabel="Cancelar reserva"
         busyLabel="Cancelando…"
+      />
+
+      <MotivoDialog
+        open={dialog === "desconfirmar"}
+        onClose={() => setDialog(null)}
+        onConfirm={desconfirmar}
+        title="Deshacer la confirmación"
+        description={
+          r
+            ? `La reserva de ${r.alumno} en ${r.empresa} vuelve a estar pendiente: conserva la plaza, el tipo de contrato y los documentos. Las otras reservas que se cancelaron al confirmar siguen canceladas. Se avisa por correo al alumno y a la empresa con este motivo.`
+            : undefined
+        }
+        label="Motivo (lo reciben el alumno y la empresa)"
+        placeholder="Ej.: el anexo validado no era la versión definitiva."
+        confirmLabel="Deshacer confirmación"
+        busyLabel="Deshaciendo…"
+        tone="primary"
+        maxLength={500}
       />
 
       {r && (

@@ -255,6 +255,43 @@ describe("panel", () => {
     await waitFor(() => expect(llamadas.filter((l) => l.path === "/reservas").length).toBe(2));
   });
 
+  test("undo a confirmation: needs a reason, explains what stays, sends it and reloads", async () => {
+    let estado = "CONFIRMADA";
+    const { llamadas, panel } = await abrir({
+      "GET /reservas/:id/detalle": () => detalle(
+        { estado_reserva: estado, tipo_contrato: "BECA", id_tipo_contrato: 1 },
+        estado === "CONFIRMADA" ? { desconfirmar: { permitido: true }, cancelar: { permitido: true, via: "cancelar-admin" } } : TODO,
+      ),
+      "POST /reservas/1/desconfirmar": () => {
+        estado = "PENDIENTE";
+        return { message: "Confirmación deshecha: la reserva vuelve a estar pendiente." };
+      },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Deshacer confirmación" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Deshacer la confirmación" });
+    expect(dialogo).toHaveTextContent("siguen canceladas");
+    const boton = within(dialogo).getByRole("button", { name: "Deshacer confirmación" });
+    expect(boton).toBeDisabled();
+    fireEvent.change(within(dialogo).getByRole("textbox"), { target: { value: "  Anexo equivocado " } });
+    fireEvent.click(boton);
+    expect(await screen.findByText("Confirmación deshecha: la reserva vuelve a estar pendiente.")).toBeInTheDocument();
+    expect(llamadas.find((l) => l.path === "/reservas/1/desconfirmar").body).toEqual({ motivo: "Anexo equivocado" });
+    await waitFor(() => expect(within(panel).getByRole("button", { name: "Confirmar reserva" })).toBeInTheDocument());
+    expect(within(panel).queryByRole("button", { name: "Deshacer confirmación" })).toBeNull();
+  });
+
+  test("undo a confirmation: a refusal stays in the dialog; without the action there is no button", async () => {
+    const { panel } = await abrir({
+      "GET /reservas/:id/detalle": detalle({ estado_reserva: "CONFIRMADA" }, { desconfirmar: { permitido: true } }),
+      "POST /reservas/1/desconfirmar": { status: 400, body: { error: "Indica por qué se deshace la confirmación." } },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Deshacer confirmación" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Deshacer la confirmación" });
+    fireEvent.change(within(dialogo).getByRole("textbox"), { target: { value: "x" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Deshacer confirmación" }));
+    expect(await within(dialogo).findByText("Indica por qué se deshace la confirmación.")).toBeInTheDocument();
+  });
+
   test("a refused confirmation (missing signatures) shows the reason", async () => {
     const { panel } = await abrir({
       "GET /reservas/:id/detalle": detalle({}, TODO),

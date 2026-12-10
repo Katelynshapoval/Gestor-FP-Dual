@@ -1137,6 +1137,10 @@ exports.getDetalle = async function (req, res) {
     confirmar: isStaff
       ? permitido(!bloqueoConfirmar, bloqueoConfirmar?.error)
       : permitido(false, 'Solo el centro confirma la reserva.'),
+    // Phase F (032): staff take a confirmation back to pending.
+    desconfirmar: isStaff
+      ? permitido(estado === ESTADOS_RESERVA.CONFIRMADA, 'Solo se puede deshacer la confirmación de una reserva confirmada.')
+      : permitido(false, 'Solo el centro puede deshacer una confirmación.'),
     cancelar: isStaff
       ? { ...permitido(activa, 'La reserva ya está cancelada.'), via: 'cancelar-admin' }
       : rol === 'EMPRESA'
