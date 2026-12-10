@@ -39,7 +39,7 @@ function guardar(nuevo) {
   avisar.forEach((fn) => fn());
 }
 
-// { id, paso, guia (popover shown), volverA }
+// { id, paso, volverA }
 export const recorridoActual = () => actual;
 export const enRecorrido = () => Boolean(actual);
 export const suscribirRecorrido = (fn) => {
@@ -53,9 +53,8 @@ const USUARIOS = Object.fromEntries(
 );
 export const usuarioDeRecorrido = (id) => USUARIOS[id] || null;
 
-export const empezarRecorrido = (id, volverA = "/") => guardar({ id, paso: 0, guia: true, volverA });
-export const irAPaso = (paso) => actual && guardar({ ...actual, paso, guia: true });
-export const mostrarGuia = (guia) => actual && guardar({ ...actual, guia });
+export const empezarRecorrido = (id, volverA = "/") => guardar({ id, paso: 0, volverA });
+export const irAPaso = (paso) => actual && guardar({ ...actual, paso });
 export function terminarRecorrido() {
   const volverA = actual?.volverA || "/";
   guardar(null);

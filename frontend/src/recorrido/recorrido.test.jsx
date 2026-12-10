@@ -58,7 +58,7 @@ test("student tour: every step on the real pages with sample data, and no reques
   expect(screen.queryByText("Ana Real")).toBeNull();
   expect(servidor).not.toHaveBeenCalled();
 
-  fireEvent.click(within(await paso("Ya lo tienes")).getByRole("button", { name: "Terminar" }));
+  fireEvent.click(within(await paso("Ya lo tienes")).getByRole("button", { name: "Terminar recorrido" }));
   expect(enRecorrido()).toBe(false);
   await waitFor(() => expect(window.location.pathname).toBe("/studentMain"));
 }, 60000);
@@ -73,21 +73,50 @@ test("during a tour reads come from the samples and every write is refused, with
   expect(servidor).not.toHaveBeenCalled();
 });
 
-test("Esc closes the guide and keeps the samples; the band brings it back; «Salir del recorrido» returns to where it started", async () => {
+test("the page cannot be used during the tour; ✕, Esc or «Salir del recorrido» go straight back, with no sample left", async () => {
   abrir("/recorrido/coordinacion", { id: 9, rol: "COORDINADOR", nombre: "Real" });
   const d = await paso("Recorrido con datos de ejemplo");
   fireEvent.keyDown(d, { key: "ArrowRight" });
-  const d2 = await paso("El panel");
-  fireEvent.keyDown(d2, { key: "Escape" });
-  await waitFor(() => expect(screen.queryAllByRole("dialog").some((x) => /Paso \d/.test(x.textContent))).toBe(false));
-  const banda = screen.getByRole("region", { name: "Recorrido guiado" });
-  fireEvent.click(within(banda).getByRole("button", { name: "Ver la guía" }));
-  expect(await paso("El panel")).toBeInTheDocument();
-  fireEvent.keyDown(await paso("El panel"), { key: "Escape" });
-  fireEvent.click(within(banda).getByRole("button", { name: "Salir del recorrido" }));
+  await paso("El panel");
+  // The page under the guide is covered: there is no way to «Seguir mirando».
+  expect(screen.queryByRole("button", { name: /Seguir mirando|Seguir la guía|Ver la guía/ })).toBeNull();
+  fireEvent.keyDown(document.body, { key: "Escape" });
   expect(enRecorrido()).toBe(false);
   await waitFor(() => expect(window.location.pathname).toBe("/panel"));
+  expect(screen.queryByRole("region", { name: "Recorrido guiado" })).toBeNull();
+  expect(screen.queryByText("Marta Coordinación")).toBeNull();
   await waitFor(() => expect(servidor).toHaveBeenCalled()); // the real panel loads again
+}, 30000);
+
+test("the ✕ of the guide leaves the tour", async () => {
+  abrir("/recorrido/alumno", { id: 5, rol: "ALUMNO", nombre: "Real" });
+  const d = await paso("Recorrido con datos de ejemplo");
+  fireEvent.click(within(d).getByRole("button", { name: "Salir del recorrido" }));
+  expect(enRecorrido()).toBe(false);
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Recorrido guiado" })).toBeNull());
+  expect(screen.queryAllByRole("dialog").some((x) => /Paso \d/.test(x.textContent))).toBe(false);
+}, 30000);
+
+test("jump to any step: from the dots, or from the list of steps with the page each is on; arrows move", async () => {
+  abrir("/recorrido/empresa", { id: 7, rol: "EMPRESA", nombre: "Real" });
+  let d = await paso("Recorrido con datos de ejemplo");
+  fireEvent.click(within(d).getByRole("button", { name: "Paso 5: Reservas" }));
+  d = await paso("Reservas");
+  expect(within(d).getByRole("button", { name: "Paso 5: Reservas" })).toHaveAttribute("aria-current", "step");
+  expect(within(d).getByText("Paso 5 de 9")).toBeInTheDocument();
+
+  fireEvent.click(within(d).getByRole("button", { name: /Paso 5 de 9/ }));
+  const lista = within(d).getByRole("list", { name: "Todos los pasos" });
+  expect(within(lista).getByRole("button", { name: /Alumnos disponibles/ })).toHaveTextContent("Alumnos disponibles");
+  fireEvent.click(within(lista).getByRole("button", { name: /Alumnos disponibles/ }));
+  await paso("Alumnos disponibles");
+  await waitFor(() => expect(window.location.pathname).toBe("/alumnos"));
+
+  fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+  await paso("Documentos");
+  await waitFor(() => expect(window.location.pathname).toBe("/companyMain"));
+  fireEvent.keyDown(document.body, { key: "ArrowRight" });
+  await paso("Alumnos disponibles");
 }, 30000);
 
 test("each role takes its own tour; administrators choose any", async () => {
