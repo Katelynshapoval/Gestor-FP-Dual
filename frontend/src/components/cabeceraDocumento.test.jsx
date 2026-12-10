@@ -143,6 +143,23 @@ describe("document card", () => {
     expect(llamadas.find((l) => l.path.endsWith("/rechazar")).body).toEqual({ motivo: "Ilegible" });
   });
 
+  test("withdraw own signature: asks first, cancelling sends nothing; then posts and reloads", async () => {
+    const onRefresh = vi.fn();
+    const { llamadas } = simularApi({ "POST /documentos/5/retirar-firma": { message: "Firma retirada: el documento vuelve a estar como antes de firmar." } });
+    renderPagina(<DocumentoItem doc={doc({ id_documento: 5, puede_subir: false, puede_ver: true, puede_retirar_firma: true })} onRefresh={onRefresh} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retirar mi firma" }));
+    let pregunta = await screen.findByRole("dialog", { name: "Retirar tu firma de Calendario" });
+    expect(pregunta).toHaveTextContent("vuelve a estar como antes de que firmaras");
+    fireEvent.click(within(pregunta).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(llamadas.some((l) => l.path.endsWith("/retirar-firma"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Retirar mi firma" }));
+    pregunta = await screen.findByRole("dialog", { name: "Retirar tu firma de Calendario" });
+    fireEvent.click(within(pregunta).getByRole("button", { name: "Retirar mi firma" }));
+    expect(await screen.findByText("Firma retirada: el documento vuelve a estar como antes de firmar.")).toBeInTheDocument();
+    expect(onRefresh).toHaveBeenCalled();
+  });
+
   test("generate, and regenerate only after confirming", async () => {
     iniciarSesion({ id: 1, rol: "ADMINISTRADOR" });
     const { llamadas } = simularApi({ "POST /documentos/generar": { message: "Generado." } });

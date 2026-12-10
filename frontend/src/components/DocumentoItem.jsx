@@ -103,6 +103,19 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
     abrirFirma({ ids: [doc.id_documento], onDone: refresh });
   };
 
+  // Phase F (032): while nobody has signed or uploaded since, the signer can
+  // take the signature back; the file returns to how it was before it.
+  const handleRetirarFirma = async () => {
+    const accepted = await confirm({
+      title: `Retirar tu firma de ${doc.nombre}`,
+      message: "El documento vuelve a estar como antes de que firmaras. Después puedes volver a firmarlo.",
+      confirmLabel: "Retirar mi firma",
+    });
+    if (!accepted) return;
+    const ok = await run(() => postJSON(`/documentos/${doc.id_documento}/retirar-firma`, {}), "Firma retirada.");
+    if (ok) setViewing(false);
+  };
+
   const handleValidar = async () => {
     const ok = await run(() => postJSON(`/documentos/${doc.id_documento}/validar`, {}), "Documento validado.", {
       aviso: (data) => avisarValidado(toast, { idDocumento: doc.id_documento, mensaje: data?.message, onHecho: refresh }),
@@ -167,6 +180,11 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
       {doc.puede_firmar && (
         <button type="button" className="btn btn-outline-brand btn-sm" onClick={handleFirmar} disabled={busy}>
           Firmar
+        </button>
+      )}
+      {doc.puede_retirar_firma && (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={handleRetirarFirma} disabled={busy}>
+          Retirar mi firma
         </button>
       )}
       {doc.puede_retirar_validacion && (
@@ -302,7 +320,7 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
         estado={showStatus ? { kind: "documento", value: status, labelOverride: doc.estado_operativo_label } : undefined}
         firmas={doc.firmas || []}
         motivo={doc.estado_operativo === "RECHAZADO" ? doc.motivo || "Sin motivo indicado." : null}
-        actions={doc.puede_firmar || doc.puede_revisar || doc.puede_retirar_validacion ? reviewActions : null}
+        actions={doc.puede_firmar || doc.puede_revisar || doc.puede_retirar_validacion || doc.puede_retirar_firma ? reviewActions : null}
         busy={busy}
         fileName={`${doc.clave || "documento"}_${doc.id_documento}.pdf`}
       />

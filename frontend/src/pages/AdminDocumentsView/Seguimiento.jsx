@@ -397,8 +397,31 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
         motivo={viewing?.estado_operativo === "RECHAZADO" ? viewing.motivo : null}
         busy={viewing ? busyId === itemKey(viewing) : false}
         actions={
-          viewing && (viewing.puede_firmar || viewing.puede_revisar || viewing.puede_retirar_validacion) ? (
+          viewing && (viewing.puede_firmar || viewing.puede_revisar || viewing.puede_retirar_validacion || viewing.puede_retirar_firma) ? (
             <>
+              {viewing.puede_retirar_firma && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busyId !== null}
+                  onClick={() =>
+                    run(itemKey(viewing), async () => {
+                      const accepted = await confirm({
+                        title: `Retirar tu firma de ${viewing.nombre}`,
+                        message: "El documento vuelve a estar como antes de que firmaras. Después puedes volver a firmarlo.",
+                        confirmLabel: "Retirar mi firma",
+                      });
+                      if (!accepted) return false;
+                      const res = await postJSON(`/documentos/${viewing.id_documento}/retirar-firma`, {});
+                      toast.success(res?.message || "Firma retirada.");
+                      setViewing(null);
+                      return true;
+                    })
+                  }
+                >
+                  Retirar mi firma
+                </button>
+              )}
               {viewing.puede_retirar_validacion && (
                 <button
                   type="button"
