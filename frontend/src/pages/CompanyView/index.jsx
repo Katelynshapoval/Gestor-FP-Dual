@@ -21,10 +21,11 @@ import { useToast } from "../../components/feedback/ToastProvider.jsx";
 import InlineNotice from "../../components/ui/InlineNotice.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import Pendientes from "../../components/portal/Pendientes.jsx";
+import { progresoEmpresa } from "../../components/portal/progreso.js";
 import ReservaDetalle from "../../components/reservas/ReservaDetalle.jsx";
 import { anexoNombre, label } from "../../utils/labels.js";
 import { SkeletonPortal } from "../../components/ui/Loading.jsx";
-import { FirmarTodoBoton } from "../../components/firma/FirmarDocumentos.jsx";
+import { FirmarTodoBoton, useFirmarDocumentos } from "../../components/firma/FirmarDocumentos.jsx";
 
 const pendienteDeEmpresa = (doc) =>
   doc &&
@@ -32,7 +33,8 @@ const pendienteDeEmpresa = (doc) =>
     ["PENDIENTE_SUBIDA", "RECHAZADO"].includes(doc.estado_operativo));
 
 // What the company must do, or is waiting for, from the data the portal loads.
-export function pendientesEmpresa({ solicitud, cambio, reservations, documentos, irA, abrirReserva, irAlumnos }) {
+// `firmar(ids)` opens the signature flow for those documents.
+export function pendientesEmpresa({ solicitud, cambio, reservations, documentos, irA, abrirReserva, irAlumnos, firmar = null }) {
   const items = [];
   if (!solicitud) {
     items.push({
@@ -67,9 +69,19 @@ export function pendientesEmpresa({ solicitud, cambio, reservations, documentos,
       items.push({
         key: `doc-${d.clave}-${d.id_solicitud_empresa || 0}`,
         tone: "action",
-        title: `${d.nombre}: ${label("documento", d.estado_operativo).toLowerCase()}.`,
+        title:
+          d.estado_operativo === "PENDIENTE_SUBIDA"
+            ? `Subid el ${d.nombre}.`
+            : d.estado_operativo === "PENDIENTE_FIRMA"
+              ? `Firmad el ${d.nombre}.`
+              : d.estado_operativo === "RECHAZADO"
+                ? `${d.nombre}: rechazado, subid una versión corregida.`
+                : `${d.nombre}: ${label("documento", d.estado_operativo).toLowerCase()}.`,
         text: d.estado_operativo === "RECHAZADO" && d.motivo ? `Motivo: ${d.motivo}` : null,
-        action: { label: "Ir a documentos", onClick: () => irA("documentos") },
+        action:
+          firmar && d.estado_operativo === "PENDIENTE_FIRMA" && d.id_documento
+            ? { label: `Firmar el ${d.nombre}`, onClick: () => firmar([d.id_documento]) }
+            : { label: "Ir a documentos", onClick: () => irA("documentos") },
       });
     }
   }
@@ -82,11 +94,15 @@ export function pendientesEmpresa({ solicitud, cambio, reservations, documentos,
     }
     if (pendienteDeEmpresa(resumen.calendario)) tareas.push(resumen.calendario.estado_operativo === "RECHAZADO" ? "subir de nuevo el Calendario" : "subir el Calendario");
     if (tareas.length) {
+      const soloFirmar = tareas.length === 1 && tareas[0].startsWith("firmar") && resumen.anexo?.id_documento;
       items.push({
         key: `reserva-${r.id_reserva}`,
         tone: "action",
         title: `Reserva de ${r.alumno}: ${tareas.join(" y ")}.`,
-        action: { label: "Abrir reserva", onClick: () => abrirReserva(r.id_reserva) },
+        action:
+          firmar && soloFirmar
+            ? { label: `Firmar el ${anexoNombre(resumen.anexo.clave)}`, onClick: () => firmar([resumen.anexo.id_documento]) }
+            : { label: "Abrir reserva", onClick: () => abrirReserva(r.id_reserva) },
       });
     }
   }
@@ -719,6 +735,7 @@ const CompanyView = () => {
     }
   }, []);
 
+  const { abrirFirma } = useFirmarDocumentos();
   const refreshReservasYDocumentos = useCallback(async () => {
     await Promise.all([fetchReservations(), fetchDocumentos()]);
   }, [fetchReservations, fetchDocumentos]);
@@ -753,7 +770,7 @@ const CompanyView = () => {
       <PageHeader
         title={empresaNombre}
         subtitle={[solicitud?.cif || user.cif, solicitud?.convocatoria && `Convocatoria ${solicitud.convocatoria}`].filter(Boolean).join(" · ")}
-        actions={<FirmarTodoBoton onDone={refreshReservasYDocumentos} />}
+        actions={<FirmarTodoBoton onDone={refreshReservasYDocumentos} minimo={2} />}
       />
 
       {loading ? (
@@ -769,7 +786,9 @@ const CompanyView = () => {
               irA: setView,
               abrirReserva: setReservaAbierta,
               irAlumnos: () => navigate("/alumnos"),
+              firmar: (ids) => abrirFirma({ ids, onDone: refreshReservasYDocumentos }),
             })}
+            progreso={progresoEmpresa({ solicitud, reservations })}
           />
           <Tabs
             label="Secciones del portal"

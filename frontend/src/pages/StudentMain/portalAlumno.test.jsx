@@ -41,7 +41,7 @@ describe("pendientesAlumno", () => {
     });
     expect(items[0].title).toBe("CV: rechazado, sube una versión corregida.");
     expect(items[0].text).toBe("Motivo: Borroso");
-    expect(items[1].title).toMatch(/^Anexo DGA: /);
+    expect(items[1].title).toBe("Firma el Anexo DGA.");
     expect(items.some((i) => i.title.startsWith("Otro"))).toBe(false);
     items[0].action.onClick();
     expect(irA).toHaveBeenCalledWith("documentos");

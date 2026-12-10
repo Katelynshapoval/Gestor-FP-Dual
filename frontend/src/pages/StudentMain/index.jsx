@@ -8,16 +8,18 @@ import MisReservas from "./MisReservas.jsx";
 import MisDocumentos from "./MisDocumentos.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import Pendientes from "../../components/portal/Pendientes.jsx";
+import { progresoAlumno } from "../../components/portal/progreso.js";
 import ReservaDetalle from "../../components/reservas/ReservaDetalle.jsx";
 import { anexoNombre, label } from "../../utils/labels.js";
 import { SkeletonPortal } from "../../components/ui/Loading.jsx";
-import { FirmarTodoBoton } from "../../components/firma/FirmarDocumentos.jsx";
+import { FirmarTodoBoton, useFirmarDocumentos } from "../../components/firma/FirmarDocumentos.jsx";
 
 const firmaPendienteDe = (resumenDoc, rol) =>
   (resumenDoc?.firmas_pendientes || []).some((r) => String(r).toUpperCase() === rol);
 
 // What the student must do, or is waiting for, from the data the portal loads.
-export function pendientesAlumno({ solicitud, reservas, documentos, irA, abrirReserva }) {
+// `firmar(ids)` opens the signature flow for those documents.
+export function pendientesAlumno({ solicitud, reservas, documentos, irA, abrirReserva, firmar = null }) {
   const items = [];
   if (!solicitud) {
     items.push({
@@ -37,7 +39,15 @@ export function pendientesAlumno({ solicitud, reservas, documentos, irA, abrirRe
       text: solicitud.motivo ? `Motivo: ${solicitud.motivo}. Ponte en contacto con el centro.` : "Ponte en contacto con el centro.",
     });
   }
+  // A reservation's annex waiting for the student's signature is listed once,
+  // with its reservation, below.
+  const anexoDeReserva = new Set(
+    reservas
+      .filter((r) => r.estado_reserva !== "CANCELADA" && firmaPendienteDe(r.documentos_resumen?.anexo, "ALUMNO"))
+      .map((r) => `${r.id_reserva}:${r.documentos_resumen.anexo.clave}`),
+  );
   for (const d of documentos) {
+    if (d.id_reserva && anexoDeReserva.has(`${d.id_reserva}:${d.clave}`)) continue;
     if ((d.accion_pendiente_de || []).includes("ALUMNO")) {
       const rechazado = d.estado_operativo === "RECHAZADO";
       items.push({
@@ -45,7 +55,11 @@ export function pendientesAlumno({ solicitud, reservas, documentos, irA, abrirRe
         tone: "action",
         title: rechazado
           ? `${d.nombre}: rechazado, sube una versión corregida.`
-          : `${d.nombre}: ${label("documento", d.estado_operativo).toLowerCase()}.`,
+          : d.estado_operativo === "PENDIENTE_FIRMA"
+            ? `Firma el ${d.nombre}.`
+            : d.estado_operativo === "PENDIENTE_SUBIDA"
+              ? `Sube el ${d.nombre}.`
+              : `${d.nombre}: ${label("documento", d.estado_operativo).toLowerCase()}.`,
         text: rechazado && d.motivo ? `Motivo: ${d.motivo}` : null,
         action: { label: "Ir a mis documentos", onClick: () => irA("documentos") },
       });
@@ -59,8 +73,11 @@ export function pendientesAlumno({ solicitud, reservas, documentos, irA, abrirRe
         key: `firma-${r.id_reserva}`,
         tone: "action",
         title: `Firma el ${anexoNombre(anexo.clave)} de ${r.empresa}${/\.$/.test(r.empresa || "") ? "" : "."}`, // "S.L." already ends the sentence
-        text: "Ábrelo, revísalo y pulsa Firmar.",
-        action: { label: "Abrir reserva", onClick: () => abrirReserva(r.id_reserva) },
+        text: "Revísalo y fírmalo. Después el centro confirma tu plaza.",
+        action:
+          firmar && anexo.id_documento
+            ? { label: `Firmar el ${anexoNombre(anexo.clave)}`, onClick: () => firmar([anexo.id_documento]) }
+            : { label: "Abrir reserva", onClick: () => abrirReserva(r.id_reserva) },
       });
     }
   }
@@ -112,6 +129,7 @@ function StudentMain() {
   const [loading, setLoading] = useState(!guardado);
   const [error, setError] = useState(null);
   const [reservaAbierta, setReservaAbierta] = useState(null);
+  const { abrirFirma } = useFirmarDocumentos();
 
   // WF-17: "no application" is recognised by status and code, not by message text.
   const load = useCallback(({ silencioso = false } = {}) => {
@@ -167,7 +185,7 @@ function StudentMain() {
             ? [solicitud.especialidad, solicitud.convocatoria && `Convocatoria ${solicitud.convocatoria}`].filter(Boolean).join(" · ")
             : "Portal del alumno"
         }
-        actions={<FirmarTodoBoton onDone={refresh} />}
+        actions={<FirmarTodoBoton onDone={refresh} minimo={2} />}
       />
 
       {loading ? (
@@ -183,7 +201,15 @@ function StudentMain() {
       ) : (
         <>
           <Pendientes
-            items={pendientesAlumno({ solicitud, reservas, documentos, irA: setView, abrirReserva: setReservaAbierta })}
+            items={pendientesAlumno({
+              solicitud,
+              reservas,
+              documentos,
+              irA: setView,
+              abrirReserva: setReservaAbierta,
+              firmar: (ids) => abrirFirma({ ids, onDone: refresh }),
+            })}
+            progreso={progresoAlumno({ solicitud, reservas })}
           />
           <Tabs
             label="Secciones del portal"

@@ -193,7 +193,7 @@ describe("portal pending actions (D.3)", () => {
     });
     const titles = items.map((i) => i.title);
     expect(titles).toContain("Reserva de Ana: subir el Anexo II y subir el Calendario.");
-    expect(titles).toContain("Anexo XIV: pendiente de subir.");
+    expect(titles).toContain("Subid el Anexo XIV.");
     expect(titles).toContain("Vuestros cambios de datos están pendientes de aprobación por el centro.");
   });
 });

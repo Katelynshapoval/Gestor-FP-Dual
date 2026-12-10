@@ -270,7 +270,7 @@ _Crear la firma dibujándola en la pantalla._
 
 Después no se vuelve a pedir. Para cambiarla o eliminarla, entra en **«Mi firma»** (menú, junto a «Cambiar contraseña»). Los documentos que ya has firmado conservan la firma anterior.
 
-**Firmar.** Cuando tengas documentos por firmar aparece el botón rojo **«Firmar N documentos»** (en tu portal y, para el centro, en Documentos). También puedes pulsar **«Firmar»** en un documento concreto.
+**Firmar.** El personal del centro tiene el botón **«Firmar N documentos»** en Documentos. En los portales de empresa y alumno, un documento se firma desde «Tus próximos pasos»; si hay varios, aparece también «Firmar N documentos» arriba a la derecha. También puedes pulsar **«Firmar»** en un documento concreto.
 1. Se abre la página del documento donde vas a firmar, con tu firma ya colocada en su sitio (recuadro rojo).
 2. Con las **flechas** (o las teclas ← →, o deslizando en el móvil) pasas de un documento a otro. La lupa amplía la página y **«Ver el documento completo»** abre el PDF entero.
 3. Si quieres dejar alguno para más tarde, desmarca **«Firmar este documento»**.
@@ -1060,13 +1060,13 @@ Este capítulo es para las empresas que ya han enviado su solicitud. Si todavía
 Entrad con el **CIF** y vuestra contraseña. Se abre **«Mi empresa»**:
 
 - Arriba, el nombre de la empresa, el CIF y la convocatoria.
-- **«Qué tienes pendiente»**: lo que tenéis que hacer ahora (subir un documento, firmar un anexo…), con un botón que lleva al sitio exacto. También aparecen avisos informativos, como «Vuestra solicitud está validada: ya podéis reservar alumnos.»
+- **«Tus próximos pasos»**: arriba, lo siguiente que tenéis que hacer (por ejemplo «Subid el Anexo XIV.») con su botón. Debajo, una línea con los pasos del proceso (solicitud validada, alumnos reservados, anexos firmados, plazas confirmadas) y el resto de avisos: punto amarillo si os toca a vosotros, azul si se espera a otra persona.
 - Cuatro pestañas: **«Datos de la empresa»**, **«Tutores»**, **«Reservas»** y **«Documentos»**. Los números junto a las pestañas indican reservas activas o documentos pendientes.
 
-![Portal de la empresa con el bloque Qué tienes pendiente y las pestañas](manual/imagenes/portal-empresa.png)
+![Portal de la empresa con el bloque Tus próximos pasos y las pestañas](manual/imagenes/portal-empresa.png)
 _Portal de la empresa._
 
-**Estado de vuestra solicitud.** «Qué tienes pendiente» os dice en qué punto estáis:
+**Estado de vuestra solicitud.** «Tus próximos pasos» os dice en qué punto estáis:
 
 | Aviso | Qué significa |
 | --- | --- |
@@ -1226,10 +1226,10 @@ Si todavía no has presentado tu candidatura, empieza por la [solicitud de alumn
 
 Entra con tu **DNI/NIE** y tu contraseña. Se abre **«Mi proceso Dual»**:
 
-- **«Qué tienes pendiente»**: lo que tienes que hacer (marcado con «Te toca») y lo que está en espera. Cada aviso tiene un botón que lleva al sitio exacto.
+- **«Tus próximos pasos»**: arriba, lo siguiente que tienes que hacer, con su botón. Debajo, cómo va tu proceso (solicitud enviada, validada, reserva de una empresa, anexo firmado, plaza confirmada) y el resto de avisos: punto amarillo si te toca a ti, azul si se espera a otra persona. Lo ya hecho se agrupa en «Hecho».
 - Tres pestañas: **«Mi solicitud»**, **«Mis reservas»** y **«Mis documentos»**.
 
-![Portal del alumno con Qué tienes pendiente y la pestaña Mi solicitud](manual/imagenes/portal-alumno.png)
+![Portal del alumno con Tus próximos pasos y la pestaña Mi solicitud](manual/imagenes/portal-alumno.png)
 _Portal del alumno. En este ejemplo de prueba faltan documentos por subir._
 
 **¿En qué punto está mi solicitud?**
@@ -1282,7 +1282,7 @@ _«Mis reservas». Las reservas que ya no están activas se agrupan en «Histori
 
 **Firmar el Anexo II o III**
 
-Cuando el anexo de una reserva está listo, en «Qué tienes pendiente» aparece «Firma el Anexo… de [empresa]. Ábrelo, revísalo y pulsa Firmar.»
+Cuando el anexo de una reserva está listo, en «Tus próximos pasos» aparece «Firma el Anexo… de [empresa].» con el botón **«Firmar el Anexo…»**, que abre el documento para revisarlo y firmarlo. También puedes hacerlo desde la reserva:
 
 1. Pulsa **«Abrir reserva»** (o, en «Mis reservas», **«Ver detalle y documentos»**).
 2. En **«Documentos de la reserva»**, abre el anexo con **«Ver documento»** y léelo.

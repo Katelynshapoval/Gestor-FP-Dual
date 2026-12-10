@@ -59,12 +59,14 @@ export function FirmarDocumentosProvider({ children }) {
   );
 }
 
-// The button that opens it; hidden while there is nothing to sign.
-export function FirmarTodoBoton({ onDone, className = "btn btn-primary", children }) {
+// The button that opens it; hidden while there are fewer than `minimo`
+// documents to sign (the portals show it from 2: one document is signed from
+// «Tus próximos pasos»).
+export function FirmarTodoBoton({ onDone, className = "btn btn-primary", children, minimo = 1 }) {
   const { user } = useUser();
   const { abrirFirma } = useFirmarDocumentos();
   const n = usePendientesFirma(Boolean(user));
-  if (!n) return null;
+  if (!n || n < minimo) return null;
   return (
     <button type="button" className={className} onClick={() => abrirFirma({ onDone })}>
       <PiPenNibBold aria-hidden="true" className="h-4 w-4" />
