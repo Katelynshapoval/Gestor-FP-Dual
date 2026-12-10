@@ -7,6 +7,7 @@ import { useUrlFilters } from "../../../hooks/useUrlFilters.js";
 import { useConvocatoriaEstado } from "../../../hooks/useConvocatoriaEstado.js";
 import { coincide } from "../../../utils/busqueda.js";
 import { isCancelledReserva, isConfirmedReserva } from "../../../utils/reservaEstados.js";
+import { cancelarConDeshacer } from "../../../utils/cancelarReserva.js";
 
 export const CONVOCATORIA_ACTIVA = "activa";
 export const CONVOCATORIA_TODAS = "todas";
@@ -202,15 +203,10 @@ export const useLinkStudents = () => {
     return { ok: true };
   };
 
-  // Company cancels its own pending reservation; errors stay in the dialog.
-  const cancelReservation = async (idReserva, motivo) => {
-    try {
-      await postJSON(`/reservas/${idReserva}/cancelar`, { motivo });
-    } catch (err) {
-      return siConflicto(err);
-    }
-    toast.success("Reserva cancelada correctamente.");
-    await fetchLinkRequests();
+  // Company cancels its own pending reservation, sent after the «Deshacer»
+  // toast ends (utils/cancelarReserva.js).
+  const cancelReservation = async (idReserva, motivo, alumno = null) => {
+    cancelarConDeshacer(toast, { idReserva, via: "cancelar", motivo, alumno, onHecho: fetchLinkRequests });
     return { ok: true };
   };
 

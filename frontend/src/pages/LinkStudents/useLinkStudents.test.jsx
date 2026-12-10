@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { User } from "../../context/UserContext";
 import { ToastProvider } from "../../components/feedback/ToastProvider.jsx";
 import { situacionReserva, useLinkStudents } from "./hooks/useLinkStudents.js";
-import { iniciarSesion, simularApi } from "../../testUtils";
+import { iniciarSesion, simularApi, terminarAviso } from "../../testUtils";
 
 vi.mock("../../hooks/useConvocatoriaEstado.js", () => ({
   useConvocatoriaEstado: () => ({ status: "ready", data: { activa: { nombre: "2026/2027" } }, error: null }),
@@ -173,6 +173,8 @@ describe("company", () => {
     // A refusal is thrown so the booking dialog keeps it on screen.
     await act(() => expect(result.current.reserveStudent(9, 5, 2)).rejects.toThrow("Tipo de contrato no válido."));
     await act(() => result.current.cancelReservation(8, "Ya no"));
+    await act(() => terminarAviso("La reserva: se cancela en unos segundos."));
+    await waitFor(() => expect(llamadas.some((l) => l.path === "/reservas/8/cancelar")).toBe(true));
     const posts = llamadas.filter((l) => l.method === "POST");
     expect(posts.map((p) => [p.path, p.body])).toEqual([
       ["/reservas", { id_solicitud_alumno: 1, id_solicitud_empresa_especialidad: 5, id_tipo_contrato: 1 }],
@@ -220,13 +222,10 @@ describe("someone else got there first (409)", () => {
     });
     const { result } = montar();
     await waitFor(() => expect(result.current.status).toBe("ready"));
-    let out;
-    await act(async () => {
-      out = await result.current.cancelReservation(8, "Ya no");
-    });
-    expect(out).toEqual({ conflicto: true });
-    expect(llamadas.filter((l) => l.path === "/alumnos/disponibles").length).toBe(2);
-    expect(await screen.findByText(/El centro acaba de confirmar esta reserva\./)).toBeInTheDocument();
+    await act(() => result.current.cancelReservation(8, "Ya no"));
+    await act(() => terminarAviso("La reserva: se cancela en unos segundos."));
+    expect(await screen.findByText(/El centro acaba de confirmar esta reserva\. Hemos actualizado/)).toBeInTheDocument();
+    await waitFor(() => expect(llamadas.filter((l) => l.path === "/alumnos/disponibles").length).toBe(2));
   });
 });
 

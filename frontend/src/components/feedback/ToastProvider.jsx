@@ -37,6 +37,15 @@ function ToastCard({ toast, onDismiss }) {
       onMouseLeave={() => setPaused(false)}
     >
       <p className="min-w-0 flex-1 leading-5">{toast.message}</p>
+      {toast.accion && (
+        <button
+          type="button"
+          className="-my-1 shrink-0 cursor-pointer rounded-md px-2 py-1 font-semibold underline underline-offset-2 outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
+          onClick={() => onDismiss(toast.id, "accion")}
+        >
+          {toast.accion.label}
+        </button>
+      )}
       <button
         type="button"
         className="-m-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md opacity-60 outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
@@ -88,26 +97,51 @@ export function ToastProvider({ children }) {
   const dialogRef = useRef(null);
   const queueRef = useRef([]);
 
-  const dismiss = useCallback((id) => {
+  // Toasts with «Deshacer» (conDeshacer): what to run when the toast ends
+  // without the button (time out, closed, the page closing), or with it.
+  const conAccionRef = useRef(new Map());
+
+  const dismiss = useCallback((id, como = "fin") => {
+    const pendiente = conAccionRef.current.get(id);
+    if (pendiente) {
+      conAccionRef.current.delete(id);
+      if (como === "accion") pendiente.accion.onClick();
+      else pendiente.onFin?.({ alSalir: false });
+    }
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
-  const push = useCallback((type, message) => {
+  const push = useCallback((type, message, { accion = null, onFin = null, duracion = null } = {}) => {
     const text = String(message || "").trim();
     if (!text) return;
+    const id = ++idRef.current;
+    if (accion) conAccionRef.current.set(id, { accion, onFin });
     setToasts((prev) => {
-      if (prev.some((toast) => toast.type === type && toast.message === text)) return prev;
-      const next = [
-        ...prev,
-        {
-          id: ++idRef.current,
-          type,
-          message: text,
-          duration: DURATION[type] || 5000,
-        },
-      ];
-      return next.slice(-4);
+      if (!accion && prev.some((toast) => toast.type === type && toast.message === text)) return prev;
+      const next = [...prev, { id, type, message: text, accion, duration: duracion || DURATION[type] || 5000 }];
+      // Only plain toasts make room: one with «Deshacer» stays until it ends.
+      const sobran = next.length - 4;
+      if (sobran <= 0) return next;
+      const fuera = new Set(next.filter((t) => !t.accion).slice(0, sobran).map((t) => t.id));
+      return next.filter((t) => !fuera.has(t.id));
     });
+  }, []);
+
+  // Closing or leaving the page ends every «Deshacer» toast: its action runs
+  // (with keepalive requests, see utils/api.js enviarAlSalir).
+  useEffect(() => {
+    const pendientes = conAccionRef.current;
+    const alSalir = () => {
+      for (const [id, p] of pendientes) {
+        pendientes.delete(id);
+        p.onFin?.({ alSalir: true });
+      }
+    };
+    window.addEventListener("pagehide", alSalir);
+    return () => {
+      window.removeEventListener("pagehide", alSalir);
+      alSalir();
+    };
   }, []);
 
   const toast = useMemo(
@@ -116,6 +150,9 @@ export function ToastProvider({ children }) {
       error: (message) => push("error", message),
       warning: (message) => push("warning", message),
       info: (message) => push("info", message),
+      // A toast with «Deshacer» (8 s, paused while the pointer is over it).
+      conDeshacer: (message, { onDeshacer, onFin, duracion = 8000 }) =>
+        push("info", message, { accion: { label: "Deshacer", onClick: onDeshacer }, onFin, duracion }),
     }),
     [push],
   );

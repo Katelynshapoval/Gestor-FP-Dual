@@ -223,6 +223,23 @@ export const postJSON = (url, body, method = "POST") =>
 
 export const putJSON = (url, body) => postJSON(url, body, "PUT");
 
+// A POST sent while the page is closing (a held-back action whose «Deshacer»
+// toast was still open): keepalive lets it finish after the page is gone. No
+// answer is read.
+export function enviarAlSalir(url, body) {
+  vaciarCache();
+  try {
+    fetch(url, {
+      method: "POST",
+      keepalive: true,
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body),
+    }).catch(() => {});
+  } catch {
+    // Nothing else can be done while the page closes.
+  }
+}
+
 export const patchJSON = (url, body) => postJSON(url, body, "PATCH");
 
 // Authenticated POST with FormData (multipart file upload)

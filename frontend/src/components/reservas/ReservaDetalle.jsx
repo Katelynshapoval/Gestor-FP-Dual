@@ -14,6 +14,7 @@ import { formatDocumentDate } from "../../utils/documentos.js";
 import LongText from "../ui/LongText.jsx";
 import { Bar, InlineLoading, useAparecer } from "../ui/Loading.jsx";
 import StateCard from "../ui/StateCard.jsx";
+import { cancelarConDeshacer } from "../../utils/cancelarReserva.js";
 
 // The whole lifecycle of one reservation in one place (Phase 3, D.1):
 // state, contract type, Anexo II/III and calendar (upload, generate, sign,
@@ -100,21 +101,12 @@ export default function ReservaDetalle({ idReserva: idInicial, open, onClose, on
     }
   };
 
+  // Sent after the «Deshacer» toast ends (utils/cancelarReserva.js).
   const cancelar = async (motivo) => {
-    const via = acciones.cancelar?.via || "cancelar-admin";
-    let res;
-    try {
-      res = await postJSON(`/reservas/${r.id_reserva}/${via}`, { motivo });
-    } catch (err) {
-      if (!esConflicto(err)) throw err; // stays in the dialog
-      setDialog(null);
-      toast.warning(mensajeConflicto(err));
-      await changed();
-      return;
-    }
-    toast.success(res.message || "Reserva cancelada.");
+    cancelarConDeshacer(toast, {
+      idReserva: r.id_reserva, via: acciones.cancelar?.via || "cancelar-admin", motivo, alumno: r.alumno, onHecho: changed,
+    });
     setDialog(null);
-    await changed();
   };
 
   const title = r ? `${r.alumno} · ${r.empresa}` : "Reserva";

@@ -8,6 +8,7 @@ import MotivoDialog from "../../../../components/ui/MotivoDialog.jsx";
 import InlineNotice from "../../../../components/ui/InlineNotice.jsx";
 import { useConfirm, useToast } from "../../../../components/feedback/ToastProvider.jsx";
 import { label } from "../../../../utils/labels.js";
+import { cancelarConDeshacer } from "../../../../utils/cancelarReserva.js";
 
 // Administración, on a student card (same layout as EmpresaDatosActions):
 // - the student's pending change request, with Aprobar / Rechazar;
@@ -177,21 +178,17 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
     }
   };
 
+  // Sent after the «Deshacer» toast ends (utils/cancelarReserva.js).
   const cancelarReserva = async (motivoCancelacion) => {
-    try {
-      await postJSON(`/reservas/${cancelando.id_reserva}/cancelar-admin`, { motivo: motivoCancelacion });
-    } catch (err) {
-      if (!esConflicto(err)) throw err;
-      toast.warning(mensajeConflicto(err));
-      setCancelando(null);
-      await loadDatos();
-      onUpdated?.();
-      return;
-    }
-    toast.success("Reserva cancelada.");
+    cancelarConDeshacer(toast, {
+      idReserva: cancelando.id_reserva, via: "cancelar-admin", motivo: motivoCancelacion,
+      alumno: r.nombre || null,
+      onHecho: async () => {
+        await loadDatos();
+        onUpdated?.();
+      },
+    });
     setCancelando(null);
-    await loadDatos();
-    onUpdated?.();
   };
 
   const reservas = info?.reservas_activas || [];

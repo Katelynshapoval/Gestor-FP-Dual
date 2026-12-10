@@ -6,7 +6,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import Reservas from "./Reservas.jsx";
 import { grupoDe } from "./ReservasLista.jsx";
-import { iniciarSesion, renderPagina, simularApi } from "../../testUtils";
+import { iniciarSesion, renderPagina, simularApi, terminarAviso } from "../../testUtils";
 
 vi.mock("../../hooks/useConvocatoriaEstado.js", () => ({
   useConvocatoriaEstado: () => ({ status: "ready", data: { activa: { nombre: "2026/2027" } }, error: null }),
@@ -292,6 +292,7 @@ describe("panel", () => {
     const dialogo = await screen.findByRole("dialog", { name: "Cancelar reserva" });
     fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "Renuncia" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
+    await terminarAviso(/se cancela en unos segundos/);
     expect(await screen.findByText(/El centro acaba de confirmar esta reserva\. Hemos actualizado/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cancelar reserva" })).toBeNull());
     await waitFor(() => expect(llamadas.filter((l) => l.path === "/reservas").length).toBe(2));
@@ -312,6 +313,9 @@ describe("panel", () => {
     const dialogo = await screen.findByRole("dialog", { name: "Cancelar reserva" });
     fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "Renuncia" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cancelar reserva" })).toBeNull());
+    expect(llamadas.some((l) => l.path === "/reservas/1/cancelar")).toBe(false);
+    await terminarAviso(/se cancela en unos segundos/);
     expect(await screen.findByText("Reserva cancelada.")).toBeInTheDocument();
     expect(llamadas.find((l) => l.path === "/reservas/1/cancelar").body).toEqual({ motivo: "Renuncia" });
   });

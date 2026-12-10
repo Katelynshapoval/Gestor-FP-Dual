@@ -1,12 +1,20 @@
 // Shared helpers for page tests: the real router, session and toast providers
 // around a page, and a fake `fetch` that answers from a route table, so the
 // pages' own request code (and utils/api.js) runs unchanged.
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { User } from "./context/UserContext";
 import { ToastProvider } from "./components/feedback/ToastProvider.jsx";
 import { FirmarDocumentosProvider } from "./components/firma/FirmarDocumentos.jsx";
 import { vaciarCache } from "./utils/api.js";
+
+// Ends the «Deshacer» toast whose text matches (as its time running out
+// would): the held-back action runs. Returns that toast.
+export async function terminarAviso(texto) {
+  const aviso = (await screen.findByText(texto)).closest(".toast");
+  fireEvent.click(within(aviso).getByRole("button", { name: "Cerrar aviso" }));
+  return aviso;
+}
 
 // Logs a role in, as the app stores it after login.
 export function iniciarSesion(user) {

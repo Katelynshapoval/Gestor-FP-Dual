@@ -101,7 +101,7 @@ const ReservaButton = ({ r, companyOffers, onReserve, onCancel }) => {
           open={showCancelModal}
           onClose={() => setShowCancelModal(false)}
           onConfirm={async (motivo) => {
-            await onCancel(miReservaId, motivo);
+            await onCancel(miReservaId, motivo, r.nombre || null);
             setShowCancelModal(false);
           }}
           title="Cancelar reserva"

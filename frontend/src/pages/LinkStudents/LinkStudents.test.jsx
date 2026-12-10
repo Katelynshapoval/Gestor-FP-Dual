@@ -5,7 +5,7 @@
 // pending booking.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import LinkStudents from "./index.jsx";
-import { iniciarSesion, renderPagina, simularApi } from "../../testUtils";
+import { iniciarSesion, renderPagina, simularApi, terminarAviso } from "../../testUtils";
 
 vi.mock("../../hooks/useConvocatoriaEstado.js", () => ({
   useConvocatoriaEstado: () => ({ status: "ready", data: { activa: { nombre: "2026/2027" } }, error: null }),
@@ -317,12 +317,16 @@ describe("company", () => {
     dialogo = await screen.findByRole("dialog");
     fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "Ya no" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
-    expect(await screen.findByText("Reserva cancelada correctamente.")).toBeInTheDocument();
+    // Held back behind «Deshacer»: sent when the toast ends.
+    await screen.findByText("Reserva de Alumno 2: se cancela en unos segundos.");
+    expect(llamadas.some((l) => l.path === "/reservas/44/cancelar")).toBe(false);
+    await terminarAviso("Reserva de Alumno 2: se cancela en unos segundos.");
+    expect(await screen.findByText("Reserva cancelada.")).toBeInTheDocument();
     expect(llamadas.find((l) => l.path === "/reservas/44/cancelar").body).toEqual({ motivo: "Ya no" });
   });
 
-  test("a refused cancellation stays in the dialog", async () => {
-    simularApi({
+  test("«Deshacer» sends nothing; a refusal shows when the cancellation is sent", async () => {
+    const { llamadas } = simularApi({
       "GET /solicitudes/empresa/mia": { estado_validacion: "VALIDADO" },
       "GET /alumnos/disponibles": [sol(2, { mi_reserva_id: 44 })],
       "GET /cupos/empresa": [],
@@ -334,6 +338,16 @@ describe("company", () => {
     const dialogo = await screen.findByRole("dialog");
     fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "x" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
-    expect(await within(dialogo).findByText("Solo puede cancelar una reserva pendiente propia.")).toBeInTheDocument();
+    const aviso = (await screen.findByText("Reserva de Alumno 2: se cancela en unos segundos.")).closest(".toast");
+    fireEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
+    expect(await screen.findByText("Cancelación deshecha: la reserva sigue como estaba.")).toBeInTheDocument();
+    expect(llamadas.some((l) => l.path === "/reservas/44/cancelar")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar reserva" }));
+    const otro = await screen.findByRole("dialog");
+    fireEvent.change(within(otro).getByLabelText(/Motivo de la cancelación/), { target: { value: "x" } });
+    fireEvent.click(within(otro).getByRole("button", { name: "Cancelar reserva" }));
+    await terminarAviso("Reserva de Alumno 2: se cancela en unos segundos.");
+    expect(await screen.findByText("Solo puede cancelar una reserva pendiente propia.")).toBeInTheDocument();
   });
 });
