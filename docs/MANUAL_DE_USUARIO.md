@@ -1173,7 +1173,7 @@ _Pestaña «Reservas». Las canceladas se muestran con su motivo y el botón «V
 
 ### 7.6 Documentos y firmas
 
-En la pestaña **«Documentos»** («Mis documentos») están los documentos de la empresa: **Convenio** y **Anexo XIV**. Los de cada reserva (Anexo II o III y Calendario) están dentro del panel de la reserva.
+En la pestaña **«Documentos»** están arriba los **documentos de la empresa** (Convenio y Anexo XIV) y debajo **los de cada alumno** reservado (Anexo II o III y Calendario), un grupo por alumno. Cada grupo dice si os toca algo («1 os toca»), si está «Al día» o cuántos están completados; los grupos con algo pendiente aparecen primero y abiertos. Los botones **«Todos»**, **«Os toca»**, **«En espera»** y **«Completados»** filtran la lista y, con más de cinco alumnos, aparece un buscador por nombre. Los mismos documentos de cada reserva están también en su panel.
 
 ![Pestaña Documentos de la empresa con el Convenio pendiente de validar y el Anexo XIV pendiente de subir](manual/imagenes/portal-empresa-documentos.png)
 _Documentos de la empresa. Cada uno indica quién tiene que actuar: aquí el convenio firmado espera a que el centro lo valide. Si el centro todavía no lo ha generado, en su lugar aparece «Convenio: en preparación por el centro», sin opción de subirlo._
@@ -1210,7 +1210,7 @@ Si vuestra empresa ya participó en una convocatoria anterior, **no tenéis que 
 
 La nueva solicitud queda **pendiente** hasta que el centro la valida. Este bloque solo aparece cuando hay una convocatoria abierta en la que todavía no participáis.
 
-**El convenio.** Mientras pidáis **los mismos ciclos** que cubre vuestro convenio validado, sigue vigente: no hay que firmar otro (el formulario lo indica en verde). Si cambiáis los ciclos, el formulario avisa de que **tendréis que firmar un convenio nuevo**; lo recibiréis por correo y en «Mis documentos». Lo mismo pasa si durante el curso añadís un ciclo, o si el centro sustituye el convenio: en «Pendientes» aparece «Tenéis que firmar un convenio nuevo» con el motivo. Vuestra solicitud sigue validada mientras tanto.
+**El convenio.** Mientras pidáis **los mismos ciclos** que cubre vuestro convenio validado, sigue vigente: no hay que firmar otro (el formulario lo indica en verde). Si cambiáis los ciclos, el formulario avisa de que **tendréis que firmar un convenio nuevo**; lo recibiréis por correo y en «Documentos». Lo mismo pasa si durante el curso añadís un ciclo, o si el centro sustituye el convenio: en «Pendientes» aparece «Tenéis que firmar un convenio nuevo» con el motivo. Vuestra solicitud sigue validada mientras tanto.
 
 ---
 
