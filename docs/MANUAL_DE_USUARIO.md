@@ -326,9 +326,9 @@ _Un alumno con un Anexo II por firmar. La empresa y el centro ya han firmado; co
 Un paseo de unos minutos por las pantallas de tu perfil, con **datos de ejemplo**: las personas, empresas y documentos son inventados y **nada de lo que pulses se guarda ni envía correos**. Tu cuenta y tus datos reales no cambian.
 
 - **Cómo empezar**: en el menú, **«Recorrido guiado»** (debajo de «Cambiar contraseña»). La primera vez que entras, tu página de inicio también te lo ofrece en una tarjeta («¿Es tu primera vez?»); **«Ahora no»** la quita para siempre.
-- **Durante el recorrido**, una banda arriba dice «Recorrido · … — datos de ejemplo». La guía oscurece la página y deja a la vista la parte que explica, con «Paso n de N». Pasa con **«Siguiente»** y **«Atrás»** (o las flechas del teclado).
-- **Mirar por tu cuenta**: **Esc** (o «Seguir mirando» al final) cierra la guía y te deja usar las pantallas de ejemplo; **«Ver la guía»**, en la banda, la vuelve a abrir donde estaba. Si intentas guardar algo, se avisa de que en el recorrido no se guarda nada.
-- **Salir**: **«Salir del recorrido»** (en la banda; en el móvil, también en el menú) o **«Terminar»** en el último paso. Vuelves a la página desde la que empezaste, con tu sesión de siempre.
+- **Durante el recorrido**, una banda arriba dice «Recorrido · … — datos de ejemplo». La guía oscurece la página y deja a la vista la parte que explica; la página de debajo no se puede pulsar, para que no te pierdas. Pasa con **«Siguiente»** y **«Atrás»** (o las flechas del teclado ← →).
+- **Saltar a un paso**: los puntos bajo el texto llevan a cada paso, y **«Paso n de N»** abre la lista de todos, con la página en que está cada uno.
+- **Salir**: la **✕** de la guía, **Esc**, **«Salir del recorrido»** (en la banda) o **«Terminar recorrido»** en el último paso. Vuelves a la página desde la que empezaste, con tus datos reales; los de ejemplo desaparecen.
 - Cada perfil ve su recorrido: **Alumno**, **Empresa**, **Coordinación** o **Administración**. 🔒 **Administración** puede elegir cualquiera de los cuatro, para saber qué ve cada perfil.
 
 ---
