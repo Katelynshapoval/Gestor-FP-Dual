@@ -58,6 +58,8 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  // The tutor whose «Desactivar» was pressed while it still has students.
+  const [porQueNo, setPorQueNo] = useState(null);
   const [editForm, setEditForm] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
@@ -338,9 +340,11 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                         <button
                           type="button"
                           className="btn btn-danger btn-sm"
-                          onClick={() => handleDeactivate(t)}
-                          disabled={submitting || enCurso > 0}
-                          title={enCurso > 0 ? "Tiene alumnos asignados este curso: asígnales otro tutor antes." : undefined}
+                          // With students this course it cannot go yet: the click
+                          // says why right here instead of a silent grey button.
+                          onClick={() => (enCurso > 0 ? setPorQueNo(t.id_empresa_tutor) : handleDeactivate(t))}
+                          disabled={submitting}
+                          aria-describedby={porQueNo === t.id_empresa_tutor ? `tutor-${t.id_empresa_tutor}-no` : undefined}
                         >
                           Desactivar
                         </button>
@@ -367,10 +371,26 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                   </p>
                 )}
 
-                {!isEditing && enCurso > 0 && (
+                {!isEditing && activo && enCurso > 0 && porQueNo === t.id_empresa_tutor && (
+                  <div
+                    id={`tutor-${t.id_empresa_tutor}-no`}
+                    role="alert"
+                    className="mt-3 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+                  >
+                    <p className="m-0 min-w-0 flex-1">
+                      <strong className="font-semibold">Todavía no se puede desactivar:</strong> es tutor de {enCurso}{" "}
+                      {enCurso === 1 ? "alumno" : "alumnos"} este curso. Primero asígnales otro tutor desde cada reserva
+                      («Reservas» › la reserva › Tutor).
+                    </p>
+                    <button type="button" className="shrink-0 text-xs font-semibold underline underline-offset-2" onClick={() => setPorQueNo(null)}>
+                      Entendido
+                    </button>
+                  </div>
+                )}
+
+                {!isEditing && enCurso > 0 && porQueNo !== t.id_empresa_tutor && (
                   <p className="mt-2 text-xs text-muted">
                     Tutor de {enCurso} {enCurso === 1 ? "alumno" : "alumnos"} este curso.
-                    {activo && " Para desactivarlo, primero asígnales otro tutor en sus reservas."}
                   </p>
                 )}
 

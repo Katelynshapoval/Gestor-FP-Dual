@@ -72,11 +72,17 @@ describe("tutors", () => {
     expect(llamadas.some((l) => l.path === "/tutores/2/desactivar")).toBe(true);
   });
 
-  test("a tutor with students this year cannot be deactivated; an edit warns about its reservations", async () => {
-    simularApi({ "GET /tutores/empresa": [TUTORES[0], { ...TUTORES[1], reservas_en_curso: 2, reservas_total: 3 }] });
+  test("a tutor with students this year cannot be deactivated, and pressing it says why; an edit warns about its reservations", async () => {
+    const { llamadas } = simularApi({ "GET /tutores/empresa": [TUTORES[0], { ...TUTORES[1], reservas_en_curso: 2, reservas_total: 3 }] });
     renderPagina(<TutoresEmpresa />);
-    expect(await screen.findByRole("button", { name: "Desactivar" })).toBeDisabled();
+    const boton = await screen.findByRole("button", { name: "Desactivar" });
     expect(screen.getByText(/Tutor de 2 alumnos este curso/)).toBeInTheDocument();
+    fireEvent.click(boton);
+    expect(screen.getByRole("alert")).toHaveTextContent("Todavía no se puede desactivar: es tutor de 2 alumnos este curso.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(llamadas.some((l) => l.path.endsWith("/desactivar"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Entendido" }));
+    expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
     expect(screen.getByText(/Tiene 3 reservas: el cambio se verá en todas/)).toBeInTheDocument();
   });
