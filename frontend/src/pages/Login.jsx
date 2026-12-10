@@ -103,7 +103,7 @@ const Login = () => {
       <div className="login-page">
         <div className="login-card">
           <div className="logo-mark">
-            <img src="/logo.png" alt="" width={38} height={38} />
+            <img src="/logo-96.png" alt="" width={38} height={38} />
           </div>
           <h1>Cambiar contraseña</h1>
           <p className="subtitle">Debes establecer una nueva contraseña antes de continuar.</p>
@@ -162,7 +162,7 @@ const Login = () => {
     <div className="login-page">
       <div className="login-card">
         <div className="logo-mark">
-          <img src="/logo.png" alt="" width={38} height={38} />
+          <img src="/logo-96.png" alt="" width={38} height={38} />
         </div>
         <h1>Acceder al portal</h1>
         <p className="subtitle">FP Dual Intensiva · Salesianos Zaragoza</p>

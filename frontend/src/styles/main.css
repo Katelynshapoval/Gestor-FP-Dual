@@ -158,6 +158,14 @@ a {
   @apply bg-surface-200;
   margin: 1.25rem 0;
 }
+/* The very first page of a visit shows at once: an entrance animation there
+   only delays the first paint (index.jsx sets the attribute; PageLayout
+   removes it on the first change of page). */
+html[data-primera-carga] .animate-page-in,
+html[data-primera-carga] .login-card {
+  animation: none;
+}
+
 @keyframes slideIn {
   from {
     transform: translateY(-6px);

@@ -16,7 +16,7 @@ const MENSAJE = {
 const Marco = ({ children }) => (
   <div className="flex min-h-[100dvh] flex-col bg-surface-50">
     <header className="flex items-center gap-2.5 border-b border-surface-200 bg-white px-4 py-3">
-      <img src="/logo.png" alt="" width={28} height={28} className="h-7 w-7" />
+      <img src="/logo-96.png" alt="" width={28} height={28} className="h-7 w-7" />
       <p className="m-0 font-display text-sm font-semibold text-charcoal-950">FP Dual · Firma</p>
     </header>
     {children}

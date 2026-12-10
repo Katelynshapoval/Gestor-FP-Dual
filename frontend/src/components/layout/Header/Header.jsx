@@ -16,7 +16,7 @@ const Brand = ({ to, compact = false, onNavigate }) => (
     className="inline-flex min-w-0 items-center gap-3 rounded-lg py-1 outline-none transition-[background-color,box-shadow] duration-150 ease-out hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none"
     aria-label="Gestor FP Dual - Inicio"
   >
-    <img src="/logo.png" alt="" width={36} height={36} className={compact ? "h-8 w-8 shrink-0" : "h-9 w-9 shrink-0"} />
+    <img src="/logo-96.png" alt="" width={36} height={36} className={compact ? "h-8 w-8 shrink-0" : "h-9 w-9 shrink-0"} />
     <div className="min-w-0">
       <div className="truncate font-display text-base font-semibold leading-tight tracking-normal text-white">
         Gestor FP Dual

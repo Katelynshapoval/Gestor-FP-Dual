@@ -37,6 +37,8 @@ const PageLayout = ({ children }) => {
       firstRender.current = false;
       return;
     }
+    // From now on pages fade in when opened (see index.jsx).
+    delete document.documentElement.dataset.primeraCarga;
     mainRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname, user]);
