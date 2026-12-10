@@ -221,22 +221,20 @@ const StudentCard = ({
                   Cambios pendientes
                 </span>
               ) : null}
-              <EstadoBadge kind="solicitud" value={r.estado_validacion} />
-              {/* The reservation and its document icons stay together. */}
-              {(confirmedReserva || referencia) && (
-                <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
-                  {confirmedReserva && (
-                    <StatusBadge variant="success">Confirmada: {confirmedReserva.empresa}</StatusBadge>
-                  )}
-                  {referencia && (
-                    <ReservaResumenBadges
-                      compact
-                      estado={referencia.estado_reserva}
-                      resumen={referencia.documentos_resumen}
-                      showEstado={false}
-                    />
-                  )}
-                </span>
+              {/* A confirmed place implies a validated application: at most
+                  two badges per row. */}
+              {!confirmedReserva && <EstadoBadge kind="solicitud" value={r.estado_validacion} />}
+              {/* One row of badges that wraps as a whole, right-aligned: the
+                  reservation's steps are not a box of their own. */}
+              {confirmedReserva && <StatusBadge variant="success">Confirmada: {confirmedReserva.empresa}</StatusBadge>}
+              {referencia && (
+                <ReservaResumenBadges
+                  compact
+                  enLinea
+                  estado={referencia.estado_reserva}
+                  resumen={referencia.documentos_resumen}
+                  showEstado={false}
+                />
               )}
 
               <ReservasChips reservas={r.reservas} excludeId={confirmedReserva?.id_reserva} />
@@ -271,13 +269,13 @@ const StudentCard = ({
           <div className={cardBodyClass}>
             {/* Inner tab navigation — staff only */}
             {!isEmpresa && (
-              <div className="flex gap-1 mb-5" role="tablist" aria-label="Secciones del alumno">
+              <div className="no-scrollbar mb-5 flex gap-1 overflow-x-auto" role="tablist" aria-label="Secciones del alumno">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={innerTab === "info"}
                   onClick={() => setInnerTab("info")}
-                  className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
+                  className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
                     innerTab === "info"
                       ? "border-brand-600 text-charcoal-950"
                       : "border-transparent text-muted hover:text-charcoal-700"
@@ -290,7 +288,7 @@ const StudentCard = ({
                   role="tab"
                   aria-selected={innerTab === "reservas"}
                   onClick={() => setInnerTab("reservas")}
-                  className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
+                  className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
                     innerTab === "reservas"
                       ? "border-brand-600 text-charcoal-950"
                       : "border-transparent text-muted hover:text-charcoal-700"
@@ -308,7 +306,7 @@ const StudentCard = ({
                   role="tab"
                   aria-selected={innerTab === "cuenta"}
                   onClick={() => setInnerTab("cuenta")}
-                  className={`px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
+                  className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
                     innerTab === "cuenta"
                       ? "border-brand-600 text-charcoal-950"
                       : "border-transparent text-muted hover:text-charcoal-700"

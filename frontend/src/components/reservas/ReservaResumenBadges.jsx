@@ -60,7 +60,9 @@ export function pasoDocumento(doc, nombre, viewer = "CENTRO", esCalendario = fal
 // `resumen` is `documentos_resumen` from the list endpoints.
 // `compact` (staff lists) shows only the missing steps, in words, coloured by
 // whose turn it is (`viewer`, the centre by default).
-export default function ReservaResumenBadges({ estado, resumen, showEstado = true, compact = false, viewer = "CENTRO", className = "" }) {
+// `enLinea` (compact only): the steps join the parent's row of badges instead
+// of forming their own block, so they wrap together with them.
+export default function ReservaResumenBadges({ estado, resumen, showEstado = true, compact = false, viewer = "CENTRO", enLinea = false, className = "" }) {
   const anexo = resumen?.anexo || null;
   const calendario = resumen?.calendario || null;
   const reserva = badge("reserva", estado);
@@ -117,7 +119,10 @@ export default function ReservaResumenBadges({ estado, resumen, showEstado = tru
       if (!pasos.length) pasos.push({ texto: "Al día", tono: "ok" });
     }
     return (
-      <ul className={`m-0 flex min-w-0 list-none flex-wrap items-center gap-1.5 p-0 ${className}`} aria-label="Situación de la reserva">
+      <ul
+        className={`m-0 list-none p-0 ${enLinea ? "contents" : "flex min-w-0 flex-wrap items-center gap-1.5"} ${className}`}
+        aria-label="Situación de la reserva"
+      >
         {pasos.map((p) => (
           <li key={p.texto} className={`inline-flex max-w-full items-center rounded-md border px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere] ${TONOS[p.tono]}`}>
             {p.texto}
