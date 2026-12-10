@@ -1,10 +1,11 @@
 // Phase F: «Deshacer» toasts. A held-back action runs when the toast ends (time
 // out, closed, page closing) and never after «Deshacer». Cancelling a
-// reservation waits behind one; validating a document can be taken back.
+// reservation, validating and rejecting a document wait behind one, so their
+// emails only go once there is no coming back.
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useToast } from "./ToastProvider.jsx";
 import { cancelarConDeshacer } from "../../utils/cancelarReserva.js";
-import { avisarValidado } from "../../utils/validarDocumento.js";
+import { rechazarConDeshacer, validarConDeshacer } from "../../utils/validarDocumento.js";
 import { iniciarSesion, renderPagina, simularApi, terminarAviso } from "../../testUtils";
 
 beforeEach(() => iniciarSesion({ id: 1, rol: "ADMINISTRADOR" }));
@@ -77,7 +78,7 @@ describe("cancelling a reservation", () => {
     renderPagina(<Boton etiqueta="cancelar" hacer={cancelar} />);
     fireEvent.click(screen.getByRole("button", { name: "cancelar" }));
     fireEvent.click(screen.getByRole("button", { name: "cancelar" }));
-    expect(await screen.findByText("Esta reserva ya se está cancelando.")).toBeInTheDocument();
+    expect(await screen.findByText("Ya está en marcha: espera unos segundos.")).toBeInTheDocument();
     expect(llamadas).toHaveLength(0);
     await terminarAviso("Reserva de Ana: se cancela en unos segundos.");
     expect(await screen.findByText("Reserva cancelada correctamente.")).toBeInTheDocument();
@@ -96,26 +97,36 @@ describe("cancelling a reservation", () => {
   });
 });
 
-describe("validating a document", () => {
-  test("«Deshacer» takes the validation back and reloads", async () => {
-    const { llamadas } = simularApi({ "POST /documentos/50/retirar-validacion": { message: "Validación retirada: Anexo II vuelve a revisión." } });
+describe("validating or rejecting a document", () => {
+  test("validating: nothing is sent until the toast ends; then the server's message", async () => {
+    const { llamadas } = simularApi({ "POST /documentos/50/validar": { message: "Documento validado correctamente." } });
     const onHecho = vi.fn();
-    renderPagina(<Boton etiqueta="validado" hacer={(t) => avisarValidado(t, { idDocumento: 50, mensaje: "Documento validado correctamente.", onHecho })} />);
-    fireEvent.click(screen.getByRole("button", { name: "validado" }));
-    const aviso = screen.getByText("Documento validado correctamente.").closest(".toast");
-    fireEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
-    expect(await screen.findByText("Validación retirada: Anexo II vuelve a revisión.")).toBeInTheDocument();
-    expect(llamadas.map((l) => l.path)).toEqual(["/documentos/50/retirar-validacion"]);
+    renderPagina(<Boton etiqueta="validar" hacer={(t) => validarConDeshacer(t, { idDocumento: 50, nombre: "Anexo II", onHecho })} />);
+    fireEvent.click(screen.getByRole("button", { name: "validar" }));
+    expect(llamadas).toHaveLength(0);
+    await terminarAviso("Anexo II: se valida en unos segundos.");
+    expect(await screen.findByText("Documento validado correctamente.")).toBeInTheDocument();
+    expect(llamadas.map((l) => l.path)).toEqual(["/documentos/50/validar"]);
     await waitFor(() => expect(onHecho).toHaveBeenCalled());
   });
 
-  test("a refusal (something now rests on it) is shown as it comes", async () => {
-    simularApi({
-      "POST /documentos/50/retirar-validacion": { status: 409, body: { error: "La reserva ya se confirmó con este documento validado.", code: "RESERVA_CONFIRMADA" } },
-    });
-    renderPagina(<Boton etiqueta="validado" hacer={(t) => avisarValidado(t, { idDocumento: 50 })} />);
-    fireEvent.click(screen.getByRole("button", { name: "validado" }));
-    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
-    expect(await screen.findByText(/La reserva ya se confirmó con este documento validado\. Hemos actualizado/)).toBeInTheDocument();
+  test("«Deshacer» never sends anything, so no email goes out", async () => {
+    const { llamadas } = simularApi({});
+    renderPagina(<Boton etiqueta="rechazar" hacer={(t) => rechazarConDeshacer(t, { idDocumento: 50, nombre: "CV", motivo: "Ilegible" })} />);
+    fireEvent.click(screen.getByRole("button", { name: "rechazar" }));
+    const aviso = screen.getByText("CV: se rechaza en unos segundos.").closest(".toast");
+    fireEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
+    expect(await screen.findByText("Rechazo deshecho: el documento sigue pendiente de validar.")).toBeInTheDocument();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(llamadas).toHaveLength(0);
+  });
+
+  test("rejecting sends the reason; a refusal is shown when it comes", async () => {
+    const { llamadas } = simularApi({ "POST /documentos/50/rechazar": { status: 409, body: { error: "Ya lo ha revisado otra persona." } } });
+    renderPagina(<Boton etiqueta="rechazar" hacer={(t) => rechazarConDeshacer(t, { idDocumento: 50, nombre: "CV", motivo: "Ilegible" })} />);
+    fireEvent.click(screen.getByRole("button", { name: "rechazar" }));
+    await terminarAviso("CV: se rechaza en unos segundos.");
+    expect(await screen.findByText(/Ya lo ha revisado otra persona\. Hemos actualizado/)).toBeInTheDocument();
+    expect(llamadas[0].body).toEqual({ motivo: "Ilegible" });
   });
 });

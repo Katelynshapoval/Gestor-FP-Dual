@@ -4,7 +4,7 @@
 // assigning a student to a company's ciclo.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import AdminCompanyView from "./AdminCompanyView.jsx";
-import { iniciarSesion, renderPagina, simularApi } from "../../testUtils";
+import { iniciarSesion, renderPagina, simularApi, terminarAviso } from "../../testUtils";
 
 vi.mock("../../hooks/useConvocatoriaEstado.js", () => ({
   useConvocatoriaEstado: () => ({ status: "ready", data: { abierta: true, activa: { id_convocatoria: 6, nombre: "2026/2027" } }, error: null }),
@@ -86,6 +86,8 @@ test("the convenio is reviewed from its viewer: validate, or reject with a reaso
   fireEvent.click(await screen.findByRole("button", { name: "Mostrar el detalle de ACME" }));
   fireEvent.click(await screen.findByRole("button", { name: "Ver convenio" }));
   fireEvent.click(await screen.findByRole("button", { name: "Validar convenio" }));
+  expect(llamadas.some((l) => l.path === "/documentos/70/validar")).toBe(false);
+  await terminarAviso("El convenio: se valida en unos segundos.");
   expect(await screen.findByText("Convenio y empresa validados correctamente.")).toBeInTheDocument();
   expect(llamadas.some((l) => l.path === "/documentos/70/validar")).toBe(true);
 
@@ -94,6 +96,7 @@ test("the convenio is reviewed from its viewer: validate, or reject with a reaso
   const dialogo = await screen.findByRole("dialog", { name: "Rechazar convenio" });
   fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "Falta la firma" } });
   fireEvent.click(within(dialogo).getByRole("button", { name: "Rechazar convenio" }));
+  await terminarAviso("El convenio: se rechaza en unos segundos.");
   await screen.findByText("Convenio rechazado. La empresa debe subir uno nuevo.");
   expect(llamadas.find((l) => l.path === "/documentos/70/rechazar").body).toEqual({ motivo: "Falta la firma" });
 });

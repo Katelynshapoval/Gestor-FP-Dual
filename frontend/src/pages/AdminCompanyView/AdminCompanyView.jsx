@@ -9,7 +9,7 @@ import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 
 import { signedBadgeClass } from "../../components/ui/cardStyles";
-import { datosGuardados, esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
+import { datosGuardados, getJSON } from "../../utils/api.js";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
 
 import CompanyCard from "./components/CompanyCard";
@@ -18,7 +18,7 @@ import MotivoDialog from "../../components/ui/MotivoDialog.jsx";
 import PageHeader from "../../components/ui/PageHeader";
 import PaginationBar, { paginate, usePageClamp } from "../../components/ui/PaginationBar";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
-import { avisarValidado } from "../../utils/validarDocumento.js";
+import { rechazarConDeshacer, validarConDeshacer } from "../../utils/validarDocumento.js";
 
 // One convenio state per company, the same one its card shows.
 export function estadoConvenio(c) {
@@ -43,7 +43,7 @@ const AdminCompanyView = () => {
   const [expandedCards, setExpandedCards] = useState(new Set());
   const [viewingConvenio, setViewingConvenio] = useState(null);
   const [rejectingConvenio, setRejectingConvenio] = useState(false);
-  const [convenioBusy, setConvenioBusy] = useState(false);
+  const convenioBusy = false;
   const [reloadToken, setReloadToken] = useState(0);
 
   const [page, setPage] = useState(1);
@@ -108,46 +108,19 @@ const AdminCompanyView = () => {
 
   // Validation requires the company's signature (Phase 2, D1): the backend
   // explains what is missing and the message is shown as it comes.
-  const handleValidateConvenio = async () => {
-    if (convenioBusy) return;
-    setConvenioBusy(true);
-    try {
-      const data = await postJSON(`/documentos/${viewingConvenio.id_documento_convenio}/validar`, {});
-      const idConvenio = viewingConvenio.id_documento_convenio;
-      avisarValidado(toast, { idDocumento: idConvenio, mensaje: data.message || "Convenio validado.", onHecho: fetchCompanies });
-      setViewingConvenio(null);
-      fetchCompanies();
-    } catch (err) {
-      if (esConflicto(err)) {
-        // Validated, rejected or replaced by someone else meanwhile.
-        toast.warning(mensajeConflicto(err));
-        setViewingConvenio(null);
-        fetchCompanies();
-      } else {
-        toast.error(err.message || "No se pudo validar el convenio.");
-      }
-    } finally {
-      setConvenioBusy(false);
-    }
+  // Sent once the «Deshacer» toast ends, with the email that tells the company
+  // it is validated (utils/diferido.js). Missing signatures come back then.
+  const handleValidateConvenio = () => {
+    validarConDeshacer(toast, { idDocumento: viewingConvenio.id_documento_convenio, nombre: "El convenio", hecho: "Convenio validado.", onHecho: fetchCompanies });
+    setViewingConvenio(null);
   };
 
   // WF-7: the convenio can be rejected from its viewer. The company application
   // itself is not changed (decision D6 is still open).
-  const handleRejectConvenio = async (motivo) => {
-    try {
-      await postJSON(`/documentos/${viewingConvenio.id_documento_convenio}/rechazar`, { motivo });
-    } catch (err) {
-      if (!esConflicto(err)) throw err;
-      toast.warning(mensajeConflicto(err));
-      setRejectingConvenio(false);
-      setViewingConvenio(null);
-      fetchCompanies();
-      return;
-    }
-    toast.success("Convenio rechazado. La empresa debe subir uno nuevo.");
+  const handleRejectConvenio = (motivo) => {
+    rechazarConDeshacer(toast, { idDocumento: viewingConvenio.id_documento_convenio, nombre: "El convenio", motivo, hecho: "Convenio rechazado. La empresa debe subir uno nuevo.", onHecho: fetchCompanies });
     setRejectingConvenio(false);
     setViewingConvenio(null);
-    fetchCompanies();
   };
 
   // Build unique speciality and course options for filter dropdowns

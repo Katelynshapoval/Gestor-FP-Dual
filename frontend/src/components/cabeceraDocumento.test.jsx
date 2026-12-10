@@ -4,7 +4,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import Header from "./layout/Header/Header.jsx";
 import DocumentoItem from "./DocumentoItem.jsx";
-import { iniciarSesion, porFirmar, renderPagina, rutasDeFirma, simularApi } from "../testUtils";
+import { iniciarSesion, porFirmar, terminarAviso, renderPagina, rutasDeFirma, simularApi } from "../testUtils";
 
 // ── Header ──────────────────────────────────────────────────────────────────
 
@@ -154,12 +154,19 @@ describe("document card", () => {
     iniciarSesion({ id: 1, rol: "ADMINISTRADOR" });
     const { llamadas } = simularApi({ "POST /documentos/5/validar": {}, "POST /documentos/5/rechazar": {} });
     renderPagina(<DocumentoItem doc={doc({ id_documento: 5, puede_subir: false, puede_revisar: true })} onRefresh={vi.fn()} />);
+    // Validating waits behind «Deshacer»: nothing is sent and the buttons give way meanwhile.
     fireEvent.click(screen.getByRole("button", { name: "Validar" }));
+    expect(screen.getByText("Se valida en unos segundos…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Validar" })).toBeNull();
+    expect(llamadas).toHaveLength(0);
+    await terminarAviso("Calendario: se valida en unos segundos.");
     expect(await screen.findByText("Documento validado.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Rechazar" }));
     const dialogo = await screen.findByRole("dialog");
     fireEvent.change(within(dialogo).getByRole("textbox"), { target: { value: "Ilegible" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: /Rechazar/ }));
+    expect(llamadas.some((l) => l.path.endsWith("/rechazar"))).toBe(false);
+    await terminarAviso("Calendario: se rechaza en unos segundos.");
     expect(await screen.findByText("Documento rechazado.")).toBeInTheDocument();
     expect(llamadas.find((l) => l.path.endsWith("/rechazar")).body).toEqual({ motivo: "Ilegible" });
   });

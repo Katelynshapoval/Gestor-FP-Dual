@@ -10,7 +10,8 @@ import MotivoDialog from "./ui/MotivoDialog.jsx";
 import { useConfirm, useToast } from "./feedback/ToastProvider.jsx";
 import { FIRMA, tipoContratoLabel } from "../utils/labels.js";
 import { useFirmarDocumentos } from "./firma/FirmarDocumentos.jsx";
-import { avisarValidado, retirarValidacion } from "../utils/validarDocumento.js";
+import { claveDocumento, rechazarConDeshacer, retirarValidacion, validarConDeshacer } from "../utils/validarDocumento.js";
+import { useEsperando } from "../utils/diferido.js";
 
 // One component for every document a user can act on: view (shared PdfViewer),
 // upload/replace, generate/regenerate, sign, and — for staff — validate or
@@ -50,12 +51,14 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
 
   // Runs one action; the error toast keeps the backend's own message
   // (e.g. "Faltan firmas antes de validar: alumno.").
-  const run = async (action, successMessage, { aviso = null } = {}) => {
+  // A validation or rejection waiting behind its «Deshacer» toast.
+  const enEspera = useEsperando(claveDocumento(doc.id_documento));
+
+  const run = async (action, successMessage) => {
     setBusy(true);
     try {
       const data = await action();
-      if (aviso) aviso(data);
-      else toast.success(data?.message || successMessage);
+      toast.success(data?.message || successMessage);
       await refresh();
       return true;
     } catch (err) {
@@ -125,11 +128,10 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
     if (ok) setViewing(false);
   };
 
-  const handleValidar = async () => {
-    const ok = await run(() => postJSON(`/documentos/${doc.id_documento}/validar`, {}), "Documento validado.", {
-      aviso: (data) => avisarValidado(toast, { idDocumento: doc.id_documento, mensaje: data?.message, onHecho: refresh }),
-    });
-    if (ok) setViewing(false);
+  // Sent once the «Deshacer» toast ends (utils/diferido.js).
+  const handleValidar = () => {
+    validarConDeshacer(toast, { idDocumento: doc.id_documento, nombre: doc.nombre, onHecho: refresh });
+    setViewing(false);
   };
 
   // Phase F: back to review, file and signatures kept.
@@ -143,23 +145,10 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
     }
   };
 
-  const handleRechazar = async (motivo) => {
-    // Errors are shown inside the dialog, which then stays open; a conflict
-    // (someone reviewed or replaced it meanwhile) closes it and reloads.
-    try {
-      await postJSON(`/documentos/${doc.id_documento}/rechazar`, { motivo });
-    } catch (err) {
-      if (!esConflicto(err)) throw err;
-      toast.warning(mensajeConflicto(err));
-      setRejecting(false);
-      setViewing(false);
-      await refresh();
-      return;
-    }
-    toast.success("Documento rechazado.");
+  const handleRechazar = (motivo) => {
+    rechazarConDeshacer(toast, { idDocumento: doc.id_documento, nombre: doc.nombre, motivo, onHecho: refresh });
     setRejecting(false);
     setViewing(false);
-    await refresh();
   };
 
   const handleGenerar = async (regenerar) => {
@@ -201,7 +190,8 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
           Retirar validación
         </button>
       )}
-      {doc.puede_revisar && (
+      {doc.puede_revisar && enEspera && <span className="self-center text-sm text-muted">{enEspera}</span>}
+      {doc.puede_revisar && !enEspera && (
         <>
           <button type="button" className="btn btn-danger btn-sm" onClick={() => setRejecting(true)} disabled={busy}>
             Rechazar

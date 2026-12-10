@@ -15,7 +15,8 @@ import { SkeletonCards } from "../../components/ui/Loading.jsx";
 import { listPanelClass } from "../../components/ui/cardStyles";
 import { TONOS } from "../../components/reservas/ReservaResumenBadges.jsx";
 import { useFirmarDocumentos } from "../../components/firma/FirmarDocumentos.jsx";
-import { avisarValidado, retirarValidacion } from "../../utils/validarDocumento.js";
+import { claveDocumento, rechazarConDeshacer, retirarValidacion, validarConDeshacer } from "../../utils/validarDocumento.js";
+import { useEsperando } from "../../utils/diferido.js";
 
 const FILTER_SELECT_CLASS =
   "rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-charcoal-900 outline-none transition-colors duration-150 focus:outline-none focus-visible:border-charcoal-500 focus-visible:ring-2 focus-visible:ring-charcoal-400/25";
@@ -329,12 +330,7 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
                   busy={busyId === itemKey(item)}
                   onView={() => setViewing(item)}
                   onOpenReserva={item.id_reserva ? () => setReservaAbierta(item.id_reserva) : null}
-                  onValidate={() =>
-                    run(itemKey(item), async () => {
-                      const data = await postJSON(`/documentos/${item.id_documento}/validar`, {});
-                      avisarValidado(toast, { idDocumento: item.id_documento, mensaje: data.message, onHecho: reload });
-                    })
-                  }
+                  onValidate={() => validarConDeshacer(toast, { idDocumento: item.id_documento, nombre: item.nombre, onHecho: reload })}
                   onRetirarValidacion={() =>
                     run(itemKey(item), () => retirarValidacion(toast, item.id_documento))
                   }
@@ -363,21 +359,10 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
       <MotivoDialog
         open={Boolean(rejecting)}
         onClose={() => setRejecting(null)}
-        onConfirm={async (motivo) => {
-          try {
-            await postJSON(`/documentos/${rejecting.id_documento}/rechazar`, { motivo });
-          } catch (err) {
-            if (!esConflicto(err)) throw err;
-            toast.warning(mensajeConflicto(err));
-            setRejecting(null);
-            setViewing(null);
-            reload();
-            return;
-          }
-          toast.success("Documento rechazado.");
+        onConfirm={(motivo) => {
+          rechazarConDeshacer(toast, { idDocumento: rejecting.id_documento, nombre: rejecting.nombre, motivo, onHecho: reload });
           setRejecting(null);
           setViewing(null);
-          reload();
         }}
         title={rejecting ? `Rechazar ${rejecting.nombre}` : "Rechazar documento"}
         description="El motivo se muestra a quien tiene que sustituir el documento."
@@ -459,13 +444,10 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
                     type="button"
                     className="btn btn-primary btn-sm"
                     disabled={busyId !== null}
-                    onClick={() =>
-                      run(itemKey(viewing), async () => {
-                        const data = await postJSON(`/documentos/${viewing.id_documento}/validar`, {});
-                        avisarValidado(toast, { idDocumento: viewing.id_documento, mensaje: data.message, onHecho: reload });
-                        setViewing(null);
-                      })
-                    }
+                    onClick={() => {
+                      validarConDeshacer(toast, { idDocumento: viewing.id_documento, nombre: viewing.nombre, onHecho: reload });
+                      setViewing(null);
+                    }}
                   >
                     Validar
                   </button>
@@ -741,6 +723,9 @@ function DocumentRow({
 }
 
 function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onRetirarValidacion, onReject, onGenerate, onRegenerate, onSign, onOpenTemplates }) {
+  // A validation or rejection waiting behind its «Deshacer» toast.
+  const enEspera = useEsperando(claveDocumento(item.id_documento));
+  const revisar = item.puede_revisar && !enEspera;
   const buttons = [];
   // Regenerar is rare and undoes signatures: first and quiet, away from Firmar.
   if (item.puede_regenerar) {
@@ -778,7 +763,7 @@ function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onReti
       </button>,
     );
   }
-  if (item.puede_revisar) {
+  if (revisar) {
     buttons.push(
       <button key="rechazar" type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={onReject}>
         Rechazar
@@ -799,11 +784,18 @@ function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onReti
       </button>,
     );
   }
-  if (item.puede_revisar) {
+  if (revisar) {
     buttons.push(
       <button key="validar" type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={onValidate}>
         Validar
       </button>,
+    );
+  }
+  if (item.puede_revisar && enEspera) {
+    buttons.push(
+      <span key="espera" className="text-sm text-muted">
+        {enEspera}
+      </span>,
     );
   }
   if (!buttons.length) return null;

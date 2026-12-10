@@ -4,7 +4,7 @@
 // regenerate after confirming, go to templates).
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import Seguimiento from "./Seguimiento.jsx";
-import { FIRMA_PRUEBA, iniciarSesion, porFirmar, renderPagina, rutasDeFirma, simularApi } from "../../testUtils";
+import { FIRMA_PRUEBA, iniciarSesion, terminarAviso, porFirmar, renderPagina, rutasDeFirma, simularApi } from "../../testUtils";
 
 const item = (extra) => ({
   clave: "CV", nombre: "CV", contexto: "solicitud_alumno", id_documento: 1, id_solicitud_alumno: 40,
@@ -71,6 +71,7 @@ test("validate and sign act on that document and reload the list", async () => {
   });
   renderPagina(<Seguimiento />);
   fireEvent.click(await screen.findByRole("button", { name: "Validar" }));
+  await terminarAviso(/se valida en unos segundos/);
   expect(await screen.findByText("Documento validado correctamente.")).toBeInTheDocument();
   // Signing goes through the dialog: the centre's image, one confirmation.
   fireEvent.click(await screen.findByRole("button", { name: "Firmar" }));
@@ -94,6 +95,7 @@ test("rejecting needs a reason, which is sent", async () => {
   const dialogo = await screen.findByRole("dialog", { name: "Rechazar CV" });
   fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "Falta la firma" } });
   fireEvent.click(within(dialogo).getByRole("button", { name: "Rechazar documento" }));
+  await terminarAviso("CV: se rechaza en unos segundos.");
   expect(await screen.findByText("Documento rechazado.")).toBeInTheDocument();
   expect(llamadas.find((l) => l.path.endsWith("/rechazar")).body).toEqual({ motivo: "Falta la firma" });
 });
@@ -135,6 +137,7 @@ test("a failed action shows the server's message", async () => {
   });
   renderPagina(<Seguimiento />);
   fireEvent.click(await screen.findByRole("button", { name: "Validar" }));
+  await terminarAviso(/se valida en unos segundos/);
   expect(await screen.findByText("Faltan firmas.")).toBeInTheDocument();
 });
 
