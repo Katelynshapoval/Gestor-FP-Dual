@@ -440,7 +440,7 @@ const CompanyCard = ({
     .join(", ");
 
   const innerTabCls = (active) =>
-    `px-4 py-1.5 text-xs font-semibold border-b-2 transition ${
+    `shrink-0 whitespace-nowrap px-4 py-1.5 text-sm font-semibold border-b-2 transition ${
       active
         ? "border-brand-600 text-charcoal-950"
         : "border-transparent text-muted hover:text-charcoal-700"
@@ -452,7 +452,7 @@ const CompanyCard = ({
       <div className={cardHeaderGrid} onClick={() => onToggle(id)}>
         <div className={cardHeaderName}>
           <p className={`${cardNameClass} flex min-w-0 items-start gap-2`}>
-            <PiBuildingsBold aria-hidden="true" className="mt-1 shrink-0 text-charcoal-950" />
+            <PiBuildingsBold aria-hidden="true" className="mt-1 shrink-0 text-charcoal-400" />
             {/* CIF inline with the name, so it sits on the same baseline (like the DNI on student cards). */}
             <span className="min-w-0 break-words">
               {razonSocial}{" "}
@@ -509,7 +509,7 @@ const CompanyCard = ({
         <div className="overflow-hidden">
           <div className={cardBodyClass}>
             {/* Inner tabs */}
-            <div className="flex gap-1 border-b border-surface-200 mb-5">
+            <div className="no-scrollbar mb-5 flex gap-1 overflow-x-auto border-b border-surface-200">
               <button
                 className={innerTabCls(innerTab === "info")}
                 onClick={() => setInnerTab("info")}
@@ -522,7 +522,7 @@ const CompanyCard = ({
               >
                 Reservas
                 {reservations.length > 0 && (
-                  <span className="ml-1 text-xs bg-red-600/10 text-red-700 rounded-full px-1.5 py-0.5">
+                  <span className="ml-1 rounded-full bg-surface-100 px-1.5 py-0.5 text-xs text-charcoal-700">
                     {reservations.length}
                   </span>
                 )}

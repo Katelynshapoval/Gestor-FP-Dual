@@ -12,6 +12,8 @@ import { ACTOR, tipoContratoLabel } from "../../utils/labels.js";
 import PaginationBar from "../../components/ui/PaginationBar";
 import StateCard from "../../components/ui/StateCard.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
+import { listPanelClass } from "../../components/ui/cardStyles";
+import { TONOS } from "../../components/reservas/ReservaResumenBadges.jsx";
 import { useFirmarDocumentos } from "../../components/firma/FirmarDocumentos.jsx";
 
 const FILTER_SELECT_CLASS =
@@ -315,7 +317,7 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
       ) : (
         <>
           <h2 className="sr-only">Documentos encontrados</h2>
-          <div className="space-y-3" aria-busy={loading}>
+          <div className={loading ? "space-y-3" : listPanelClass} aria-busy={loading}>
             {loading ? (
               <SkeletonCards count={4} lines={2} label="Cargando documentos…" />
             ) : (
@@ -608,6 +610,23 @@ function Select({ value, onChange, placeholder, options = [], withCount = false 
   );
 }
 
+// The status of a document as staff see it: amber «Te toca: validar» when the
+// centre has to act, blue «Esperando a la empresa» when someone else does;
+// otherwise (complete, rejected…) the usual state badge.
+const VERBO = { PENDIENTE_GENERACION: "generar", PENDIENTE_VALIDACION: "validar", PENDIENTE_FIRMA: "firmar", PENDIENTE_SUBIDA: "subir" };
+const A_QUIEN = { EMPRESA: "a la empresa", ALUMNO: "al alumno", CENTRO: "al centro" };
+function EstadoParaCentro({ item }) {
+  const de = item.accion_pendiente_de || [];
+  const verbo = VERBO[item.estado_operativo];
+  if (item.estado_operativo !== "RECHAZADO" && verbo && de.length) {
+    const mio = de.includes("CENTRO");
+    const otros = de.filter((a) => a !== "CENTRO").map((a) => A_QUIEN[a] || a.toLowerCase());
+    const texto = mio ? `Te toca: ${verbo}` : `Esperando ${otros.join(" y ")}`;
+    return <span className={`inline-flex max-w-full items-center rounded-md border px-2 py-0.5 text-xs font-medium ${TONOS[mio ? "act" : "wait"]}`}>{texto}</span>;
+  }
+  return <EstadoBadge kind="documento" value={item.estado_operativo} labelOverride={item.estado_operativo_label} />;
+}
+
 function DocumentRow({
   item,
   busy,
@@ -626,7 +645,8 @@ function DocumentRow({
   const date = shortDate(item.fecha);
   const firmas = item.firmas || [];
 
-  // When the responsible party is also the one the document waits on, say it once.
+  // When the responsible party is also the one the document waits on, the
+  // badge already says it.
   const responsable = item.responsable_label;
   const mismoActor = responsable && pending.length === 1 && pending[0].toLowerCase() === responsable.toLowerCase();
   const meta = [
@@ -636,23 +656,18 @@ function DocumentRow({
   ].filter(Boolean);
 
   return (
-    <article className="rounded-lg border border-surface-200 bg-white px-4 py-3 shadow-card">
+    <article className="px-4 py-3">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <h3 className="font-display text-base font-semibold text-charcoal-950">{item.nombre}</h3>
-            <EstadoBadge kind="documento" value={item.estado_operativo} labelOverride={item.estado_operativo_label} />
+            <EstadoParaCentro item={item} />
           </div>
           <p className="mt-0.5 break-words text-sm text-charcoal-800">
             {[lines.title, lines.detail].filter(Boolean).join(" · ")}
           </p>
-          <p className="mt-0.5 break-words text-xs text-muted">
-            {pending.length > 0 && (
-              <span className="font-semibold text-amber-800">Pendiente de {pending.join(", ")}</span>
-            )}
-            {pending.length > 0 && (lines.context || meta.length > 0) && " · "}
-            {[lines.context, ...meta].filter(Boolean).join(" · ")}
-          </p>
+          {/* Who acts is in the badge; here the context in one quiet line. */}
+          <p className="mt-0.5 break-words text-xs text-muted">{[lines.context, ...meta].filter(Boolean).join(" · ")}</p>
           {firmas.length > 0 && (
             <p className="mt-1 text-xs text-muted">
               {firmas.map((firma) => `${firma.rol_label}: ${firma.estado_label}`).join(" · ")}

@@ -144,7 +144,7 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
                       <span
                         className={`flex items-center gap-2 text-sm leading-5 ${activo ? "font-semibold text-charcoal-950" : "font-medium text-charcoal-900"}`}
                       >
-                        <span className="min-w-0 flex-1">{c.nombre}</span>
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.nombre}</span>
                         {activo && sucio && (
                           <span
                             title="Cambios sin guardar"
@@ -197,7 +197,7 @@ function Chips({ variables, usadas, campo, onInsert }) {
           noEnAsunto ? "\nNo se puede usar en el asunto." : ""
         }`;
         return (
-          <li key={v.variable}>
+          <li key={v.variable} className="min-w-0 max-w-full">
             <button
               type="button"
               title={`${ayuda}\nPúlsala o arrástrala al texto.`}
@@ -213,7 +213,7 @@ function Chips({ variables, usadas, campo, onInsert }) {
                 e.dataTransfer.effectAllowed = "copy";
               }}
               onClick={() => onInsert(v)}
-              className={`inline-flex cursor-grab items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium active:cursor-grabbing transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`inline-flex max-w-full cursor-grab items-center gap-1.5 rounded-2xl text-left [overflow-wrap:anywhere] border px-3 py-1 text-sm font-medium active:cursor-grabbing transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-not-allowed disabled:opacity-40 ${
                 falta
                   ? "border-red-300 bg-red-50 text-red-700 hover:border-red-400"
                   : usada
@@ -778,9 +778,7 @@ export default function Correos() {
                       </h2>
                       <p className="m-0 mt-1 text-sm leading-6 text-muted">
                         {detalle.cuando}{" "}
-                        <span className="whitespace-nowrap">
-                          Para: {detalle.destinatario}.
-                        </span>
+                        <span className="block">Para: {detalle.destinatario}.</span>
                       </p>
                       <p className="m-0 mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-charcoal-500">
                         <span>

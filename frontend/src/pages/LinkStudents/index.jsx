@@ -5,9 +5,9 @@ import StudentCard from "./components/StudentCard";
 import { useLinkStudents } from "./hooks/useLinkStudents";
 import PageHeader from "../../components/ui/PageHeader";
 import PaginationBar, { paginate, usePageClamp } from "../../components/ui/PaginationBar";
-import { ReservaIconLegend } from "../../components/reservas/ReservaResumenBadges.jsx";
 import StateCard from "../../components/ui/StateCard.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
+import { listPanelClass } from "../../components/ui/cardStyles";
 
 // What a company sees instead of the list when it cannot reserve yet (WF-14).
 const COMPANY_STATE = {
@@ -162,7 +162,7 @@ const LinkStudents = () => {
             </StateCard>
           ) : (
             <>
-              {!isEmpresa && <ReservaIconLegend className="px-1" />}
+              <div className={listPanelClass}>
               {pageItems.map((r) => (
                 <StudentCard
                   key={r.id_solicitud_alumno}
@@ -181,6 +181,7 @@ const LinkStudents = () => {
                   busqueda={filters.q}
                 />
               ))}
+              </div>
               <PaginationBar
                 pagination={pagination}
                 page={pagination.page}

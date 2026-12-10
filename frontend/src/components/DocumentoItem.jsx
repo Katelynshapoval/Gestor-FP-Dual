@@ -169,8 +169,9 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
 
   return (
     <article className={compact ? "py-3" : "px-4 py-4"}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
+      {/* The badge drops below the name when the row is too narrow for both. */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <p className="text-sm font-semibold text-charcoal-950">{doc.nombre}</p>
           {context && <p className="mt-1 text-xs leading-5 text-muted">{context}</p>}
         </div>

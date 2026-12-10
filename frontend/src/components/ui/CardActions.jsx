@@ -36,10 +36,11 @@ export default function CardActions({ nombre, expanded, onToggle, onEdit = null 
 }
 
 // Card header grid: name on the left, the actions always top right; the
-// badges go beside the name from sm up and on their own row below it on
+// badges go beside the name from sm up (at most two fifths of the row, so a
+// long company name in a badge never squeezes the name) and on their own row below it on
 // phones. Give the name, badges and actions these classes.
 export const cardHeaderGrid =
-  "grid cursor-pointer select-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3 transition-colors duration-150 sm:grid-cols-[minmax(12rem,1fr)_minmax(0,auto)_auto] sm:items-center sm:gap-x-4";
+  "grid cursor-pointer select-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3 transition-colors duration-150 sm:grid-cols-[minmax(12rem,3fr)_minmax(0,2fr)_auto] sm:items-center sm:gap-x-4";
 export const cardHeaderName = "min-w-0";
 export const cardHeaderBadges =
   "col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:justify-end";

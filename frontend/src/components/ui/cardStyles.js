@@ -1,5 +1,9 @@
-export const cardClass =
-  "mb-2 overflow-hidden rounded-lg border border-surface-200 bg-white shadow-card transition-[box-shadow,border-color] duration-200 ease-out hover:border-surface-300 hover:shadow-card-hover animate-rise-in";
+// A row of a staff list (Alumnos, Empresas). Rows sit in one panel
+// (listPanelClass) separated by lines; an open row is tinted.
+export const cardClass = "bg-white transition-colors duration-150 ease-out first:rounded-t-lg last:rounded-b-lg";
+
+export const listPanelClass =
+  "divide-y divide-surface-200 rounded-lg border border-surface-200 bg-white";
 
 export const cardBodyClass =
   "border-t border-surface-200 px-4 py-5 animate-fade-in";

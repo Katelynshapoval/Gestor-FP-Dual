@@ -352,7 +352,7 @@ const StudentCard = ({
 
             {(isEmpresa || innerTab === "info") && (
               <div
-                className={`grid grid-cols-1 gap-6 ${isEmpresa ? "md:grid-cols-2" : "md:grid-cols-[1.2fr_1fr]"}`}
+                className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${isEmpresa ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"}`}
               >
                 <div className="space-y-5">
                   <DatosRapidos r={r} />

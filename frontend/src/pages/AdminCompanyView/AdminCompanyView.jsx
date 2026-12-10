@@ -8,7 +8,7 @@ import FilterBar, { FilterSelect, SearchField, countLabel } from "../../componen
 import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 
-import { signedBadgeClass } from "../../components/ui/cardStyles";
+import { listPanelClass, signedBadgeClass } from "../../components/ui/cardStyles";
 import { datosGuardados, esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
 
@@ -234,7 +234,7 @@ const AdminCompanyView = () => {
   if (loading)
     return (
       <div className="page-container space-y-6">
-        <PageHeader
+        <PageHeader
           title="Empresas"
           subtitle="Solicitudes de empresa, convenios, ciclos y plazas, tutores y cambios de datos."
         />
@@ -256,7 +256,7 @@ const AdminCompanyView = () => {
 
   return (
     <div className="page-container space-y-6">
-      <PageHeader
+      <PageHeader
         title="Empresas"
         subtitle="Solicitudes de empresa, convenios, ciclos y plazas, tutores y cambios de datos."
         actions={
@@ -368,6 +368,8 @@ const AdminCompanyView = () => {
                 ) : null}
               </div>
             )}
+            {companyPage.length > 0 && (
+            <div className={listPanelClass}>
             {companyPage.map((empresa) => (
               <CompanyCard
                 key={empresa.id_solicitud_empresa}
@@ -384,6 +386,8 @@ const AdminCompanyView = () => {
                 onUpdated={refreshCompanyData}
               />
             ))}
+            </div>
+            )}
             <PaginationBar
               pagination={companyPagination}
               page={companyPagination.page}

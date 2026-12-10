@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import ReservaDetalle from "../../components/reservas/ReservaDetalle.jsx";
-import ReservaResumenBadges, { ReservaIconLegend } from "../../components/reservas/ReservaResumenBadges.jsx";
+import ReservaResumenBadges from "../../components/reservas/ReservaResumenBadges.jsx";
 import FilterBar, { FilterSelect, SearchField, countLabel } from "../../components/ui/FilterBar.jsx";
 import { useUrlFilters } from "../../hooks/useUrlFilters.js";
 import { coincide } from "../../utils/busqueda.js";
@@ -35,36 +35,31 @@ const GRUPOS = [
   ["canceladas", "Canceladas"],
 ];
 
+// One row of a group: alumno · empresa · what is missing · action. The
+// columns line up across rows from lg up; below that the row stacks. Names
+// wrap (never cut off) however long they are.
 const FilaReserva = ({ r, onOpen }) => (
-  <div className="flex flex-col gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 text-sm md:flex-row md:items-center md:justify-between">
-    <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-      <div className="min-w-0">
-        <p className="truncate font-medium text-charcoal-950" title={r.alumno || undefined}>{r.alumno}</p>
-        <p className="break-words text-xs text-muted">
-          {r.dni_alumno} · {r.especialidad}
-        </p>
-      </div>
-      <div className="min-w-0">
-        <p className="truncate font-medium text-charcoal-950" title={r.empresa || undefined}>{r.empresa}</p>
-        <p className="break-words text-xs text-muted">
-          {[r.convocatoria, tipoContratoLabel(r.tipo_contrato), r.tutor_nombre && `Tutor: ${r.tutor_nombre}`].filter(Boolean).join(" · ")}
-        </p>
-      </div>
+  <li className="grid grid-cols-1 gap-x-4 gap-y-2 px-4 py-3 text-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,15rem)_auto] lg:items-center">
+    <div className="min-w-0">
+      <p className="m-0 break-words font-medium text-charcoal-950">{r.alumno}</p>
+      <p className="m-0 break-words text-xs text-muted">{[r.dni_alumno, r.especialidad].filter(Boolean).join(" · ")}</p>
     </div>
-    {/* Fixed width from md up, so the alumno / empresa columns line up on
-        every row however many status icons a reserva shows. */}
-    <div className="flex flex-wrap items-center gap-3 md:w-[15rem] md:shrink-0 md:justify-end">
-      <ReservaResumenBadges compact estado={r.estado_reserva} resumen={r.documentos_resumen} />
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm w-fit"
-        onClick={() => onOpen(r.id_reserva)}
-        aria-label={`Gestionar la reserva de ${r.alumno} en ${r.empresa}`}
-      >
-        Gestionar reserva
-      </button>
+    <div className="min-w-0">
+      <p className="m-0 break-words font-medium text-charcoal-950">{r.empresa}</p>
+      <p className="m-0 break-words text-xs text-muted">
+        {[r.convocatoria, tipoContratoLabel(r.tipo_contrato), r.tutor_nombre && `Tutor: ${r.tutor_nombre}`].filter(Boolean).join(" · ")}
+      </p>
     </div>
-  </div>
+    <ReservaResumenBadges compact estado={r.estado_reserva} resumen={r.documentos_resumen} />
+    <button
+      type="button"
+      className="btn btn-secondary btn-sm w-fit lg:justify-self-end"
+      onClick={() => onOpen(r.id_reserva)}
+      aria-label={`Gestionar la reserva de ${r.alumno} en ${r.empresa}`}
+    >
+      Gestionar
+    </button>
+  </li>
 );
 
 const ReservasLista = ({ reservations, onReservationUpdate, activaNombre }) => {
@@ -156,16 +151,17 @@ const ReservasLista = ({ reservations, onReservationUpdate, activaNombre }) => {
         </div>
       ) : (
         <div className="space-y-6">
-          <ReservaIconLegend className="px-1" />
           {GRUPOS.map(([key, titulo]) =>
             grupos[key]?.length ? (
               <section key={key} className="space-y-2" aria-label={titulo}>
-                <h2 className="text-sm font-semibold text-charcoal-900">
-                  {titulo} ({grupos[key].length})
+                <h2 className="m-0 text-sm font-semibold text-charcoal-900">
+                  {titulo} <span className="font-normal text-muted">· {grupos[key].length}</span>
                 </h2>
-                {grupos[key].map((r) => (
-                  <FilaReserva key={r.id_reserva} r={r} onOpen={setAbierta} />
-                ))}
+                <ul className="m-0 list-none divide-y divide-surface-200 rounded-lg border border-surface-200 bg-white p-0">
+                  {grupos[key].map((r) => (
+                    <FilaReserva key={r.id_reserva} r={r} onOpen={setAbierta} />
+                  ))}
+                </ul>
               </section>
             ) : null,
           )}

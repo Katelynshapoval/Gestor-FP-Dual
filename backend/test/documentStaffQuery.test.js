@@ -137,6 +137,7 @@ test('reservation badges: annex and calendar state, with the signatures still mi
   assert.equal(out[8].anexo.clave, 'ANEXO_III');
   assert.equal(out[8].anexo.id_documento, 5);
   assert.deepEqual(out[8].anexo.firmas_pendientes.sort(), ['ALUMNO', 'GESTOR']);
+  assert.deepEqual([...out[8].anexo.pendiente_de].sort(), ['ALUMNO', 'CENTRO'], 'who acts next (CENTRO for the centre)');
   assert.equal(out[9].anexo, null);
   assert.equal(out[9].calendario.id_documento, null);
 });

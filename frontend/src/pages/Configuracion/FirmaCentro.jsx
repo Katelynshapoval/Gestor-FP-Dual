@@ -108,8 +108,8 @@ export default function FirmaCentro() {
         coordinador pulsa Firmar.
       </SeccionIntro>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <section className="form-card mb-0">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+        <section className="form-card mb-0 min-w-0">
           <h2 className="form-section-title">Firma actual</h2>
           {actual ? (
             <>
@@ -132,7 +132,7 @@ export default function FirmaCentro() {
           )}
         </section>
 
-        <section className="form-card mb-0">
+        <section className="form-card mb-0 min-w-0">
           <h2 className="form-section-title">{actual ? "Sustituir la imagen" : "Subir la imagen"}</h2>
           <p className="-mt-1 mb-4 text-sm leading-6 text-muted">
             Un PNG o JPG con la firma y el sello juntos, como quedan en papel. Cuanto más ajustada al dibujo, mejor.

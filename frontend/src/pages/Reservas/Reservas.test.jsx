@@ -63,7 +63,7 @@ describe("list", () => {
     renderPagina(<Reservas />);
     await screen.findByText("Alumno 1");
     const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(titulos).toEqual(["Anexo pendiente de validar (2)", "Confirmadas (1)"]);
+    expect(titulos).toEqual(["Anexo pendiente de validar · 2", "Confirmadas · 1"]);
     expect(screen.queryByText("Alumno 4")).toBeNull();
     fireEvent.change(screen.getByLabelText("Convocatoria"), { target: { value: "todas" } });
     expect(await screen.findByText("Alumno 4")).toBeInTheDocument();

@@ -595,6 +595,9 @@ async function reservaDocSummary(reservas) {
       estado_operativo: derived.estado_operativo,
       estado_operativo_label: derived.estado_operativo_label,
       firmas_pendientes: derived.firmas.filter((f) => f.estado !== "FIRMADO").map((f) => f.rol),
+      // Who has to act next (CENTRO, EMPRESA, ALUMNO…): the lists colour the
+      // step by whether it is the viewer's turn.
+      pendiente_de: derived.accion_pendiente_de,
     };
   };
   for (const r of reservas) {

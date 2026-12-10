@@ -242,15 +242,16 @@ Los estados se muestran con etiquetas de color: **verde** = correcto o terminado
 
 En cada documento también se indica **quién tiene que actuar** (por ejemplo «Pendiente del alumno: subir Anexo DGA») y, si lleva firmas, el estado de cada una: **Firmado** o **Sin firmar**.
 
-**Iconos de las reservas.** En las listas del personal del centro (Reservas, Alumnos y Empresas), el estado de una reserva se resume con tres iconos redondos:
+**Lo que falta en cada reserva.** En las listas del personal del centro (Reservas, Alumnos y Empresas), cada reserva dice con palabras **solo lo que falta**, por ejemplo «Falta el tipo de contrato» o «Calendario: falta la empresa». El color indica a quién le toca:
 
-| Icono | Indica |
-| --- | --- |
-| 🤝 Apretón de manos | Estado de la reserva |
-| 📄 Documento con firma | Estado del Anexo II o III |
-| 📅 Calendario | Estado del Calendario |
+| Color | Significa | Ejemplo |
+| --- | --- | --- |
+| Amarillo | Te toca a ti (el centro) | «Anexo II: validar» |
+| Azul | Se espera a otra persona | «Anexo II: falta la firma del alumno» |
+| Rojo | Rechazado | «Anexo II: rechazado, lo sustituye la empresa» |
+| Verde | No falta nada | «Al día» |
 
-El color sigue la regla de antes (verde, amarillo, rojo, gris). **Pasa el ratón por encima del icono (o tócalo en el móvil) para ver el texto completo**, por ejemplo «Anexo: falta tipo de contrato».
+En **Documentos** la misma regla: «Te toca: validar» (amarillo) o «Esperando a la empresa» (azul).
 
 <a id="firmar-documentos"></a>
 ### Firmar documentos
@@ -718,14 +719,14 @@ Menú **«Reservas»**. Las reservas aparecen **agrupadas por lo que necesitan a
 6. Confirmadas
 7. Canceladas
 
-Puedes buscar por alumno, DNI/NIE, empresa o tutor y filtrar por convocatoria, situación y especialidad. A la derecha de cada fila están los [iconos de estado](#estados) y el botón **«Gestionar reserva»**.
+Puedes buscar por alumno, DNI/NIE, empresa o tutor y filtrar por convocatoria, situación y especialidad. A la derecha de cada fila se ve [lo que falta](#estados) y el botón **«Gestionar»**.
 
-![Página Reservas agrupada por situación, con iconos de estado y el botón Gestionar reserva](manual/imagenes/reservas.png)
-_Lista de reservas. Pasa el ratón por un icono para ver qué significa._
+![Página Reservas agrupada por situación; cada fila dice lo que falta y tiene el botón Gestionar](manual/imagenes/reservas.png)
+_Lista de reservas: cada fila dice lo que falta; amarillo si le toca al centro, azul si se espera a otra persona._
 
 #### El panel de la reserva
 
-**«Gestionar reserva»** abre una ventana con todo lo de esa reserva. Es la misma ventana desde Alumnos, Empresas, Reservas o Documentos:
+**«Gestionar»** (en Alumnos, Empresas y Documentos, **«Gestionar reserva»**) abre una ventana con todo lo de esa reserva. Es la misma ventana desde Alumnos, Empresas, Reservas o Documentos:
 
 - **Arriba**, el alumno, la empresa, la especialidad, la convocatoria y el estado de la reserva (y el motivo, si está cancelada).
 - **A la izquierda**, los documentos de la reserva (Anexo II o III y Calendario) y, si los hay, el historial de versiones anteriores.
@@ -815,7 +816,7 @@ _Seguimiento de documentos._
 
 **Filtros:** Buscar (alumno, empresa, DNI o CIF), Convocatoria, Documento, Estado y **Acción pendiente de** (Centro, Empresa, Alumno o Ninguna). **«Más filtros»** añade Alumno, Empresa, Especialidad y Contexto.
 
-Cada documento muestra el **Responsable**, el **Origen** (subido o generado y por quién) y de quién está **Pendiente**. Los botones dependen del estado: **«Ver»**, **«Generar»**, **«Regenerar»**, **«Firmar»**, **«Validar»** y **«Rechazar»**. Si el documento pertenece a una reserva, **«Gestionar reserva»** abre su panel.
+Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«Esperando al alumno»** (azul). Debajo se ven el **Responsable** y el **Origen** (subido o generado y por quién). Los botones dependen del estado: **«Ver»**, **«Generar»**, **«Regenerar»**, **«Firmar»**, **«Validar»** y **«Rechazar»**. Si el documento pertenece a una reserva, **«Gestionar reserva»** abre su panel.
 
 **Tarea habitual: revisar lo que espera al centro**
 
