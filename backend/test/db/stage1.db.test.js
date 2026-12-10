@@ -352,7 +352,11 @@ test('DB-10: the backend maps the refusal to HTTP 409 (places taken meanwhile)',
 });
 
 test('rollback restores the 016 schema; 017 can then be applied again', opts, async () => {
-  for (const v of ['028', '027', '026', '025', '024', '023', '022', '021', '020', '019', '018']) {
+  // Every migration after 017, newest first, read from db/rollback so a new
+  // migration is included without editing this list.
+  const posteriores = require('node:fs').readdirSync(path.join(BACKEND, '..', 'db', 'rollback'))
+    .map((f) => f.slice(0, 3)).filter((v) => /^\d{3}$/.test(v) && v > '017').sort().reverse();
+  for (const v of posteriores) {
     const back = verifyDb('rollback', v);
     assert.ok(back.ok, `rollback ${v}\n${back.out}`);
   }
