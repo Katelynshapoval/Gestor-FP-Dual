@@ -8,7 +8,7 @@ function turnoLabel(turno) {
 const SpecialitySelector = ({ dataSpecialities, selected, onToggle, onAmountChange, error }) => (
   <fieldset className="field" aria-describedby={error ? "campo-especialidades-error" : undefined}>
     <legend className="mb-1 block text-sm font-semibold text-charcoal-800">
-      Ciclos y plazas<span aria-hidden="true" className="ml-0.5 text-brand-700">*</span>
+      Ciclos y plazas<span aria-hidden="true" className="ml-0.5 text-charcoal-950">*</span>
       <span className="sr-only"> (obligatorio)</span>
     </legend>
     <p className="mb-3 text-xs leading-5 text-muted">Marca los ciclos que os interesan e indica cuántos alumnos podéis acoger en cada uno.</p>

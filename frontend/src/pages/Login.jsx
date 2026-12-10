@@ -221,11 +221,11 @@ const Login = () => {
             Administración: correo electrónico · Empresas: CIF · Alumnos: DNI/NIE
           </p>
           <p className="text-center text-xs">
-            <Link to="/recuperar-contrasena" className="font-semibold text-brand-700 underline">
+            <Link to="/recuperar-contrasena" className="font-semibold text-charcoal-950 underline">
               ¿Has olvidado tu contraseña?
             </Link>
             <span className="mx-2 text-muted">·</span>
-            <Link to="/ayuda" className="font-semibold text-brand-700 underline">
+            <Link to="/ayuda" className="font-semibold text-charcoal-950 underline">
               Ayuda
             </Link>
           </p>

@@ -72,7 +72,7 @@ export default function TiposDocumento() {
       <SeccionIntro>
         Los documentos que se piden en cada solicitud y reserva, quién los firma y con qué plantilla se generan.
         Cada uno forma parte de un paso del proceso; lo que se puede cambiar es su plantilla, en{" "}
-        <Link to={PLANTILLAS} className="font-medium text-brand-700 underline underline-offset-2">
+        <Link to={PLANTILLAS} className="font-medium text-charcoal-950 underline underline-offset-2">
           Documentos › Plantillas
         </Link>
         .

@@ -134,12 +134,12 @@ export const Stepper = ({ steps, current, onGoTo }) => (
               disabled={!done}
               aria-current={active ? "step" : undefined}
               aria-label={`Paso ${i + 1}: ${s.title}${done ? " (completado, volver a este paso)" : active ? " (actual)" : ""}`}
-              className="group relative z-10 flex flex-col items-center rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-default"
+              className="group relative z-10 flex flex-col items-center rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-default"
             >
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors duration-150 ${
                   done
-                    ? "border-brand-600 bg-white text-brand-700 group-hover:bg-brand-50"
+                    ? "border-brand-600 bg-white text-charcoal-950 group-hover:bg-surface-100"
                     : active
                       ? "border-brand-600 bg-brand-600 text-white ring-4 ring-brand-100"
                       : "border-surface-300 bg-white text-muted"
@@ -198,7 +198,7 @@ export const ErrorSummary = ({ errors, labels }) => {
 
 const RequiredMark = () => (
   <>
-    <span aria-hidden="true" className="ml-0.5 text-brand-700">
+    <span aria-hidden="true" className="ml-0.5 text-charcoal-950">
       *
     </span>
     <span className="sr-only"> (obligatorio)</span>

@@ -265,7 +265,7 @@ const EspecialidadList = ({
 };
 
 const iconBtnClass =
-  "flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-40";
+  "flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-not-allowed disabled:opacity-40";
 
 // One line: ciclo, places, confirm, cancel.
 function AddRow({ missing, newEspId, newCantidad, setNewEspId, setNewCantidad, saving, onAdd, onCancel }) {
@@ -442,7 +442,7 @@ const CompanyCard = ({
   const innerTabCls = (active) =>
     `px-4 py-1.5 text-xs font-semibold border-b-2 transition ${
       active
-        ? "border-brand-600 text-brand-700"
+        ? "border-brand-600 text-charcoal-950"
         : "border-transparent text-muted hover:text-charcoal-700"
     }`;
 
@@ -452,7 +452,7 @@ const CompanyCard = ({
       <div className={cardHeaderGrid} onClick={() => onToggle(id)}>
         <div className={cardHeaderName}>
           <p className={`${cardNameClass} flex min-w-0 items-start gap-2`}>
-            <PiBuildingsBold aria-hidden="true" className="mt-1 shrink-0 text-brand-600" />
+            <PiBuildingsBold aria-hidden="true" className="mt-1 shrink-0 text-charcoal-950" />
             {/* CIF inline with the name, so it sits on the same baseline (like the DNI on student cards). */}
             <span className="min-w-0 break-words">
               {razonSocial}{" "}
@@ -656,7 +656,7 @@ const CompanyCard = ({
                             onClick={() => onViewConvenio(empresa)}
                             className="btn btn-secondary btn-sm"
                           >
-                            <PiFileTextBold aria-hidden="true" className="text-brand-600" />
+                            <PiFileTextBold aria-hidden="true" className="text-charcoal-950" />
                             Ver convenio
                           </button>
                           {convenioStatus === "pendiente" && (

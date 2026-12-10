@@ -19,7 +19,7 @@ const TEXTO =
 
 const SEGMENTO = {
   variable:
-    "rounded-[3px] bg-brand-50 text-brand-800 shadow-[0_0_0_1px_#ffcfc9]",
+    "rounded-[3px] bg-surface-100 text-charcoal-950 shadow-[0_0_0_1px_#ffcfc9]",
   bloque: "rounded-[3px] bg-amber-50 text-amber-800 shadow-[0_0_0_1px_#fde68a]",
   desconocida:
     "rounded-[3px] bg-red-50 text-red-700 underline decoration-red-400 decoration-wavy underline-offset-4",
@@ -106,7 +106,7 @@ const PlantillaCampo = forwardRef(function PlantillaCampo(
         lang="es"
         aria-invalid={invalido || undefined}
         aria-describedby={describedBy}
-        className={`${TEXTO} relative block w-full resize-none overflow-hidden rounded-lg bg-transparent text-transparent caret-charcoal-950 outline-none selection:bg-brand-200/50 selection:text-transparent placeholder:italic placeholder:text-charcoal-400`}
+        className={`${TEXTO} relative block w-full resize-none overflow-hidden rounded-lg bg-transparent text-transparent caret-charcoal-950 outline-none selection:bg-surface-300/60 selection:text-transparent placeholder:italic placeholder:text-charcoal-400`}
         onKeyDown={
           unaLinea ? (e) => e.key === "Enter" && e.preventDefault() : undefined
         }

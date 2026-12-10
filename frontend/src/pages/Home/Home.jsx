@@ -53,14 +53,14 @@ function Home() {
             <li key={c.to}>
               <Link
                 to={c.to}
-                className="group flex h-full min-w-0 flex-col rounded-lg border border-surface-200 bg-white p-6 shadow-card outline-none transition-[border-color,box-shadow] duration-150 ease-out hover:border-brand-200 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                className="group flex h-full min-w-0 flex-col rounded-lg border border-surface-200 bg-white p-6 shadow-card outline-none transition-[border-color,box-shadow] duration-150 ease-out hover:border-charcoal-300 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
               >
-                <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-700">
+                <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg border border-surface-200 bg-surface-100 text-charcoal-950">
                   <c.Icon aria-hidden="true" className="h-[18px] w-[18px]" />
                 </span>
                 <span className="mb-2 font-display text-lg font-semibold text-charcoal-950">{c.title}</span>
                 <span className="mb-5 text-sm leading-6 text-muted">{c.desc}</span>
-                <span className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-brand-700">
+                <span className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-charcoal-950">
                   {cerrado ? "Ver el formulario (plazo cerrado)" : c.cta}
                   <PiArrowRightBold aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none" />
                 </span>

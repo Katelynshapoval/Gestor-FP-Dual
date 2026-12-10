@@ -1,6 +1,15 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 
+// Roboto from our own server (not Google's): no visitor data goes to a third
+// party. Only the weights the app uses; latin-ext downloads only if a page
+// shows a character outside Spanish/English.
+import "@fontsource/roboto/latin-400.css";
+import "@fontsource/roboto/latin-500.css";
+import "@fontsource/roboto/latin-700.css";
+import "@fontsource/roboto/latin-ext-400.css";
+import "@fontsource/roboto/latin-ext-500.css";
+import "@fontsource/roboto/latin-ext-700.css";
 import App from "./App";
 import { arrancar } from "./paginas.js";
 

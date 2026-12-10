@@ -93,8 +93,8 @@ const Tabs = ({ label, tabs, value, onChange, children, className = "" }) => {
               aria-controls={`${base}-panel`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(t.id)}
-              className={`relative -mb-px inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-md border-b-2 px-3 sm:px-4 py-2.5 text-sm font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
-                selected ? "text-brand-700" : "text-muted hover:bg-surface-100/70 hover:text-charcoal-900"
+              className={`relative -mb-px inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-md border-b-2 px-3 sm:px-4 py-2.5 text-sm font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-charcoal-900/25 ${
+                selected ? "text-charcoal-950" : "text-muted hover:bg-surface-100/70 hover:text-charcoal-900"
               } ${selected && !bar ? "border-brand-600" : "border-transparent"}`}
             >
               {t.label}

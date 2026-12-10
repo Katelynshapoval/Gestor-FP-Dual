@@ -485,7 +485,7 @@ function Section({ title, Icon, children }) {
   return (
     <section>
       <h3 className="mb-3 mt-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-        {Icon && <Icon aria-hidden="true" className="h-4 w-4 text-brand-700" />}
+        {Icon && <Icon aria-hidden="true" className="h-4 w-4 text-charcoal-950" />}
         {title}
       </h3>
       {children}
@@ -498,7 +498,7 @@ function Card({ title, Icon, children }) {
   return (
     <section className="rounded-lg border border-surface-200 bg-white p-4">
       <h3 className="mb-3 mt-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted">
-        {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5 text-brand-700" />}
+        {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5 text-charcoal-950" />}
         {title}
       </h3>
       {children}

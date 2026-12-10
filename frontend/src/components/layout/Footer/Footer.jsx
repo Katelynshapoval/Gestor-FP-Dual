@@ -13,7 +13,7 @@ function Footer() {
           <span className="text-muted">C/ María Auxiliadora, 13</span>
 
           <a
-            className="text-muted transition-colors duration-150 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300/70"
+            className="text-muted transition-colors duration-150 hover:text-charcoal-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
             href="/"
           >
             Contacto

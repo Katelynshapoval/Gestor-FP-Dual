@@ -5,6 +5,9 @@
   --color-muted: #686b73;
   --color-foreground: #171716;
   --color-border: #e8e6df;
+  /* Ink: main buttons, links, focus, checked controls. The school red
+     (--color-brand) is identity only: logo, menu, page and tab markers. */
+  --color-ink: #1c1c1a;
 
   /* Motion (same curves as transitionTimingFunction in tailwind.config.cjs) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

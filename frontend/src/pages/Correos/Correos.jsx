@@ -132,7 +132,7 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
                       aria-current={activo ? "page" : undefined}
                       onClick={() => onSelect(c.clave)}
                       className={`group relative flex w-full flex-col gap-0.5 px-4 py-2 text-left transition-colors duration-150 ${
-                        activo ? "bg-brand-50" : "hover:bg-surface-50"
+                        activo ? "bg-surface-100" : "hover:bg-surface-50"
                       }`}
                     >
                       {activo && (
@@ -142,7 +142,7 @@ function ListaCorreos({ correos, seleccionada, onSelect, sucio }) {
                         />
                       )}
                       <span
-                        className={`flex items-center gap-2 text-sm leading-5 ${activo ? "font-semibold text-brand-800" : "font-medium text-charcoal-900"}`}
+                        className={`flex items-center gap-2 text-sm leading-5 ${activo ? "font-semibold text-charcoal-950" : "font-medium text-charcoal-900"}`}
                       >
                         <span className="min-w-0 flex-1">{c.nombre}</span>
                         {activo && sucio && (
@@ -213,12 +213,12 @@ function Chips({ variables, usadas, campo, onInsert }) {
                 e.dataTransfer.effectAllowed = "copy";
               }}
               onClick={() => onInsert(v)}
-              className={`inline-flex cursor-grab items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium active:cursor-grabbing transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`inline-flex cursor-grab items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium active:cursor-grabbing transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-not-allowed disabled:opacity-40 ${
                 falta
                   ? "border-red-300 bg-red-50 text-red-700 hover:border-red-400"
                   : usada
-                    ? "border-brand-200 bg-brand-50 text-brand-800 hover:border-brand-400"
-                    : "border-surface-200 bg-white text-charcoal-800 hover:border-brand-300 hover:bg-brand-50/60 hover:text-brand-800"
+                    ? "border-surface-200 bg-surface-100 text-charcoal-950 hover:border-charcoal-300"
+                    : "border-surface-200 bg-white text-charcoal-800 hover:border-charcoal-300 hover:bg-surface-100 hover:text-charcoal-950"
               }`}
             >
               {usada ? (
@@ -233,7 +233,7 @@ function Chips({ variables, usadas, campo, onInsert }) {
               {v.obligatoria && (
                 <span
                   aria-hidden="true"
-                  className={falta ? "text-red-600" : "text-brand-600"}
+                  className={falta ? "text-red-600" : "text-charcoal-950"}
                 >
                   *
                 </span>
@@ -767,7 +767,7 @@ export default function Correos() {
                 >
                   <header className="flex flex-col gap-4 border-b border-surface-200 px-5 py-5 sm:flex-row sm:items-start sm:justify-between md:px-6">
                     <div className="min-w-0">
-                      <div className="mb-1 text-xs font-semibold uppercase tracking-widest text-brand-700">
+                      <div className="mb-1 text-xs font-semibold uppercase tracking-widest text-charcoal-950">
                         {GRUPOS[detalle.grupo] || detalle.grupo}
                       </div>
                       <h2
@@ -792,7 +792,7 @@ export default function Correos() {
                         <button
                           type="button"
                           onClick={() => setHistorial(true)}
-                          className="inline-flex items-center gap-1 font-semibold text-brand-700 underline-offset-2 hover:text-brand-800 hover:underline"
+                          className="inline-flex items-center gap-1 font-semibold text-charcoal-950 underline-offset-2 hover:text-charcoal-950 underline underline-offset-2 decoration-charcoal-300 hover:decoration-charcoal-950"
                         >
                           <PiClockCounterClockwiseBold
                             aria-hidden="true"
@@ -1002,7 +1002,7 @@ export default function Correos() {
                       </summary>
                       <dl className="m-0 grid gap-x-4 gap-y-2 border-t border-surface-200 px-4 py-3 text-charcoal-800 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
                         <dt>
-                          <code className="text-brand-800">{"{{alumno}}"}</code>
+                          <code className="text-charcoal-950">{"{{alumno}}"}</code>
                         </dt>
                         <dd className="m-0 text-muted">
                           Se sustituye por el dato. Usa los botones de variables

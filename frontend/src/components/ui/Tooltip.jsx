@@ -78,7 +78,7 @@ export default function Tooltip({ text, children, className = "" }) {
         role="img"
         tabIndex={0}
         aria-label={text}
-        className={`outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${className}`}
+        className={`outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 ${className}`}
         onMouseEnter={() => show(true)}
         onMouseLeave={hide}
         onFocus={() => show(false)}

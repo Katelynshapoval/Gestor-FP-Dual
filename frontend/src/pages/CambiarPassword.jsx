@@ -45,7 +45,7 @@ const PasswordInput = ({ id, label, value, onChange, autoComplete, placeholder, 
         />
         <button
           type="button"
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25"
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? `Ocultar ${label.toLowerCase()}` : `Mostrar ${label.toLowerCase()}`}
           aria-pressed={visible}
@@ -170,7 +170,7 @@ const CambiarPassword = () => {
         <aside className="space-y-4" aria-label="Requisitos y consejos">
           <section className="rounded-lg border border-surface-200 bg-white p-5 shadow-card">
             <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-              <PiShieldBold aria-hidden="true" className="h-[18px] w-[18px] text-brand-700" />
+              <PiShieldBold aria-hidden="true" className="h-[18px] w-[18px] text-charcoal-950" />
               Tu nueva contraseña
             </h2>
             <div className="mt-4">

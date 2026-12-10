@@ -121,10 +121,10 @@ export default function PaginaPdf({ documento, pagina = "ultima", marcas = [], a
               height: `${(m.h / hoja.alto) * 100}%`,
             }}
           >
-            <span className="absolute -inset-1 rounded-md border-2 border-dashed border-brand-500/70 bg-brand-50/40 animate-fade-in" />
+            <span className="absolute -inset-1 rounded-md border-2 border-dashed border-charcoal-700/70 bg-white/40 animate-fade-in" />
             {m.src && <img src={m.src} alt="" className="relative h-full w-full object-contain opacity-80" />}
             {m.etiqueta && (
-              <span className="absolute -bottom-1.5 left-0 translate-y-full whitespace-nowrap rounded bg-brand-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow-card">
+              <span className="absolute -bottom-1.5 left-0 translate-y-full whitespace-nowrap rounded bg-charcoal-900 px-1.5 py-0.5 text-xs font-semibold leading-none text-white shadow-card">
                 {m.etiqueta}
               </span>
             )}

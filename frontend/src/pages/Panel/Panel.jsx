@@ -95,7 +95,7 @@ const TareaCard = ({ t }) => {
     <li className="flex min-w-0 flex-[1_1_15rem]">
       <Link
         to={t.to}
-        className={`group flex h-full w-full flex-col gap-3 rounded-lg border bg-white px-4 py-3 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30 sm:p-5 ${
+        className={`group flex h-full w-full flex-col gap-3 rounded-lg border bg-white px-4 py-3 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-charcoal-900/25 sm:p-5 ${
           done ? "border-surface-200" : "border-amber-300"
         }`}
       >
@@ -114,7 +114,7 @@ const TareaCard = ({ t }) => {
           ) : (
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" aria-label="Pendiente" role="img" />
           )}
-          <PiArrowRightBold aria-hidden="true" className="shrink-0 text-brand-700" />
+          <PiArrowRightBold aria-hidden="true" className="shrink-0 text-charcoal-950" />
         </div>
         <div className="hidden items-start justify-between gap-3 sm:flex">
           <span
@@ -141,7 +141,7 @@ const TareaCard = ({ t }) => {
           <span className="mt-1.5 block text-sm font-semibold text-charcoal-900">{t.n === 1 ? t.singular : t.plural}</span>
         </p>
         <p className="m-0 hidden text-xs leading-5 text-muted sm:block">{t.hint}</p>
-        <span className="mt-auto hidden items-center gap-2 text-sm font-semibold text-brand-700 sm:inline-flex">
+        <span className="mt-auto hidden items-center gap-2 text-sm font-semibold text-charcoal-950 sm:inline-flex">
           <span className="sr-only">{text}: </span>Ver lista
           <PiArrowRightBold aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none" />
         </span>
@@ -312,7 +312,7 @@ const Panel = () => {
               </h2>
               <Link
                 to={`/reservas?${qs({ convocatoria: conv.nombre })}`}
-                className="text-sm font-semibold text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                className="text-sm font-semibold text-charcoal-950 underline underline-offset-2 decoration-charcoal-300 hover:decoration-charcoal-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
               >
                 Ver todas las reservas
               </Link>
@@ -328,7 +328,7 @@ const Panel = () => {
                 <li key={g.key} className="border-b border-surface-200 last:border-b-0">
                   <Link
                     to={g.to}
-                    className={`flex items-center justify-between gap-4 px-5 outline-none transition-colors duration-150 hover:bg-surface-50 focus-visible:bg-surface-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/30 ${
+                    className={`flex items-center justify-between gap-4 px-5 outline-none transition-colors duration-150 hover:bg-surface-50 focus-visible:bg-surface-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-charcoal-900/25 ${
                       g.n > 0 ? "py-3.5" : "bg-surface-50/60 py-2.5"
                     }`}
                   >

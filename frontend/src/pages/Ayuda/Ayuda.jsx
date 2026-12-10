@@ -37,14 +37,14 @@ function ProfileCards({ perfiles, onGo }) {
             <a
               href={perfil.href}
               onClick={(event) => onGo(event, perfil.href.slice(1))}
-              className="group flex h-full min-w-0 flex-col rounded-lg border border-surface-200 bg-white p-4 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-brand-200 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30"
+              className="group flex h-full min-w-0 flex-col rounded-lg border border-surface-200 bg-white p-4 shadow-card outline-none transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-charcoal-300 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
             >
-              <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-600 group-hover:text-white">
+              <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-surface-100 text-charcoal-950 transition-colors group-hover:bg-surface-200 group-hover:text-charcoal-950">
                 <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
               </span>
               <span className="break-words font-semibold text-charcoal-950 sm:mb-1">{perfil.title}</span>
               <span className="mb-3 hidden text-sm leading-5 text-muted sm:block">{perfil.text}</span>
-              <span className="mt-auto hidden items-center sm:inline-flex gap-1.5 text-sm font-semibold text-brand-700">
+              <span className="mt-auto hidden items-center sm:inline-flex gap-1.5 text-sm font-semibold text-charcoal-950">
                 Ver la guía
                 <PiArrowRightBold aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </span>
@@ -77,7 +77,7 @@ function SearchBox({ value, onChange }) {
           type="button"
           onClick={() => onChange("")}
           aria-label="Borrar la búsqueda"
-          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-charcoal-500 hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-charcoal-500 hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
         >
           <PiXBold aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
@@ -92,13 +92,13 @@ function FaqList({ items, hasAnchor, onGo }) {
       {items.map((item) => (
         <details
           key={item.q}
-          className="group rounded-lg border border-surface-200 bg-white shadow-card transition-[border-color,box-shadow] duration-150 open:border-brand-200 open:shadow-card-hover"
+          className="group rounded-lg border border-surface-200 bg-white shadow-card transition-[border-color,box-shadow] duration-150 open:border-surface-300 open:shadow-card-hover"
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3.5 font-semibold text-charcoal-950 outline-none marker:content-none hover:bg-surface-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/30 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3.5 font-semibold text-charcoal-950 outline-none marker:content-none hover:bg-surface-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-charcoal-900/25 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 break-words">{item.q}</span>
             <PiCaretDownBold
               aria-hidden="true"
-              className="h-4 w-4 shrink-0 text-charcoal-400 transition-transform duration-150 group-open:rotate-180 group-open:text-brand-600"
+              className="h-4 w-4 shrink-0 text-charcoal-400 transition-transform duration-150 group-open:rotate-180 group-open:text-charcoal-950"
             />
           </summary>
           <div className="border-t border-surface-200 px-4 pb-4 pt-3 text-sm leading-6 text-charcoal-800">
@@ -107,7 +107,7 @@ function FaqList({ items, hasAnchor, onGo }) {
               <a
                 href={item.href}
                 onClick={(event) => onGo(event, item.href.slice(1))}
-                className="mt-3 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"
+                className="mt-3 inline-flex items-center gap-1.5 font-semibold text-charcoal-950 underline underline-offset-2 decoration-charcoal-300 hover:decoration-charcoal-950"
               >
                 Ver en el manual
                 <PiArrowRightBold aria-hidden="true" className="h-3.5 w-3.5" />
@@ -128,7 +128,7 @@ function ManualHits({ hits, onGo }) {
           <a
             href={`#${hit.id}`}
             onClick={(event) => onGo(event, hit.id)}
-            className="block rounded-lg border border-surface-200 bg-white px-4 py-3 shadow-card outline-none transition-[border-color,box-shadow] duration-150 hover:border-brand-200 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-brand-500/30"
+            className="block rounded-lg border border-surface-200 bg-white px-4 py-3 shadow-card outline-none transition-[border-color,box-shadow] duration-150 hover:border-charcoal-300 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
           >
             <span className="block text-xs font-semibold uppercase tracking-wide text-muted">{hit.chapter}</span>
             <span className="mt-0.5 block break-words font-semibold text-charcoal-950">{hit.title}</span>
@@ -183,7 +183,7 @@ function ChapterNav({ chapters, active, onGo, loading }) {
         onClick={(event) => onGo(event, "preguntas")}
         className="mb-5 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-charcoal-900 hover:bg-surface-100"
       >
-        <PiQuestionBold aria-hidden="true" className="h-4 w-4 text-brand-600" />
+        <PiQuestionBold aria-hidden="true" className="h-4 w-4 text-charcoal-950" />
         Preguntas frecuentes
       </a>
       <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-widest text-muted">Manual</p>
@@ -208,12 +208,12 @@ function ChapterNav({ chapters, active, onGo, loading }) {
                 aria-current={isActive ? "page" : undefined}
                 className={`flex items-start gap-2 rounded-md border-l-2 px-2 py-1.5 leading-5 ${
                   isActive
-                    ? "border-brand-600 bg-brand-50 font-semibold text-charcoal-950"
+                    ? "border-brand-600 bg-surface-100 font-semibold text-charcoal-950"
                     : "border-transparent text-charcoal-700 hover:bg-surface-100 hover:text-charcoal-950"
                 }`}
               >
                 {chapter.number && (
-                  <span className={`w-4 shrink-0 tabular-nums ${isActive ? "text-brand-700" : "text-charcoal-400"}`}>
+                  <span className={`w-4 shrink-0 tabular-nums ${isActive ? "text-charcoal-950" : "text-charcoal-400"}`}>
                     {position + 1}
                   </span>
                 )}
@@ -273,7 +273,7 @@ function ChapterReader({ intro, chapters, chapter, onGo }) {
   return (
     <article className="overflow-hidden rounded-lg border border-surface-200 bg-white shadow-card">
       <header id={chapter.id} className="scroll-mt-24 border-b border-surface-200 bg-surface-50 px-5 py-5 sm:px-8">
-        <p className="m-0 text-xs font-semibold uppercase tracking-widest text-brand-700">
+        <p className="m-0 text-xs font-semibold uppercase tracking-widest text-charcoal-950">
           Capítulo {index + 1} de {chapters.length}
         </p>
         <h3 className="m-0 mt-1 font-display text-2xl font-semibold leading-tight text-charcoal-950">{chapter.title}</h3>
@@ -291,9 +291,9 @@ function ChapterReader({ intro, chapters, chapter, onGo }) {
           <a
             href={`#${prev.id}`}
             onClick={(event) => onGo(event, prev.id)}
-            className="group flex min-w-0 items-center gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 hover:border-brand-200"
+            className="group flex min-w-0 items-center gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 hover:border-charcoal-300"
           >
-            <PiArrowLeftBold aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400 group-hover:text-brand-600" />
+            <PiArrowLeftBold aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400 group-hover:text-charcoal-950" />
             <span className="min-w-0">
               <span className="block text-xs text-muted">Anterior</span>
               <span className="block truncate font-semibold text-charcoal-950">{prev.title}</span>
@@ -306,13 +306,13 @@ function ChapterReader({ intro, chapters, chapter, onGo }) {
           <a
             href={`#${next.id}`}
             onClick={(event) => onGo(event, next.id)}
-            className="group flex min-w-0 items-center justify-end gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 text-right hover:border-brand-200"
+            className="group flex min-w-0 items-center justify-end gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 text-right hover:border-charcoal-300"
           >
             <span className="min-w-0">
               <span className="block text-xs text-muted">Siguiente</span>
               <span className="block truncate font-semibold text-charcoal-950">{next.title}</span>
             </span>
-            <PiArrowRightBold aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400 group-hover:text-brand-600" />
+            <PiArrowRightBold aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400 group-hover:text-charcoal-950" />
           </a>
         )}
       </footer>
@@ -473,7 +473,7 @@ export default function Ayuda() {
           <section id="manual" className="mt-12 scroll-mt-24">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 flex items-center gap-2 font-display text-xl font-semibold text-charcoal-950">
-                <PiBookOpenBold aria-hidden="true" className="h-[18px] w-[18px] text-brand-600" />
+                <PiBookOpenBold aria-hidden="true" className="h-[18px] w-[18px] text-charcoal-950" />
                 Manual de usuario
               </h2>
               {chapters.length > 0 && (

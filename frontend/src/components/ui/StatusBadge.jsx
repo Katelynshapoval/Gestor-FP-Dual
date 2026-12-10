@@ -4,7 +4,7 @@ const variants = {
   danger: "border-red-200 bg-red-50 text-red-700",
   info: "border-blue-200 bg-blue-50 text-blue-700",
   neutral: "border-surface-200 bg-surface-50 text-muted",
-  brand: "border-brand-200 bg-brand-50 text-brand-800",
+  brand: "border-surface-200 bg-surface-100 text-charcoal-950",
 };
 
 const StatusBadge = ({ children, variant = "neutral", className = "" }) => (

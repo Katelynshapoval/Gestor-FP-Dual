@@ -62,7 +62,7 @@ export default function RenovacionConvenio({ empresa, convenioStatus, onUpdated 
               className="btn btn-secondary btn-sm mt-2"
               onClick={() => setSustituyendo(true)}
             >
-              <PiArrowsClockwiseBold aria-hidden="true" className="text-xs text-brand-600" />
+              <PiArrowsClockwiseBold aria-hidden="true" className="text-xs text-charcoal-950" />
               Sustituir convenio
             </button>
             <span onClick={(e) => e.stopPropagation()}>

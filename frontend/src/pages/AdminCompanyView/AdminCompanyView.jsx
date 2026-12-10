@@ -272,7 +272,7 @@ const AdminCompanyView = () => {
                   aria-pressed={on}
                   title={on ? "Quitar este filtro" : "Filtrar la lista"}
                   onClick={() => setFilter(key, on ? "" : value)}
-                  className={`${signedBadgeClass} ${tone} cursor-pointer transition-shadow hover:ring-1 hover:ring-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${
+                  className={`${signedBadgeClass} ${tone} cursor-pointer transition-shadow hover:ring-1 hover:ring-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 ${
                     on ? "ring-2 ring-current" : ""
                   }`}
                 >

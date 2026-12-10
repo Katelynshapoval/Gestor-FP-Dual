@@ -54,7 +54,7 @@ const PageLayout = ({ children }) => {
     >
       <a
         href="#contenido"
-        className="sr-only z-[60] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-charcoal-950 shadow-card focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:outline-none focus:ring-2 focus:ring-brand-500"
+        className="sr-only z-[60] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-charcoal-950 shadow-card focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:outline-none focus:ring-2 focus:ring-charcoal-900/25"
       >
         Saltar al contenido
       </a>

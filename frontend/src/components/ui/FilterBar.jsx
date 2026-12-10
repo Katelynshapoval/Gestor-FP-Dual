@@ -64,7 +64,7 @@ export const SearchField = ({ label = "Buscar", value, onChange, placeholder, cl
               setText("");
               onChange("");
             }}
-            className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+            className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-surface-100 hover:text-charcoal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
           >
             <PiXBold aria-hidden="true" />
           </button>
@@ -110,7 +110,7 @@ const FilterBar = ({ children, count, onReset, active, label = "Filtros" }) => {
           >
             <PiSlidersHorizontalBold aria-hidden="true" />
             Filtros
-            {active && <span className="h-2 w-2 rounded-full bg-brand-600" aria-label="(hay filtros aplicados)" />}
+            {active && <span className="h-2 w-2 rounded-full bg-charcoal-900" aria-label="(hay filtros aplicados)" />}
             <PiCaretDownBold aria-hidden="true" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
           </button>
         )}

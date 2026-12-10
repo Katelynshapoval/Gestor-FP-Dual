@@ -288,7 +288,7 @@ export default function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
     cuerpo = (
       <div>
         <div className="mb-5 flex items-start gap-3 rounded-lg border border-surface-200 bg-surface-50 px-4 py-3">
-          <span aria-hidden="true" className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+          <span aria-hidden="true" className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-100 text-charcoal-950">
             <PiPenNibBold className="h-4 w-4" />
           </span>
           <div className="min-w-0">
@@ -368,7 +368,7 @@ export default function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
                     setTipo(valor);
                     setIndice(0);
                   }}
-                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${
+                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 ${
                     tipo === valor ? "border-charcoal-950 bg-charcoal-950 text-white" : "border-surface-200 bg-white text-charcoal-700 hover:border-charcoal-300"
                   }`}
                 >
@@ -400,7 +400,7 @@ export default function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
             <button
               type="button"
               onClick={() => setAmpliada((v) => !v)}
-              className="absolute bottom-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-surface-200 bg-white text-charcoal-700 shadow-card transition-colors hover:text-charcoal-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 sm:bottom-6 sm:right-6"
+              className="absolute bottom-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-surface-200 bg-white text-charcoal-700 shadow-card transition-colors hover:text-charcoal-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 sm:bottom-6 sm:right-6"
               aria-label={ampliada ? "Ver la página entera" : "Ampliar la página"}
               title={ampliada ? "Ver la página entera" : "Ampliar"}
             >
@@ -418,8 +418,8 @@ export default function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
                       onClick={() => setIndice(i)}
                       aria-label={`Documento ${i + 1}: ${item.nombre}${contexto(item) ? `, ${contexto(item)}` : ""}`}
                       aria-current={i === posicion ? "true" : undefined}
-                      className={`h-2 rounded-full transition-[width,background-color] duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
-                        i === posicion ? "w-6 bg-brand-700" : excluidos.has(item.id_documento) ? "w-2 bg-surface-300" : "w-2 bg-charcoal-300 hover:bg-charcoal-500"
+                      className={`h-2 rounded-full transition-[width,background-color] duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 ${
+                        i === posicion ? "w-6 bg-charcoal-900" : excluidos.has(item.id_documento) ? "w-2 bg-surface-300" : "w-2 bg-charcoal-300 hover:bg-charcoal-500"
                       }`}
                     />
                   ))}
@@ -505,12 +505,12 @@ export default function FirmarDocumentosDialog({ ids, onClose, onFirmado }) {
                 <p className="m-0 font-semibold text-charcoal-800">{staff ? "Firma del centro" : firma.requiere_tutor ? "Tu firma y la de tu tutor/a" : "Tu firma"}</p>
                 {staff ? (
                   firma.puede_cambiar && (
-                    <Link to="/configuracion/firma" onClick={onClose} className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+                    <Link to="/configuracion/firma" onClick={onClose} className="font-semibold text-charcoal-950 underline-offset-2 underline underline-offset-2 decoration-charcoal-300 hover:decoration-charcoal-950">
                       Cambiar
                     </Link>
                   )
                 ) : (
-                  <button type="button" className="font-semibold text-brand-700 underline-offset-2 hover:underline" onClick={() => setCambiando("USUARIO")} disabled={firmando}>
+                  <button type="button" className="font-semibold text-charcoal-950 underline-offset-2 underline underline-offset-2 decoration-charcoal-300 hover:decoration-charcoal-950" onClick={() => setCambiando("USUARIO")} disabled={firmando}>
                     Cambiar
                   </button>
                 )}
@@ -574,7 +574,7 @@ function Flecha({ lado, onClick, disabled }) {
       onClick={onClick}
       disabled={disabled}
       aria-label={izquierda ? "Documento anterior" : "Documento siguiente"}
-      className={`absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-surface-200 bg-white text-charcoal-800 shadow-[0_6px_18px_-8px_rgb(17_17_16/0.45)] transition-[transform,opacity,color] duration-150 ease-out hover:scale-105 active:scale-95 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:pointer-events-none disabled:opacity-0 ${
+      className={`absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-surface-200 bg-white text-charcoal-800 shadow-[0_6px_18px_-8px_rgb(17_17_16/0.45)] transition-[transform,opacity,color] duration-150 ease-out hover:scale-105 active:scale-95 hover:text-charcoal-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:pointer-events-none disabled:opacity-0 ${
         izquierda ? "left-2 sm:left-4" : "right-2 sm:right-4"
       }`}
     >

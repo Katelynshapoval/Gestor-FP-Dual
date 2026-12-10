@@ -46,7 +46,7 @@ export default function CupoReductionDialog({
           </button>
           <button
             type="button"
-            className={`btn btn-danger btn-sm`}
+            className={`btn btn-danger btn-danger-fill btn-sm`}
             disabled={!ready || busy}
             onClick={() => onConfirm(selected)}
           >

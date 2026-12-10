@@ -49,7 +49,7 @@ export default function FirmaCaptura({ onListo, textoAceptar = "Guardar firma", 
               setModo(id);
               setAviso("");
             }}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${
+            className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 ${
               modo === id ? "bg-white text-charcoal-950 shadow-card" : "text-muted hover:text-charcoal-900"
             }`}
           >

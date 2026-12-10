@@ -259,7 +259,7 @@ function AddDualStudent() {
             <Stepper steps={STEPS} current={step} onGoTo={form.goTo} />
             <ErrorSummary errors={errors} labels={LABELS} />
             <p className="mb-5 text-xs text-muted">
-              Los campos marcados con <span aria-hidden="true" className="text-brand-700">*</span> son obligatorios.
+              Los campos marcados con <span aria-hidden="true" className="text-charcoal-950">*</span> son obligatorios.
             </p>
 
             {/* Keyed by step: each step slides in from the side it was reached from. */}

@@ -37,7 +37,7 @@ function TarjetaFirma({ titulo, ayuda, firma, vacio, onCambiar, onEliminar, ocup
         </>
       ) : (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-surface-300 bg-surface-50 px-6 py-10 text-center">
-          <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-700 shadow-card">
+          <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-charcoal-950 shadow-card">
             <PiPenNibBold className="h-[18px] w-[18px]" />
           </span>
           <p className="m-0 max-w-sm text-sm leading-6 text-charcoal-800">{vacio}</p>
@@ -140,7 +140,7 @@ export default function MiFirma() {
           <aside className="space-y-4" aria-label="Cómo se usa tu firma">
             <section className="rounded-lg border border-surface-200 bg-white p-5 shadow-card">
               <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-charcoal-950">
-                <PiPenNibBold aria-hidden="true" className="h-[18px] w-[18px] text-brand-700" />
+                <PiPenNibBold aria-hidden="true" className="h-[18px] w-[18px] text-charcoal-950" />
                 Cómo se usa
               </h2>
               <ul className="m-0 mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-charcoal-700">

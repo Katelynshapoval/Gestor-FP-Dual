@@ -45,7 +45,7 @@ export default function HistorialDialog({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <button
                   type="button"
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold text-charcoal-900 hover:text-brand-700"
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold text-charcoal-900 hover:text-charcoal-950"
                   aria-expanded={expandida}
                   onClick={() => setAbierta(expandida ? null : h.version)}
                 >

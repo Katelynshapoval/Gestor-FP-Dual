@@ -35,7 +35,7 @@ function itemNoun(noun, count) {
 // From lg up (narrower screens, and the content area beside the sidebar, get the compact form): count on the left; on the right the connected pager
 // ‹ 1 2 3 … › with the current page softly highlighted, and the page size.
 const SEGMENT =
-  "inline-flex h-9 min-w-9 items-center justify-center px-2.5 text-sm font-medium text-charcoal-800 outline-none transition-colors duration-150 hover:bg-surface-50 focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:text-charcoal-300 disabled:hover:bg-transparent";
+  "inline-flex h-9 min-w-9 items-center justify-center px-2.5 text-sm font-medium text-charcoal-800 outline-none transition-colors duration-150 hover:bg-surface-50 focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-not-allowed disabled:text-charcoal-300 disabled:hover:bg-transparent";
 
 const PaginationBar = ({ pagination, page, disabled = false, onPage, onPageSize, noun = "documento" }) => {
   if (!pagination || pagination.totalItems === 0) return null;
@@ -94,7 +94,7 @@ const PaginationBar = ({ pagination, page, disabled = false, onPage, onPageSize,
                   aria-current={entry === page ? "page" : undefined}
                   aria-label={`Página ${entry}`}
                   className={`${SEGMENT} hidden lg:inline-flex ${
-                    entry === page ? "bg-brand-50 font-semibold text-brand-700 hover:bg-brand-50" : ""
+                    entry === page ? "bg-surface-100 font-semibold text-charcoal-950 hover:bg-surface-100" : ""
                   }`}
                   onClick={() => onPage(entry)}
                 >

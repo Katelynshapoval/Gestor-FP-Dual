@@ -84,9 +84,9 @@ const SectionNav = ({ sections }) => {
                 setActive(s.id);
                 document.getElementById(s.id)?.scrollIntoView?.({ block: "start" });
               }}
-              className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-500/30 ${
+              className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-charcoal-900/25 ${
                 active === s.id
-                  ? "border-brand-200 bg-brand-50 text-brand-800"
+                  ? "border-surface-200 bg-surface-100 text-charcoal-950"
                   : "border-transparent text-muted hover:bg-surface-100 hover:text-charcoal-900"
               }`}
             >
@@ -191,7 +191,7 @@ export const EditSection = ({ id, icon: Icon, title, description, children }) =>
   >
     <header className="flex items-center gap-3 border-b border-surface-200 px-4 py-3 sm:px-5">
       {Icon && (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-100 text-charcoal-950">
           <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
         </span>
       )}
@@ -238,7 +238,7 @@ export const SwitchField = ({ id, label, description, checked, onChange }) => (
     </span>
     <span className="relative mt-0.5 inline-flex shrink-0">
       <input id={id} type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="h-5 w-9 rounded-full bg-charcoal-200 transition-colors peer-checked:bg-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/30" />
+      <span className="h-5 w-9 rounded-full bg-charcoal-200 transition-colors peer-checked:bg-charcoal-900 peer-focus-visible:ring-2 peer-focus-visible:ring-charcoal-900/25" />
       <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
     </span>
   </label>

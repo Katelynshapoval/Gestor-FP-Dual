@@ -214,7 +214,7 @@ const TipoContratoSelect = ({
               "Falta indicar qué contrato es."
             )}
           </span>
-          <button type="button" className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline" onClick={() => abrir(actual)}>
+          <button type="button" className="inline-flex items-center gap-1 font-medium text-charcoal-950 underline underline-offset-2 decoration-charcoal-300 hover:decoration-charcoal-950" onClick={() => abrir(actual)}>
             <PiPencilSimpleBold aria-hidden="true" className="h-3 w-3" />
             {tipoContratoOtro ? "Cambiar" : "Indicarlo"}
           </button>
@@ -236,7 +236,7 @@ const TipoContratoSelect = ({
             <button type="button" className="btn btn-secondary btn-sm" onClick={cerrar} disabled={saving}>
               Cancelar
             </button>
-            <button type="submit" form={formId} className={`btn btn-sm ${forzar ? "btn-danger" : "btn-primary"}`} disabled={!puedeGuardar}>
+            <button type="submit" form={formId} className={`btn btn-sm ${forzar ? "btn-danger btn-danger-fill" : "btn-primary"}`} disabled={!puedeGuardar}>
               {saving ? "Guardando…" : forzar ? "Cambiar y rehacer firmas" : "Guardar"}
             </button>
           </>

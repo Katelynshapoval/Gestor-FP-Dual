@@ -87,7 +87,7 @@
 - **Qué**: sin cola; tras el commit; nunca hacen fallar la petición.
 
 ## Dependencias sin uso
-`google-auth-library`, `soffice`, `crypto-browserify` y `body-parser` se quitaron del backend (SEC-005); el paquete npm `mysql` (backend), `@react-oauth/google`, `web-vitals` y `@fontsource/roboto` (frontend; la fuente se carga desde Google Fonts en `index.html`) se quitaron el 16/11/2026. Las bibliotecas de pruebas son `devDependencies`.
+`google-auth-library`, `soffice`, `crypto-browserify` y `body-parser` se quitaron del backend (SEC-005); el paquete npm `mysql` (backend), `@react-oauth/google`, y `web-vitals` (frontend) se quitaron el 16/11/2026. `@fontsource/roboto` se quitó ese día y volvió el 10/12/2026: la fuente se sirve desde el propio servidor (solo los pesos 400, 500 y 700), así ninguna visita envía su IP a Google y la CSP de `deploy/nginx.conf` ya no admite `fonts.googleapis.com` ni `fonts.gstatic.com`. Las bibliotecas de pruebas son `devDependencies`.
 
 ## Puntos especialmente delicados
 - Cualquier cambio en los procedimientos o triggers de `dual_reservas`, en `reservasTx.js` o en `db/transaction.js`: respetar el orden de bloqueo y pasar `test/db/stage2.db.test.js` (concurrencia real, inyección de fallos).

@@ -22,7 +22,7 @@ function CamposPlantilla({ variables, firmas = [] }) {
           <ul className="m-0 mb-3 grid list-none gap-x-4 gap-y-1.5 p-0 sm:grid-cols-2">
             {firmas.map((v) => (
               <li key={v.nombre} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-                <code className="rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 font-mono text-xs text-brand-800">
+                <code className="rounded border border-surface-200 bg-surface-100 px-1.5 py-0.5 font-mono text-xs text-charcoal-950">
                   {v.marcador}
                 </code>
                 <span className="text-muted">{v.etiqueta}</span>
@@ -37,7 +37,7 @@ function CamposPlantilla({ variables, firmas = [] }) {
       <ul className="m-0 grid list-none gap-x-4 gap-y-1.5 p-0 sm:grid-cols-2">
         {variables.map((v) => (
           <li key={v.nombre} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-            <code className="rounded border border-surface-200 bg-white px-1.5 py-0.5 font-mono text-xs text-brand-800">
+            <code className="rounded border border-surface-200 bg-white px-1.5 py-0.5 font-mono text-xs text-charcoal-950">
               {v.marcador}
             </code>
             <span className="text-muted">{v.etiqueta}</span>

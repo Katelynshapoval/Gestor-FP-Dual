@@ -149,7 +149,7 @@ a {
   }
 }
 .modal-close:hover {
-  @apply border-brand-500 text-brand-500;
+  @apply border-charcoal-400 text-charcoal-950;
 }
 
 /* Utilidades de layout */

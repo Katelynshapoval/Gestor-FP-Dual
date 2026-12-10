@@ -71,7 +71,7 @@ export default function MotivoDialog({
           <button
             type="submit"
             form={`${fieldId}-form`}
-            className={`btn btn-sm ${tone === "danger" ? "btn-danger" : "btn-primary"}`}
+            className={`btn btn-sm ${tone === "danger" ? "btn-danger btn-danger-fill" : "btn-primary"}`}
             disabled={disabled}
           >
             {busy ? busyLabel : confirmLabel}

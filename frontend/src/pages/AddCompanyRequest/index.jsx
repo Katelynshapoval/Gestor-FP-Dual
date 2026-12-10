@@ -266,7 +266,7 @@ const AddCompanyRequest = () => {
             <Stepper steps={STEPS} current={step} onGoTo={form.goTo} />
             <ErrorSummary errors={errors} labels={LABELS} />
             <p className="mb-5 text-xs text-muted">
-              Los campos marcados con <span aria-hidden="true" className="text-brand-700">*</span> son obligatorios.
+              Los campos marcados con <span aria-hidden="true" className="text-charcoal-950">*</span> son obligatorios.
             </p>
 
             {/* Keyed by step: each step slides in from the side it was reached from. */}
@@ -341,7 +341,7 @@ const AddCompanyRequest = () => {
                 <div className="field">
                   <label htmlFor="campo-descripcionPuesto">
                     {LABELS.descripcionPuesto}
-                    <span aria-hidden="true" className="ml-0.5 text-brand-700">*</span>
+                    <span aria-hidden="true" className="ml-0.5 text-charcoal-950">*</span>
                     <span className="sr-only"> (obligatorio)</span>
                   </label>
                   <textarea
@@ -367,10 +367,10 @@ const AddCompanyRequest = () => {
 
                 <fieldset className="mb-5">
                   <legend className="mb-2 block text-sm font-semibold text-charcoal-800">Lugar de trabajo</legend>
-                  <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 text-sm text-charcoal-800 transition-colors duration-150 hover:border-brand-300 hover:bg-brand-50 focus-within:border-charcoal-500 focus-within:ring-2 focus-within:ring-charcoal-400/25">
+                  <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-surface-200 bg-white px-4 py-3 text-sm text-charcoal-800 transition-colors duration-150 hover:border-charcoal-300 hover:bg-surface-100 focus-within:border-charcoal-500 focus-within:ring-2 focus-within:ring-charcoal-400/25">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 shrink-0 accent-brand-600"
+                      className="h-4 w-4 shrink-0 accent-charcoal-900"
                       checked={v.mismoLugarTrabajo}
                       onChange={(e) => set("mismoLugarTrabajo", e.target.checked)}
                     />

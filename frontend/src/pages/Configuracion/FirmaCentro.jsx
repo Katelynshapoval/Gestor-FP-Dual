@@ -122,7 +122,7 @@ export default function FirmaCentro() {
             </>
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-surface-300 bg-surface-50 px-6 py-12 text-center">
-              <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-700 shadow-card">
+              <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-charcoal-950 shadow-card">
                 <PiStampBold className="h-[18px] w-[18px]" />
               </span>
               <p className="m-0 max-w-sm text-sm leading-6 text-charcoal-800">

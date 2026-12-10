@@ -39,7 +39,7 @@ export function InlineLoading({ children = "Cargando…", centrado = false, clas
       role="status"
       className={`m-0 flex items-center gap-2 text-sm text-muted ${centrado ? "justify-center py-8" : ""} ${className}`}
     >
-      <Spinner className="h-4 w-4 text-brand-600" />
+      <Spinner className="h-4 w-4 text-charcoal-950" />
       <span>{children}</span>
     </p>
   );

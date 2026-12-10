@@ -39,7 +39,7 @@ function ToastCard({ toast, onDismiss }) {
       <p className="min-w-0 flex-1 leading-5">{toast.message}</p>
       <button
         type="button"
-        className="-m-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md opacity-60 outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-brand-500/30"
+        className="-m-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md opacity-60 outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
         onClick={() => onDismiss(toast.id)}
         aria-label="Cerrar aviso"
       >
@@ -68,7 +68,7 @@ function ConfirmDialog({ dialog, onResolve }) {
           </button>
           <button
             type="button"
-            className={`btn btn-sm ${danger ? "btn-danger" : "btn-primary"}`}
+            className={`btn btn-sm ${danger ? "btn-danger btn-danger-fill" : "btn-primary"}`}
             onClick={() => onResolve(true)}
           >
             {dialog.confirmLabel}

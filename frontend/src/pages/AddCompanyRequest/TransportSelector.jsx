@@ -12,7 +12,7 @@ const TransportSelector = ({ dataTransports, metodosTransporte, onToggle, classN
         return (
           <label key={id} className={`checkbox-item ${checked ? "checked" : ""}`}>
             <span className="flex items-center gap-2">
-              <input type="checkbox" checked={checked} onChange={() => onToggle(id)} className="accent-brand-500" />
+              <input type="checkbox" checked={checked} onChange={() => onToggle(id)} className="accent-charcoal-900" />
               <span className="item-label">{label}</span>
             </span>
           </label>

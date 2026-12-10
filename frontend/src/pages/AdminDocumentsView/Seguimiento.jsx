@@ -487,7 +487,7 @@ function FilterPanel({
         onClick={() => setMobileOpen((v) => !v)}
       >
         {mobileOpen ? "Ocultar filtros" : "Más filtros"}
-        {hasActiveFilters && !mobileOpen && <span className="h-2 w-2 rounded-full bg-brand-600" aria-label="(hay filtros aplicados)" />}
+        {hasActiveFilters && !mobileOpen && <span className="h-2 w-2 rounded-full bg-charcoal-900" aria-label="(hay filtros aplicados)" />}
       </button>
       <div className={`${mobileOpen ? "grid animate-slide-down" : "hidden"} gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4`}>
         <Field label="Documento">

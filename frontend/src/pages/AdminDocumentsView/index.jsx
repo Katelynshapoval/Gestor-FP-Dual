@@ -111,7 +111,7 @@ function SummaryCards({ summary }) {
       value: summary?.accionCentro,
       hint: "Esperan a que el centro actúe",
       Icon: PiBankBold,
-      tone: "bg-brand-50 text-brand-700",
+      tone: "bg-surface-100 text-charcoal-950",
     },
   ];
   return (
