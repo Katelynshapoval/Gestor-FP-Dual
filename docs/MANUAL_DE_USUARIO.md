@@ -285,6 +285,7 @@ _Un alumno con un Anexo II por firmar. La empresa y el centro ya han firmado; co
 - **Empresas**: podéis firmar en la aplicación o, como antes, descargar el documento, firmarlo a mano y subirlo. Si lo subís escaneado, las firmas del alumno y del centro irán en una **hoja de firmas** al final.
 - Si un documento no tiene un sitio marcado para tu firma, esta va en una **hoja de firmas** añadida al final; la pantalla lo avisa.
 - Un documento ya **validado** no se puede firmar ni cambiar.
+- **Si firmaste por error**, el documento tiene **«Retirar mi firma»** mientras tu firma sea lo último que ha cambiado: el documento vuelve a estar como antes de que firmaras y puedes firmarlo de nuevo más tarde. En cuanto otra persona firma después de ti, alguien sube un archivo nuevo o el centro lo valida, ya no se puede retirar.
 
 <a id="botones"></a>
 
@@ -797,6 +798,10 @@ Pulsa **«Cancelar reserva»**, escribe el motivo y confirma. El centro puede ca
 
 Durante unos segundos aparece abajo el aviso «Reserva de …: se cancela en unos segundos» con el botón **«Deshacer»**. Mientras se ve, todavía no se ha cancelado nada ni se ha avisado a nadie: «Deshacer» la deja como estaba. Al desaparecer el aviso (o si lo cierras, o cierras la página) se cancela y se envían los correos.
 
+#### Deshacer una confirmación
+
+Si una reserva se confirmó por error, el panel de la reserva confirmada tiene **«Deshacer confirmación»**. Escribe el motivo: el alumno y la empresa lo reciben por correo. La reserva vuelve a estar **pendiente** y conserva la plaza, el tipo de contrato y los documentos. Las otras reservas del alumno que se cancelaron al confirmar **siguen canceladas**; si hace falta, se reservan de nuevo.
+
 **Una reserva cancelada es definitiva**: ya no se puede modificar, pero conserva todo lo que tenía (tipo de contrato, tutor, anexo, firmas y motivo) y se puede abrir para consultarlo. Si más adelante se vuelve a reservar al mismo alumno en la misma empresa, se crea una **reserva nueva** que empieza desde cero; las dos aparecen enlazadas en «Intentos relacionados».
 
 #### Reasignar a otra empresa
@@ -836,7 +841,7 @@ Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«
 - un documento obligatorio de una reserva **ya confirmada**;
 - el documento que validó la solicitud de la empresa, si la empresa **ya tiene reservas**.
 
-En esos casos, si el documento tiene un error, recházalo con un motivo. Si al retirar la validación del convenio la empresa vuelve a estar pendiente, la tarjeta lo muestra y la renovación del convenio, si la había, se vuelve a abrir.
+En el primer caso, deshaz antes la confirmación de la reserva (ver «Deshacer una confirmación»). Si al retirar la validación del convenio la empresa vuelve a estar pendiente, la tarjeta lo muestra, la empresa recibe un correo avisando de que su solicitud vuelve a revisión y la renovación del convenio, si la había, se vuelve a abrir.
 
 ![Seguimiento filtrado por Estado Pendiente de validar, con un CV y los botones Ver, Rechazar y Validar](manual/imagenes/documentos-pendientes-validar.png)
 _Un documento pendiente de validar, con sus acciones._
