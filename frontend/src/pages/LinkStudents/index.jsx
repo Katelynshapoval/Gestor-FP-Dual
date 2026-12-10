@@ -7,7 +7,6 @@ import PageHeader from "../../components/ui/PageHeader";
 import PaginationBar, { paginate, usePageClamp } from "../../components/ui/PaginationBar";
 import StateCard from "../../components/ui/StateCard.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
-import { listPanelClass } from "../../components/ui/cardStyles";
 
 // What a company sees instead of the list when it cannot reserve yet (WF-14).
 const COMPANY_STATE = {
@@ -162,7 +161,7 @@ const LinkStudents = () => {
             </StateCard>
           ) : (
             <>
-              <div className={listPanelClass}>
+              <div className="min-w-0">
               {pageItems.map((r) => (
                 <StudentCard
                   key={r.id_solicitud_alumno}

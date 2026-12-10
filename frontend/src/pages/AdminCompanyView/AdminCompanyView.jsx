@@ -8,7 +8,7 @@ import FilterBar, { FilterSelect, SearchField, countLabel } from "../../componen
 import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 
-import { listPanelClass, signedBadgeClass } from "../../components/ui/cardStyles";
+import { signedBadgeClass } from "../../components/ui/cardStyles";
 import { datosGuardados, esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
 
@@ -369,7 +369,7 @@ const AdminCompanyView = () => {
               </div>
             )}
             {companyPage.length > 0 && (
-            <div className={listPanelClass}>
+            <div className="min-w-0">
             {companyPage.map((empresa) => (
               <CompanyCard
                 key={empresa.id_solicitud_empresa}
