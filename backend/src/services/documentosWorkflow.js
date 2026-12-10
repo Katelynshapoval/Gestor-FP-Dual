@@ -98,6 +98,15 @@ function projectItem(def, rol, ctx, row, firmas = [], options = {}) {
   const puedeRetirarValidacion = isStaff && validated && file && Boolean(row?.id_documento)
     && !(ctx.estado_reserva === "CONFIRMADA" && def.required);
 
+  // Phase F (032): the latest signature may be withdrawn by its role until
+  // someone signs or uploads after it (estadoReglas.firmaRetirable; the
+  // endpoint also compares the file's sha256).
+  const propia = firmas.find((f) => f.rol === signRole);
+  const puedeRetirarFirma = Boolean(
+    file && row?.id_documento && def.signers?.includes(signRole) && propia?.estado === "FIRMADO"
+      && Number(propia.retirable) === 1 && !validated && ctx.estado_reserva !== "CANCELADA",
+  );
+
   const origen = row?.origen_documento || null;
   const origenConocido = origen === "SUBIDA" || origen === "GENERADO";
 
@@ -130,6 +139,7 @@ function projectItem(def, rol, ctx, row, firmas = [], options = {}) {
     puede_generar: puedeGenerar,
     puede_regenerar: puedeRegenerar,
     puede_retirar_validacion: puedeRetirarValidacion,
+    puede_retirar_firma: puedeRetirarFirma,
     firmas: derived.firmas,
     origen_documento: origenConocido ? origen : "LEGACY",
     origen_label: origen === "GENERADO" ? "Generado" : origen === "SUBIDA" ? "Subida" : "No registrado",
@@ -169,7 +179,9 @@ function projectItem(def, rol, ctx, row, firmas = [], options = {}) {
 async function loadFirmas(ids) {
   if (!ids.length) return {};
   const [rows] = await pool.query(
-    `SELECT id_documento, rol, estado, metodo, firmado_en, id_firma_tutor FROM dual_documento_firmas WHERE id_documento IN (?)`,
+    `SELECT id_documento, rol, estado, metodo, firmado_en, id_firma_tutor,
+            (sha256_despues IS NOT NULL) AS retirable
+       FROM dual_documento_firmas WHERE id_documento IN (?)`,
     [ids],
   );
   const map = {};
@@ -577,6 +589,7 @@ function soloConsulta(item) {
     puede_generar: false,
     puede_regenerar: false,
     puede_retirar_validacion: false,
+    puede_retirar_firma: false,
     accion_pendiente: null,
     accion_pendiente_de: [],
     requiere_accion_actual: false,

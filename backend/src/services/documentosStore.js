@@ -160,14 +160,16 @@ async function saveByClave(clave, parents, buffer, provenance = {}, { conn = nul
         await tx.query(
           `INSERT INTO dual_documento_firmas (id_documento, rol, estado, firmado_en, firmado_por, metodo)
            VALUES (?, ?, 'FIRMADO', NOW(), ?, 'SUBIDA_FIRMADA')
-           ON DUPLICATE KEY UPDATE estado = 'FIRMADO', firmado_en = NOW(), firmado_por = ?, metodo = 'SUBIDA_FIRMADA'`,
+           ON DUPLICATE KEY UPDATE estado = 'FIRMADO', firmado_en = NOW(), firmado_por = ?, metodo = 'SUBIDA_FIRMADA',
+             archivo_antes = NULL, posiciones_antes = NULL, sha256_despues = NULL`,
           [idDocumento, rol, idUsuario, idUsuario],
         );
       } else {
         await tx.query(
           `INSERT INTO dual_documento_firmas (id_documento, rol, estado, firmado_en, firmado_por, metodo)
            VALUES (?, ?, 'SIN_FIRMAR', NULL, NULL, NULL)
-           ON DUPLICATE KEY UPDATE estado = 'SIN_FIRMAR', firmado_en = NULL, firmado_por = NULL, metodo = NULL`,
+           ON DUPLICATE KEY UPDATE estado = 'SIN_FIRMAR', firmado_en = NULL, firmado_por = NULL, metodo = NULL,
+             archivo_antes = NULL, posiciones_antes = NULL, sha256_despues = NULL`,
           [idDocumento, rol],
         );
       }

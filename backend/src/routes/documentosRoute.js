@@ -62,6 +62,12 @@ router.post(
   asyncHandler(svc.firmar)
 );
 
+router.post(
+  '/documentos/:id/retirar-firma',
+  requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR', 'EMPRESA', 'ALUMNO'),
+  asyncHandler(svc.retirarFirma)
+);
+
 // Upload CONVENIO for a company application
 router.post(
   '/documentos/empresa/:idSolicitud/convenio',

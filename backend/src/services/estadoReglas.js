@@ -90,6 +90,25 @@ function documentoFirmable(def, doc, rolFirma) {
   return null;
 }
 
+// Phase F (032): may `rolFirma` withdraw its signature? Only the latest one,
+// while the current file is still the PDF that signature produced (nobody has
+// signed or uploaded since: sha256 equal) and before staff validate it.
+// firma: { estado, sha256_despues } of that role; shaActual: of the file now.
+function firmaRetirable(def, doc, rolFirma, firma, shaActual) {
+  if (!doc || !Number(doc.tiene_archivo)) return deny(404, "SIN_ARCHIVO", "No hay documento.");
+  if (!def?.signers?.includes(rolFirma)) return deny(403, "ROL_NO_FIRMA", "Tu rol no firma este documento.");
+  if (!Number(doc.es_actual)) return deny(409, "VERSION_ANTERIOR", "Es una versión anterior del documento.");
+  if (doc.estado_reserva === "CANCELADA") return deny(409, "RESERVA_CANCELADA", "La reserva está cancelada.");
+  if (doc.estado_validacion === "VALIDADO") {
+    return deny(409, "VALIDADO", "El documento ya está validado: el centro tiene que retirar la validación antes.");
+  }
+  if (firma?.estado !== "FIRMADO") return deny(409, "SIN_FIRMA", "No hay una firma tuya que retirar.");
+  if (!firma.sha256_despues || firma.sha256_despues !== shaActual) {
+    return deny(409, "FIRMA_POSTERIOR", "Después de tu firma alguien ha firmado o ha cambiado el archivo: ya no se puede retirar.");
+  }
+  return null;
+}
+
 // D2. reserva: { estado, tipo_contrato }. anexos: current rows of the
 // reservation's family documents (Anexo II/III and the types the centre added
 // for beca or contrato) [{ clave, tiene_archivo, estado_validacion }].
@@ -206,6 +225,7 @@ module.exports = {
   documentoRechazable,
   validacionRetirable,
   documentoFirmable,
+  firmaRetirable,
   tipoContratoCambiable,
   reservaConfirmable,
   solicitudTransicion,

@@ -198,7 +198,11 @@ test('sign: the caller\'s role signs the current file once, in a transaction, au
   assert.ok(upd.params[0].length > PDF.length && upd.params[0].subarray(0, 5).toString() === '%PDF-');
   assert.deepEqual(JSON.parse(upd.params[1]), { _hoja: { p: 2, n: 1 } });
   const ins = pool.calls.find((c) => c.sql.startsWith('INSERT INTO dual_documento_firmas'));
-  assert.deepEqual(ins.params, [50, 'EMPRESA', 3, 'FIRMA_IMAGEN', 70, null]);
+  assert.deepEqual(ins.params.slice(0, 6), [50, 'EMPRESA', 3, 'FIRMA_IMAGEN', 70, null]);
+  // 032: the unsigned PDF is kept so this signature can be withdrawn; other roles' copies go.
+  assert.deepEqual(ins.params.slice(6), [PDF, null, sha256(upd.params[0])]);
+  const otras = pool.calls.find((c) => c.sql.startsWith('UPDATE dual_documento_firmas SET archivo_antes = NULL'));
+  assert.deepEqual(otras.params, [50, 'EMPRESA']);
   const ev = pool.calls.find((c) => c.sql.startsWith('INSERT INTO dual_eventos') && c.params[2] === 'FIRMAR');
   const detalle = JSON.parse(ev.params[8]);
   assert.deepEqual([detalle.metodo, detalle.id_firma, detalle.ubicacion], ['FIRMA_IMAGEN', 70, { EMPRESA: 'HOJA' }]);
@@ -235,7 +239,7 @@ test('sign: nobody signs without a saved signature; an under-18 student also nee
   res = await llamar('firmar', { user: ALUMNO, params: { id: '50' }, respuestas: conDoc(DOC, [menor, ambas, ...alumnoDoc, ...conFirma()]) });
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const ins = pool.calls.find((c) => c.sql.startsWith('INSERT INTO dual_documento_firmas'));
-  assert.deepEqual(ins.params, [50, 'ALUMNO', 4, 'FIRMA_IMAGEN', 70, 71]);
+  assert.deepEqual(ins.params.slice(0, 6), [50, 'ALUMNO', 4, 'FIRMA_IMAGEN', 70, 71]);
 });
 
 test('sign: a PDF that cannot be changed keeps the signature as a confirmation', async () => {
@@ -244,7 +248,58 @@ test('sign: a PDF that cannot be changed keeps the signature as a confirmation',
   assert.equal(res.body.metodo, 'CONFIRMACION_APP');
   assert.ok(!pool.calls.some((c) => c.sql.startsWith('UPDATE dual_documentos SET archivo')));
   const ins = pool.calls.find((c) => c.sql.startsWith('INSERT INTO dual_documento_firmas'));
-  assert.deepEqual(ins.params, [50, 'EMPRESA', 3, 'CONFIRMACION_APP', null, null]);
+  assert.deepEqual(ins.params.slice(0, 6), [50, 'EMPRESA', 3, 'CONFIRMACION_APP', null, null]);
+  // Nothing to restore, but withdrawable while the file stays the same.
+  assert.deepEqual(ins.params.slice(6), [null, null, sha256(Buffer.from('%PDF-1.4 roto'))]);
+});
+
+// ── Phase F (032): withdraw one's own signature ─────────────────────────────
+const sha256 = (b) => require('crypto').createHash('sha256').update(b).digest('hex');
+const FIRMADO_PDF = Buffer.from('%PDF-1.7 firmado');
+const conFirmaPropia = (extra = {}) => ['FROM dual_documento_firmas f', [{
+  estado: 'FIRMADO', archivo_antes: PDF, posiciones_antes: '{"EMPRESA":{"p":1}}', sha256_despues: sha256(FIRMADO_PDF), archivo: FIRMADO_PDF, ...extra,
+}]];
+
+test('withdraw signature: the PDF before it comes back, the role is unsigned, audited', async () => {
+  const res = await llamar('retirarFirma', { user: EMPRESA, params: { id: '50' }, respuestas: conDoc(DOC, [conFirmaPropia()]) });
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(res.body.estado, 'SIN_FIRMAR');
+  const lectura = pool.calls.find((c) => c.sql.includes('FROM dual_documento_firmas f'));
+  assert.deepEqual(lectura.params, [50, 'EMPRESA']);
+  const upd = pool.calls.find((c) => c.sql.startsWith('UPDATE dual_documentos SET archivo = ?'));
+  assert.deepEqual(upd.params, [PDF, '{"EMPRESA":{"p":1}}', 50]);
+  const firma = pool.calls.find((c) => c.sql.startsWith('UPDATE dual_documento_firmas'));
+  assert.match(firma.sql, /estado = 'SIN_FIRMAR'/);
+  assert.match(firma.sql, /archivo_antes = NULL/);
+  assert.deepEqual(firma.params, [50, 'EMPRESA']);
+  const ev = pool.calls.find((c) => c.sql.startsWith('INSERT INTO dual_eventos'));
+  assert.equal(ev.params[2], 'RETIRAR_FIRMA');
+  assert.deepEqual(JSON.parse(ev.params[8]), { clave: 'ANEXO_II', rol_firma: 'EMPRESA', archivo_restaurado: true });
+  assert.ok(pool.calls.some((c) => c.sql === 'COMMIT'));
+});
+
+test('withdraw signature: a confirmation-only signature just goes; the file is not touched', async () => {
+  const res = await llamar('retirarFirma', { user: EMPRESA, params: { id: '50' }, respuestas: conDoc(DOC, [conFirmaPropia({ archivo_antes: null, posiciones_antes: null })]) });
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.ok(!pool.calls.some((c) => c.sql.startsWith('UPDATE dual_documentos SET archivo')));
+  assert.ok(pool.calls.some((c) => c.sql.startsWith('UPDATE dual_documento_firmas')));
+});
+
+test('withdraw signature refused, nothing written: someone signed or uploaded since, validated, not signed', async () => {
+  const casos = [
+    [DOC, conFirmaPropia({ archivo: Buffer.from('%PDF otro') }), 'FIRMA_POSTERIOR'],
+    [DOC, conFirmaPropia({ sha256_despues: null }), 'FIRMA_POSTERIOR'],
+    [{ ...DOC, estado_validacion: 'VALIDADO' }, conFirmaPropia(), 'VALIDADO'],
+    [DOC, conFirmaPropia({ estado: 'SIN_FIRMAR' }), 'SIN_FIRMA'],
+    [{ ...DOC, estado_reserva: 'CANCELADA' }, conFirmaPropia(), 'RESERVA_CANCELADA'],
+    [{ ...DOC, es_actual: 0 }, conFirmaPropia(), 'VERSION_ANTERIOR'],
+  ];
+  for (const [doc, firma, code] of casos) {
+    const res = await llamar('retirarFirma', { user: EMPRESA, params: { id: '50' }, respuestas: conDoc(doc, [firma]) });
+    assert.equal(res.body.code, code, JSON.stringify(res.body));
+    assert.equal(res.statusCode, 409);
+    assert.ok(!pool.calls.some((c) => /^(UPDATE|INSERT)/.test(c.sql)), code);
+  }
 });
 
 test('sign all: each document on its own; one refusal does not stop the rest', async () => {
@@ -369,4 +424,19 @@ test('a generation refusal (already exists, validated) keeps its status', async 
 test('own document lists need a linked student or company', async () => {
   assert.equal((await llamar('getMios', { user: ALUMNO, alumno: null })).statusCode, 404);
   assert.equal((await llamar('getEmpresaDocumentos', { user: EMPRESA, empresa: null })).statusCode, 404);
+});
+
+test('withdraw signature flag: own latest signature, file present, not validated, reservation alive', () => {
+  const { projectItem } = load('src/services/documentosWorkflow');
+  const { defByClave } = require('../src/services/documentCatalogue');
+  const def = defByClave('ANEXO_II');
+  const ctx = { id_reserva: 8, estado_reserva: 'PENDIENTE' };
+  const row = { id_documento: 50, tiene_archivo: 1, estado_validacion: 'PENDIENTE', estado_workflow: 'SUBIDO' };
+  const firmas = (empresa) => [{ rol: 'EMPRESA', estado: 'FIRMADO', ...empresa }, { rol: 'GESTOR', estado: 'SIN_FIRMAR', retirable: 0 }];
+  const flag = (rol, f, r = row, c = ctx) => projectItem(def, rol, c, r, f, { templates: new Set() })?.puede_retirar_firma;
+  assert.equal(flag('EMPRESA', firmas({ retirable: 1 })), true);
+  assert.equal(flag('EMPRESA', firmas({ retirable: 0 })), false, 'someone signed after');
+  assert.equal(flag('COORDINADOR', firmas({ retirable: 1 })), false, 'not the centre\'s signature');
+  assert.equal(flag('EMPRESA', firmas({ retirable: 1 }), { ...row, estado_validacion: 'VALIDADO' }), false);
+  assert.equal(flag('EMPRESA', firmas({ retirable: 1 }), row, { ...ctx, estado_reserva: 'CANCELADA' }), false);
 });

@@ -98,6 +98,7 @@ const ESPERADO = [
   'POST /documentos/subir :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA,ALUMNO',
   'POST /documentos/firmar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA,ALUMNO',
   'POST /documentos/:id/firmar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA,ALUMNO',
+  'POST /documentos/:id/retirar-firma :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA,ALUMNO',
   'POST /documentos/empresa/:idSolicitud/convenio :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA',
   'POST /documentos/reserva/:idReserva/anexo :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA',
   'GET /documentos/empresa :: AUTH ROLE:EMPRESA',

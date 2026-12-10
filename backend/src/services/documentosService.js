@@ -708,6 +708,9 @@ async function firmarDocumento(user, idDocumento) {
     const sha = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
     let metodo = "FIRMA_IMAGEN";
     let detalle = {};
+    // 032: what this signature can be undone to. Only the latest signature
+    // keeps it, so every other role's copy is dropped below.
+    let retirada = { archivo: null, posiciones: null, sha: sha(original) };
     try {
       const sellado = await firmaPdf.estampar(original, posiciones, sellos, { nombreDocumento: def.nombre });
       await conn.query(
@@ -715,23 +718,32 @@ async function firmarDocumento(user, idDocumento) {
         [sellado.pdf, JSON.stringify(sellado.posiciones), idDocumento],
       );
       detalle = { ubicacion: sellado.ubicaciones, sha256_antes: sha(original), sha256_despues: sha(sellado.pdf) };
+      retirada = { archivo: original, posiciones: fila.firma_posiciones == null ? null : JSON.stringify(posiciones), sha: sha(sellado.pdf) };
     } catch (err) {
       if (err.sqlMessage) throw err;
       console.warn(`[firmas] el documento ${idDocumento} no admite la imagen de la firma:`, err.message);
       metodo = "CONFIRMACION_APP";
       detalle = { sin_imagen: true };
     }
+    await conn.query(
+      `UPDATE dual_documento_firmas SET archivo_antes = NULL, posiciones_antes = NULL, sha256_despues = NULL
+        WHERE id_documento = ? AND rol <> ?`,
+      [idDocumento, rolFirma],
+    );
 
     const conImagen = metodo === "FIRMA_IMAGEN";
     const idFirma = conImagen ? sellos[0].id_firma : null;
     const idFirmaTutor = conImagen ? sellos.find((s) => s.marca === "TUTOR")?.id_firma || null : null;
     await conn.query(
       `INSERT INTO dual_documento_firmas
-         (id_documento, rol, estado, firmado_en, firmado_por, metodo, id_firma_imagen, id_firma_tutor)
-       VALUES (?, ?, 'FIRMADO', NOW(), ?, ?, ?, ?)
+         (id_documento, rol, estado, firmado_en, firmado_por, metodo, id_firma_imagen, id_firma_tutor,
+          archivo_antes, posiciones_antes, sha256_despues)
+       VALUES (?, ?, 'FIRMADO', NOW(), ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE estado = 'FIRMADO', firmado_en = NOW(), firmado_por = VALUES(firmado_por),
-         metodo = VALUES(metodo), id_firma_imagen = VALUES(id_firma_imagen), id_firma_tutor = VALUES(id_firma_tutor)`,
-      [idDocumento, rolFirma, user.id, metodo, idFirma, idFirmaTutor],
+         metodo = VALUES(metodo), id_firma_imagen = VALUES(id_firma_imagen), id_firma_tutor = VALUES(id_firma_tutor),
+         archivo_antes = VALUES(archivo_antes), posiciones_antes = VALUES(posiciones_antes),
+         sha256_despues = VALUES(sha256_despues)`,
+      [idDocumento, rolFirma, user.id, metodo, idFirma, idFirmaTutor, retirada.archivo, retirada.posiciones, retirada.sha],
     );
     await recordEvent(conn, {
       entidad: "DOCUMENTO", id: idDocumento, accion: "FIRMAR",
@@ -758,6 +770,74 @@ async function firmarDocumento(user, idDocumento) {
     conn.release();
   }
 }
+
+// POST /documentos/:id/retirar-firma — phase F (032). The caller's role takes
+// back its signature while it is the latest change to the file: the PDF from
+// before it comes back (with its signature marks) and the role is unsigned.
+exports.retirarFirma = async function (req, res) {
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: "Documento no válido." });
+  const rolFirma = workflow.actorOf(req.user.rol);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const doc = await lockDocumento(conn, id);
+    const def = doc ? defByClave(doc.tipo) : null;
+    if (doc && !(await canDownloadDocumento(req.user, { ...doc, tipo: doc.tipo }))) {
+      await conn.rollback();
+      return res.status(403).json({ error: "No puedes cambiar las firmas de este documento." });
+    }
+    const [[firma]] = doc
+      ? await conn.query(
+        `SELECT f.estado, f.archivo_antes, f.posiciones_antes, f.sha256_despues, d.archivo
+           FROM dual_documento_firmas f
+           JOIN dual_documentos d ON d.id_documento = f.id_documento
+          WHERE f.id_documento = ? AND f.rol = ?
+          FOR UPDATE`,
+        [id, rolFirma],
+      )
+      : [[null]];
+    const actual = firma?.archivo ? crypto.createHash("sha256").update(Buffer.from(firma.archivo)).digest("hex") : null;
+    const denied = reglas.firmaRetirable(def, doc, rolFirma, firma, actual);
+    if (denied) {
+      await conn.rollback();
+      return res.status(denied.status).json({ error: denied.error, code: denied.code });
+    }
+
+    const restaurado = Boolean(firma.archivo_antes);
+    if (restaurado) {
+      const posiciones = firma.posiciones_antes == null
+        ? null
+        : typeof firma.posiciones_antes === "string" ? firma.posiciones_antes : JSON.stringify(firma.posiciones_antes);
+      await conn.query(
+        "UPDATE dual_documentos SET archivo = ?, firma_posiciones = ? WHERE id_documento = ?",
+        [firma.archivo_antes, posiciones, id],
+      );
+    }
+    await conn.query(
+      `UPDATE dual_documento_firmas
+          SET estado = 'SIN_FIRMAR', firmado_en = NULL, firmado_por = NULL, metodo = NULL,
+              id_firma_imagen = NULL, id_firma_tutor = NULL,
+              archivo_antes = NULL, posiciones_antes = NULL, sha256_despues = NULL
+        WHERE id_documento = ? AND rol = ?`,
+      [id, rolFirma],
+    );
+    await recordEvent(conn, {
+      entidad: "DOCUMENTO", id, accion: "RETIRAR_FIRMA", antes: "FIRMADO", despues: "SIN_FIRMAR", user: req.user,
+      detalle: { clave: doc.tipo, rol_firma: rolFirma, archivo_restaurado: restaurado },
+    });
+    await conn.commit();
+    return res.json({
+      message: "Firma retirada: el documento vuelve a estar como antes de firmar.",
+      id_documento: id, rol: rolFirma, estado: "SIN_FIRMAR",
+    });
+  } catch (err) {
+    await conn.rollback();
+    return sendSqlError(res, err);
+  } finally {
+    conn.release();
+  }
+};
 
 async function registrarFirma(req, res, idDocumento) {
   try {
