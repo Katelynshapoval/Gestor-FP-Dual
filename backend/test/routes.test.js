@@ -81,6 +81,7 @@ const ESPERADO = [
   'PUT /solicitudes/empresa/:id/datos :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'GET /solicitudes/empresa/:id/cambios :: AUTH ROLE:ADMINISTRADOR,COORDINADOR,EMPRESA',
   'POST /solicitudes/empresa/:id/cambios :: AUTH ROLE:EMPRESA',
+  'POST /solicitudes/empresa/:id/ampliacion :: AUTH ROLE:EMPRESA',
   'POST /solicitudes/empresa/:id/cambios/:idCambio/aprobar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'POST /solicitudes/empresa/:id/cambios/:idCambio/rechazar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',
   'POST /solicitudes/empresa/:id/validar :: AUTH ROLE:ADMINISTRADOR,COORDINADOR',

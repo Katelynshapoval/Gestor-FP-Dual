@@ -44,10 +44,12 @@ const hubo = (sql) => pool.calls.some((c) => c.sql === sql);
 // ── Adding a ciclo ──────────────────────────────────────────────────────────
 
 const ALTA = { id_especialidad: 2, cantidad: 3 };
+// First answer before the change, the second after it.
+const antesYDespues = (antes, despues) => { let n = 0; return () => (n++ === 0 ? antes : despues); };
 const altaResp = ({ solicitud = true, ciclo = true, existe = false } = {}) => [
   ['FROM dual_solicitudes_empresa WHERE id_solicitud_empresa = ? FOR UPDATE', solicitud ? [{ id_solicitud_empresa: 10 }] : []],
   ['FROM dual_especialidades WHERE id_especialidad = ? AND activa = 1', ciclo ? [{ id_especialidad: 2, nombre: 'Joyería' }] : []],
-  ['WHERE id_solicitud_empresa = ? AND id_especialidad = ?', existe ? [{ id_solicitud_empresa_especialidad: 4 }] : []],
+  ['WHERE id_solicitud_empresa = ? AND id_especialidad = ?', existe ? [{ id_solicitud_empresa_especialidad: 4, cantidad_alumnos: existe === 'a0' ? 0 : 2 }] : []],
 ];
 
 test('add ciclo: an active ciclo, not already offered; audited as a new offer', async () => {
@@ -66,7 +68,8 @@ test('add ciclo with a convenio (026): the convenio goes to history, a renewal o
     respuestas: [
       ...altaResp(),
       ["WHERE d.id_solicitud_empresa = ? AND td.nombre = 'CONVENIO' AND d.es_actual = 1", [{ id_documento: 77, estado_validacion: 'VALIDADO', tiene_archivo: 1 }]],
-      ['FROM dual_solicitud_empresa_especialidades ee JOIN dual_especialidades esp', [{ id: 1, nombre: 'Electricidad' }, { id: 2, nombre: 'Joyería' }]],
+      // The ciclos with places, read before and after the change.
+      ['FROM dual_solicitud_empresa_especialidades ee JOIN dual_especialidades esp', antesYDespues([{ id: 1, nombre: 'Electricidad' }], [{ id: 1, nombre: 'Electricidad' }, { id: 2, nombre: 'Joyería' }])],
     ],
   });
   assert.equal(res.statusCode, 201, JSON.stringify(res.body));
@@ -75,18 +78,26 @@ test('add ciclo with a convenio (026): the convenio goes to history, a renewal o
   const retirado = escrituras().find((c) => c.sql.startsWith('UPDATE dual_documentos SET es_actual = 0'));
   assert.deepEqual(retirado.params, [77]);
   const ren = escrituras().find((c) => c.sql.startsWith('INSERT INTO dual_convenio_renovaciones'));
-  assert.deepEqual(ren.params, [10, 'CICLOS', 'La empresa ha añadido el ciclo Joyería', 'Electricidad', 'Electricidad, Joyería', 77, 3]);
+  assert.deepEqual(ren.params, [10, 'CICLOS', 'La empresa: se añade el ciclo Joyería', 'Electricidad', 'Electricidad, Joyería', 77, 3]);
   const ev = escrituras().filter((c) => c.sql.startsWith('INSERT INTO dual_eventos')).map((c) => c.params[2]);
   assert.deepEqual(ev, ['ALTA', 'RENOVAR_CONVENIO']);
   assert.ok(pool.calls.findIndex((c) => c.sql === 'COMMIT') > pool.calls.indexOf(ren));
   // After the commit: no template here, so the steps start with uploading it.
   await new Promise((r) => setTimeout(r, 20));
   const empresa = avisos.find((a) => a[0] === 'convenioRenovarEmpresa');
-  assert.deepEqual(empresa.slice(1), [10, { motivo: 'habéis añadido el ciclo Joyería', pdf: null }]);
+  assert.deepEqual(empresa.slice(1), [10, { motivo: 'habéis cambiado los ciclos (se añade el ciclo Joyería)', pdf: null }]);
   const centro = avisos.find((a) => a[0] === 'convenioRenovarCentro');
-  assert.equal(centro[2].motivo, 'la empresa ha añadido el ciclo Joyería');
+  assert.equal(centro[2].motivo, 'la empresa ha cambiado sus ciclos (se añade el ciclo Joyería)');
   assert.equal(centro[2].ciclosAntes, 'Electricidad');
   assert.match(centro[2].pasos[0], /Subir la plantilla de Convenio/);
+});
+
+test('a ciclo taken out (0 places) is brought back, not inserted twice', async () => {
+  const res = await llamar('addEspecialidad', { body: ALTA, respuestas: altaResp({ existe: 'a0' }) });
+  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+  assert.equal(res.body.id_solicitud_empresa_especialidad, 4);
+  assert.match(escrituras()[0].sql, /^UPDATE dual_solicitud_empresa_especialidades SET cantidad_alumnos = \?/);
+  assert.deepEqual(escrituras()[0].params, [3, 4]);
 });
 
 test('add ciclo: unknown application, inactive ciclo or a repeated one are refused', async () => {
@@ -141,6 +152,42 @@ test('places: a validated company may lower but never raise; staff may raise', a
   assert.deepEqual(escrituras()[0].params, [5, 5]);
   const ev = escrituras()[1];
   assert.deepEqual([ev.params[0], ev.params[2], ev.params[3], ev.params[4]], ['OFERTA', 'CUPO', '3', '5']);
+});
+
+test('0 places takes the ciclo out: with a convenio, a renewal opens', async () => {
+  const res = await llamar('updateCupoEspecialidad', {
+    body: { cantidad: 0 },
+    respuestas: [
+      ...cupoResp(),
+      ['AND cantidad_alumnos > 0', [{ n: 1 }]],
+      ["WHERE d.id_solicitud_empresa = ? AND td.nombre = 'CONVENIO' AND d.es_actual = 1", [{ id_documento: 77, estado_validacion: 'VALIDADO', tiene_archivo: 1 }]],
+      ['FROM dual_solicitud_empresa_especialidades ee JOIN dual_especialidades esp', antesYDespues([{ id: 1, nombre: 'Electricidad' }, { id: 2, nombre: 'Joyería' }], [{ id: 1, nombre: 'Electricidad' }])],
+    ],
+  });
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(res.body.convenio_renovado, true);
+  assert.match(res.body.message, /^Ciclo quitado\. .*convenio nuevo/);
+  const ren = escrituras().find((c) => c.sql.startsWith('INSERT INTO dual_convenio_renovaciones'));
+  assert.deepEqual(ren.params.slice(1, 5), ['CICLOS', 'La empresa: ya no se pide el ciclo Joyería', 'Electricidad, Joyería', 'Electricidad']);
+});
+
+test('the last ciclo cannot go to 0', async () => {
+  const res = await llamar('updateCupoEspecialidad', {
+    body: { cantidad: 0 }, respuestas: [...cupoResp(), ['AND cantidad_alumnos > 0', [{ n: 0 }]]],
+  });
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /al menos un ciclo/);
+  assert.equal(escrituras().length, 0);
+});
+
+test('lowering places without leaving 0 keeps the convenio', async () => {
+  const res = await llamar('updateCupoEspecialidad', {
+    body: { cantidad: 2 },
+    respuestas: [...cupoResp(), ['FROM dual_solicitud_empresa_especialidades ee JOIN dual_especialidades esp', [{ id: 1, nombre: 'Electricidad' }]]],
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.convenio_renovado, false);
+  assert.ok(!escrituras().some((c) => c.sql.includes('dual_convenio_renovaciones')));
 });
 
 test('places: never below the confirmed students', async () => {

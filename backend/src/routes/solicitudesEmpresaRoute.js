@@ -35,6 +35,7 @@ router.get('/solicitudes/empresa/:id/datos', requireAuth, requireRole('ADMINISTR
 router.put('/solicitudes/empresa/:id/datos', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(cambios.putDatos));
 router.get('/solicitudes/empresa/:id/cambios', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR', 'EMPRESA'), asyncHandler(cambios.getCambio));
 router.post('/solicitudes/empresa/:id/cambios', requireAuth, requireRole('EMPRESA'), asyncHandler(cambios.upsertCambio));
+router.post('/solicitudes/empresa/:id/ampliacion', requireAuth, requireRole('EMPRESA'), asyncHandler(cambios.pedirAmpliacion));
 router.post('/solicitudes/empresa/:id/cambios/:idCambio/aprobar', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(cambios.aprobarCambio));
 router.post('/solicitudes/empresa/:id/cambios/:idCambio/rechazar', requireAuth, requireRole('ADMINISTRADOR', 'COORDINADOR'), asyncHandler(cambios.rechazarCambio));
 

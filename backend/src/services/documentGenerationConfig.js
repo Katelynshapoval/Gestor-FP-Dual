@@ -73,6 +73,7 @@ async function datosEmpresa(parents) {
        FROM dual_solicitud_empresa_especialidades see
        JOIN dual_especialidades esp ON esp.id_especialidad = see.id_especialidad
       WHERE see.id_solicitud_empresa = ?
+        AND see.cantidad_alumnos > 0
       ORDER BY esp.codigo`,
     [parents.id_solicitud_empresa],
   );

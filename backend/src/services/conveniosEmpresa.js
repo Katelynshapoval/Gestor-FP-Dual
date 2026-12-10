@@ -28,6 +28,7 @@ async function ciclosDe(conn, idSolicitud) {
        FROM dual_solicitud_empresa_especialidades ee
        JOIN dual_especialidades esp ON esp.id_especialidad = ee.id_especialidad
       WHERE ee.id_solicitud_empresa = ?
+        AND ee.cantidad_alumnos > 0
       ORDER BY esp.nombre`,
     [idSolicitud],
   );
@@ -139,6 +140,36 @@ async function abrirRenovacion(conn, { idSolicitud, motivo, detalle, ciclosAntes
     },
   });
   return { idRenovacion, idDocumentoAnterior: actual?.id_documento || null };
+}
+
+// After any change to an application's ciclos (adding one, setting one to 0
+// places, which takes it out, or bringing it back), inside the caller's
+// transaction: if the set of ciclos with places changed and the application
+// has a convenio (or a renewal open), the convenio must be renewed. `antes`
+// is ciclosDe() read before the change. Returns what despuesDeAbrir needs to
+// announce it after commit, or null.
+async function renovarSiCambianCiclos(conn, { idSolicitud, antes, user = null }) {
+  const ahora = await ciclosDe(conn, idSolicitud);
+  if (mismosCiclos(antes, ahora)) return null;
+  if (!(await convenioActual(conn, idSolicitud)) && !(await renovacionAbierta(conn, idSolicitud))) return null;
+  const cambio = cambioDeCiclos(antes, ahora);
+  const porEmpresa = user?.rol === "EMPRESA";
+  const ciclosAntes = nombres(antes);
+  const ciclosAhora = nombres(ahora);
+  await abrirRenovacion(conn, {
+    idSolicitud,
+    motivo: "CICLOS",
+    detalle: `${porEmpresa ? "La empresa" : "El centro"}: ${cambio}`,
+    ciclosAntes,
+    ciclosAhora,
+    user,
+  });
+  return {
+    motivoEmpresa: porEmpresa ? `habéis cambiado los ciclos (${cambio})` : `el centro ha cambiado los ciclos de vuestra solicitud (${cambio})`,
+    motivoCentro: porEmpresa ? `la empresa ha cambiado sus ciclos (${cambio})` : `se han cambiado los ciclos desde el centro (${cambio})`,
+    ciclosAntes,
+    ciclosAhora,
+  };
 }
 
 // New application (reapply), inside its transaction after its ciclos are
@@ -291,6 +322,7 @@ module.exports = {
   convenioVigente,
   renovacionAbierta,
   abrirRenovacion,
+  renovarSiCambianCiclos,
   alSolicitarDeNuevo,
   pasosRenovacion,
   despuesDeAbrir,

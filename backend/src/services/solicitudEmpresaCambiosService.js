@@ -10,6 +10,17 @@ const {
   resolveSolicitudForUser,
 } = require("./solicitudEmpresaComun");
 const { resolverEdicion, MENSAJE_CONFLICTO } = require("./edicionConcurrente");
+const ampliacion = require("./solicitudEmpresaAmpliacion");
+const conveniosEmpresa = require("./conveniosEmpresa");
+const { HttpError } = require("../db/transaction");
+const { generarConvenio } = require("./solicitudEmpresaComun");
+
+// proposed = the company's data fields + `ciclos` (more places / new ciclos,
+// see solicitudEmpresaAmpliacion.js). The data part goes through empresaDatos.
+const separar = (proposed = {}) => {
+  const { ciclos, ...datos } = proposed;
+  return { ciclos: Array.isArray(ciclos) && ciclos.length ? ciclos : null, datos };
+};
 
 async function transportLabelMap(conn) {
   const [rows] = await conn.query(
@@ -32,6 +43,7 @@ async function transportLabelMap(conn) {
 function presentCambio(row, actualSnap, labels) {
   const payload = empresaDatos.parsePayload(row.payload) || {};
   const proposed = payload.proposed || {};
+  const { ciclos, datos } = separar(proposed);
 
   return {
     id_cambio: row.id_cambio,
@@ -42,7 +54,7 @@ function presentCambio(row, actualSnap, labels) {
     motivo: row.motivo,
     proposed,
     snapshot: payload.snapshot || {},
-    diff: empresaDatos.buildDiff(actualSnap, proposed, labels),
+    diff: [...empresaDatos.buildDiff(actualSnap, datos, labels), ...ampliacion.filasDiff(ciclos)],
   };
 }
 
@@ -239,7 +251,7 @@ exports.upsertCambio = async function (req, res) {
     await conn.beginTransaction();
 
     const [pend] = await conn.query(
-      `SELECT id_cambio
+      `SELECT id_cambio, payload
        FROM dual_empresa_cambios
        WHERE id_solicitud_empresa = ?
          AND estado = ?
@@ -247,8 +259,11 @@ exports.upsertCambio = async function (req, res) {
       [id, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
     );
 
+    // A request for more places sent earlier stays in the pending change.
+    const ciclosPendientes = pend[0] ? separar(empresaDatos.parsePayload(pend[0].payload)?.proposed).ciclos : null;
+
     const payload = JSON.stringify({
-      proposed,
+      proposed: ciclosPendientes ? { ...proposed, ciclos: ciclosPendientes } : proposed,
       snapshot,
     });
 
@@ -355,7 +370,7 @@ exports.aprobarCambio = async function (req, res) {
 
     const payload = empresaDatos.parsePayload(cambio.payload) || {};
 
-    const proposed = payload.proposed || {};
+    const { ciclos, datos: proposed } = separar(payload.proposed);
     const snapshot = payload.snapshot || {};
 
     const live = await empresaDatos.loadEmpresaDatos(conn, id);
@@ -380,14 +395,20 @@ exports.aprobarCambio = async function (req, res) {
           ...c,
           label: empresaDatos.FIELD_DEFS[c.field]?.label || c.field,
         })),
-        diff: empresaDatos.buildDiff(liveSnap, proposed, labels),
+        diff: [...empresaDatos.buildDiff(liveSnap, proposed, labels), ...ampliacion.filasDiff(ciclos)],
         requires_confirm: true,
       });
     }
 
-    await empresaDatos.applyEmpresaDatos(conn, live, proposed, {
-      allowCif: false,
-    });
+    if (Object.keys(proposed).length) {
+      await empresaDatos.applyEmpresaDatos(conn, live, proposed, {
+        allowCif: false,
+      });
+    }
+
+    // More places / new ciclos the company asked for; a new ciclo opens the
+    // convenio renewal, announced after commit.
+    const renovacion = await ampliacion.aplicarPeticion(conn, id, ciclos, req.user);
 
     await conn.query(
       `UPDATE dual_empresa_cambios
@@ -402,10 +423,18 @@ exports.aprobarCambio = async function (req, res) {
 
     await conn.commit();
 
+    if (renovacion) {
+      conveniosEmpresa.despuesDeAbrir(id, { generar: generarConvenio(req.user.id), ...renovacion })
+        .catch((err) => console.error("[convenio] renovación:", err.message));
+    }
+
     const updated = await empresaDatos.loadEmpresaDatosRead(pool, id);
 
     return res.json({
-      message: "Cambios aprobados y aplicados.",
+      message: renovacion
+        ? "Cambios aprobados y aplicados. Como cambian los ciclos, la empresa tendrá que firmar un convenio nuevo."
+        : "Cambios aprobados y aplicados.",
+      convenio_renovado: Boolean(renovacion),
       datos: updated,
     });
   } catch (err) {
@@ -479,4 +508,69 @@ exports.rechazarCambio = async function (req, res) {
   return res.json({
     message: "Solicitud de cambio rechazada.",
   });
+};
+
+// POST /solicitudes/empresa/:id/ampliacion  { ciclos: [{ id_especialidad, cantidad }] }
+// A validated company asks for more places or a new ciclo. Stored in its
+// pending change request (created if there is none, kept with any data
+// changes already asked for); an empty list withdraws the request.
+exports.pedirAmpliacion = async function (req, res) {
+  const id = parseInt(req.params.id, 10);
+  const { datos, error } = await resolveSolicitudForUser(req, id);
+  if (error) return res.status(error.status).json({ error: error.message });
+  if (!datos.convocatoria_activa) {
+    return res.status(400).json({ error: "Solo se puede pedir sobre la convocatoria activa." });
+  }
+  if (datos.estado_validacion !== "VALIDADO") {
+    return res.status(400).json({ error: "Vuestra solicitud aún no está validada: cambiad los ciclos y las plazas directamente." });
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const peticion = await ampliacion.validarPeticion(conn, id, req.body?.ciclos);
+    const [pend] = await conn.query(
+      `SELECT id_cambio, payload FROM dual_empresa_cambios
+        WHERE id_solicitud_empresa = ? AND estado = ? FOR UPDATE`,
+      [id, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
+    );
+    const previo = pend[0] ? empresaDatos.parsePayload(pend[0].payload) || {} : {};
+    const { datos: datosPedidos } = separar(previo.proposed);
+    const proposed = peticion.length ? { ...datosPedidos, ciclos: peticion } : datosPedidos;
+    const vacio = !Object.keys(proposed).length;
+
+    let idCambio = pend[0]?.id_cambio || null;
+    if (pend[0] && vacio) {
+      // Nothing left to review: the pending request is withdrawn.
+      await conn.query("DELETE FROM dual_empresa_cambios WHERE id_cambio = ? AND estado = ?", [idCambio, empresaDatos.ESTADOS_CAMBIO.PENDIENTE]);
+      idCambio = null;
+    } else if (pend[0]) {
+      await conn.query(
+        "UPDATE dual_empresa_cambios SET payload = ?, fecha_solicitud = NOW(), motivo = NULL WHERE id_cambio = ?",
+        [JSON.stringify({ proposed, snapshot: previo.snapshot || empresaDatos.pickSnapshot(datos) }), idCambio],
+      );
+    } else if (!vacio) {
+      const [ins] = await conn.query(
+        `INSERT INTO dual_empresa_cambios (id_solicitud_empresa, id_empresa, id_usuario_solicitante, payload, estado)
+         VALUES (?, ?, ?, ?, ?)`,
+        [id, datos.id_empresa, req.user.id, JSON.stringify({ proposed, snapshot: empresaDatos.pickSnapshot(datos) }), empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
+      );
+      idCambio = ins.insertId;
+    }
+    await conn.commit();
+
+    if (!idCambio) return res.json({ message: peticion.length ? "Petición enviada." : "Petición retirada.", cambio: null });
+    const labels = await transportLabelMap(pool);
+    const [row] = await pool.query("SELECT * FROM dual_empresa_cambios WHERE id_cambio = ?", [idCambio]);
+    return res.status(pend[0] ? 200 : 201).json({
+      message: peticion.length ? "Petición enviada al centro." : "Petición de plazas retirada.",
+      cambio: presentCambio(row[0], empresaDatos.pickSnapshot(datos), labels),
+    });
+  } catch (err) {
+    await conn.rollback();
+    if (err instanceof HttpError || err.status) return res.status(err.status).json({ error: err.message });
+    return sendSqlError(res, err);
+  } finally {
+    conn.release();
+  }
 };

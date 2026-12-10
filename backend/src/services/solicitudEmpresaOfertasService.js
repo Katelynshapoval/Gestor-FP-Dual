@@ -102,14 +102,16 @@ exports.addEspecialidad = async function (req, res) {
     }
 
     const [existing] = await conn.query(
-      `SELECT id_solicitud_empresa_especialidad
+      `SELECT id_solicitud_empresa_especialidad, cantidad_alumnos
        FROM dual_solicitud_empresa_especialidades
        WHERE id_solicitud_empresa = ?
          AND id_especialidad = ?`,
       [id, idEspecialidad],
     );
 
-    if (existing[0]) {
+    // A ciclo with 0 places was taken out (its row stays: old reservations
+    // point at it). Adding it again brings it back.
+    if (existing[0] && Number(existing[0].cantidad_alumnos) > 0) {
       await conn.rollback();
 
       return res
@@ -117,44 +119,38 @@ exports.addEspecialidad = async function (req, res) {
         .json({ error: "Este ciclo ya está en la solicitud." });
     }
 
-    const [ins] = await conn.query(
-      `INSERT INTO dual_solicitud_empresa_especialidades (
-         id_solicitud_empresa,
-         id_especialidad,
-         cantidad_alumnos
-       )
-       VALUES (?, ?, ?)`,
-      [id, idEspecialidad, cantidad],
-    );
-
-    await recordEvent(conn, {
-      entidad: "OFERTA", id: ins.insertId, accion: "ALTA", despues: String(cantidad), user: req.user,
-      detalle: { id_solicitud_empresa: id, id_especialidad: idEspecialidad },
-    });
-
-    // Migration 026: the convenio covers the ciclos it was made for. If one
-    // exists (or a renewal is already open), a new ciclo means a new convenio.
-    let renovacion = null;
-    if ((await conveniosEmpresa.convenioActual(conn, id)) || (await conveniosEmpresa.renovacionAbierta(conn, id))) {
-      const ahora = await conveniosEmpresa.ciclosDe(conn, id);
-      const antes = ahora.filter((c) => c.id !== idEspecialidad);
-      const nombre = espRows[0].nombre;
-      const porEmpresa = req.user.rol === "EMPRESA";
-      await conveniosEmpresa.abrirRenovacion(conn, {
-        idSolicitud: id,
-        motivo: "CICLOS",
-        detalle: `${porEmpresa ? "La empresa" : "El centro"} ha añadido el ciclo ${nombre}`,
-        ciclosAntes: conveniosEmpresa.nombres(antes),
-        ciclosAhora: conveniosEmpresa.nombres(ahora),
-        user: req.user,
+    const antes = await conveniosEmpresa.ciclosDe(conn, id);
+    let idOferta;
+    if (existing[0]) {
+      idOferta = existing[0].id_solicitud_empresa_especialidad;
+      await conn.query(
+        "UPDATE dual_solicitud_empresa_especialidades SET cantidad_alumnos = ? WHERE id_solicitud_empresa_especialidad = ?",
+        [cantidad, idOferta],
+      );
+      await recordEvent(conn, {
+        entidad: "OFERTA", id: idOferta, accion: "CUPO", antes: "0", despues: String(cantidad), user: req.user,
+        detalle: { id_solicitud_empresa: id, id_especialidad: idEspecialidad, vuelve: true },
       });
-      renovacion = {
-        motivoEmpresa: porEmpresa ? `habéis añadido el ciclo ${nombre}` : `el centro ha añadido el ciclo ${nombre} a vuestra solicitud`,
-        motivoCentro: porEmpresa ? `la empresa ha añadido el ciclo ${nombre}` : `se ha añadido el ciclo ${nombre} desde el centro`,
-        ciclosAntes: conveniosEmpresa.nombres(antes),
-        ciclosAhora: conveniosEmpresa.nombres(ahora),
-      };
+    } else {
+      const [ins] = await conn.query(
+        `INSERT INTO dual_solicitud_empresa_especialidades (
+           id_solicitud_empresa,
+           id_especialidad,
+           cantidad_alumnos
+         )
+         VALUES (?, ?, ?)`,
+        [id, idEspecialidad, cantidad],
+      );
+      idOferta = ins.insertId;
+      await recordEvent(conn, {
+        entidad: "OFERTA", id: idOferta, accion: "ALTA", despues: String(cantidad), user: req.user,
+        detalle: { id_solicitud_empresa: id, id_especialidad: idEspecialidad },
+      });
     }
+
+    // Migration 026: the convenio covers the ciclos it was made for; a new
+    // ciclo means a new convenio.
+    const renovacion = await conveniosEmpresa.renovarSiCambianCiclos(conn, { idSolicitud: id, antes, user: req.user });
 
     await conn.commit();
 
@@ -168,7 +164,7 @@ exports.addEspecialidad = async function (req, res) {
         ? "Ciclo añadido. Como cambian los ciclos, la empresa tendrá que firmar un convenio nuevo."
         : "Ciclo añadido.",
       convenio_renovado: Boolean(renovacion),
-      id_solicitud_empresa_especialidad: ins.insertId,
+      id_solicitud_empresa_especialidad: idOferta,
       id_especialidad: idEspecialidad,
       nombre: espRows[0].nombre,
       cantidad,
@@ -359,12 +355,23 @@ exports.updateCupoEspecialidad = async function (req, res) {
         }
       }
 
+      const ciclosAntes = await conveniosEmpresa.ciclosDe(conn, id);
+      if (cantidad === 0) {
+        const [[otros]] = await conn.query(
+          `SELECT COUNT(*) AS n FROM dual_solicitud_empresa_especialidades
+            WHERE id_solicitud_empresa = ? AND id_solicitud_empresa_especialidad <> ? AND cantidad_alumnos > 0`,
+          [id, idOferta],
+        );
+        if (!Number(otros?.n)) throw new HttpError(400, "La solicitud tiene que pedir al menos un ciclo. Para no participar este curso, contacta con el centro.");
+      }
       await conn.query(
         `UPDATE dual_solicitud_empresa_especialidades
          SET cantidad_alumnos = ?
          WHERE id_solicitud_empresa_especialidad = ?`,
         [cantidad, idOferta],
       );
+      // 0 places takes the ciclo out (and back in from 0): the convenio's ciclos change.
+      ctx.renovacion = await conveniosEmpresa.renovarSiCambianCiclos(conn, { idSolicitud: id, antes: ciclosAntes, user: req.user });
       await recordEvent(conn, {
         entidad: "OFERTA", id: idOferta, accion: "CUPO",
         antes: String(cantidadAnterior), despues: String(cantidad), user: req.user,
@@ -381,7 +388,11 @@ exports.updateCupoEspecialidad = async function (req, res) {
   }
 
   if (out.sinCambio) return res.json(out.sinCambio);
-  const { canceladas, cantidadAnterior, especialidadNombre, emailCoordinador, empresaNombre } = out;
+  const { canceladas, cantidadAnterior, especialidadNombre, emailCoordinador, empresaNombre, renovacion } = out;
+  if (renovacion) {
+    conveniosEmpresa.despuesDeAbrir(id, { generar: generarConvenio(req.user.id), ...renovacion })
+      .catch((err) => console.error("[convenio] renovación:", err.message));
+  }
 
   if (canceladas.length) {
     await notificar.cupoReducido({
@@ -406,7 +417,12 @@ exports.updateCupoEspecialidad = async function (req, res) {
   const stats = ocup[0] || {};
 
   return res.json({
-    message: canceladas.length
+    convenio_renovado: Boolean(renovacion),
+    message: renovacion
+      ? cantidad === 0
+        ? `Ciclo quitado. Como cambian los ciclos, ${req.user.rol === "EMPRESA" ? "tendréis" : "la empresa tendrá"} que firmar un convenio nuevo.`
+        : `Plazas actualizadas. Como cambian los ciclos, ${req.user.rol === "EMPRESA" ? "tendréis" : "la empresa tendrá"} que firmar un convenio nuevo.`
+      : canceladas.length
       ? `Plazas actualizadas. Se han cancelado ${canceladas.length} reserva${
           canceladas.length !== 1 ? "s" : ""
         } pendiente${canceladas.length !== 1 ? "s" : ""}.`
