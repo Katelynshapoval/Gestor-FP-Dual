@@ -89,7 +89,7 @@ a {
   width: 100%;
   max-width: 380px;
   overflow-wrap: anywhere;
-  box-shadow: 0 18px 55px -42px rgb(17 17 16 / 0.85);
+  /* Flat: a border is enough (design direction, phase D). */
   animation: scaleIn 0.3s var(--ease-out) backwards;
   text-align: center;
 }

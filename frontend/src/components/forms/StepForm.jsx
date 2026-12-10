@@ -162,7 +162,8 @@ export const Stepper = ({ steps, current, onGoTo }) => (
   </nav>
 );
 
-export const ErrorSummary = ({ errors, labels }) => {
+// `accion`: what the person is trying to do («continuar», «guardar»).
+export const ErrorSummary = ({ errors, labels, accion = "continuar" }) => {
   const entries = Object.entries(errors).filter(([, m]) => m);
   if (!entries.length) return null;
   return (
@@ -173,7 +174,7 @@ export const ErrorSummary = ({ errors, labels }) => {
       className="shake mb-6 rounded-lg border border-red-200 bg-red-50 px-5 py-4 text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-red-400"
     >
       <p className="m-0 font-semibold">
-        {entries.length === 1 ? "Revisa este campo antes de continuar:" : `Revisa estos ${entries.length} campos antes de continuar:`}
+        {entries.length === 1 ? `Revisa este campo antes de ${accion}:` : `Revisa estos ${entries.length} campos antes de ${accion}:`}
       </p>
       <ul className="mb-0 mt-2 list-disc space-y-1 pl-5 text-sm">
         {entries.map(([name, msg]) => (

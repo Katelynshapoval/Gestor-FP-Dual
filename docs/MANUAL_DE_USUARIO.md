@@ -82,7 +82,7 @@ Los capítulos 2 y 3 sirven para todo el mundo. Después hay un capítulo por pe
 Entrarás directamente en tu página principal: el **Panel** si eres personal del centro, **«Mi empresa»** si eres una empresa y **«Mi proceso Dual»** si eres alumno.
 
 ![Pantalla «Acceder al portal» con los campos Usuario y Contraseña y el botón Entrar](manual/imagenes/inicio-sesion.png)
-_Pantalla de inicio de sesión. Debajo del botón se recuerda qué usuario corresponde a cada perfil y está el enlace «¿Has olvidado tu contraseña?»._
+_Pantalla de inicio de sesión. Debajo de «Usuario» se recuerda qué usuario corresponde a cada perfil; bajo el botón está el enlace «¿Has olvidado tu contraseña?»._
 
 <a id="cerrar-sesion"></a>
 
@@ -208,7 +208,7 @@ Las tarjetas de alumnos y empresas se despliegan con el botón de la flecha de l
 
 ### Estados e indicadores
 
-Los estados se muestran con etiquetas de color: **verde** = correcto o terminado, **amarillo** = pendiente, **rojo** = rechazado o problema, **gris** = cancelado o sin datos.
+Los estados se muestran con etiquetas de color: **verde** = correcto o terminado, **amarillo** = pendiente (te toca a ti), **azul** = se espera a otra persona, **rojo** = rechazado o problema, **gris** = cancelado o sin datos.
 
 **Solicitudes** (de alumno o de empresa)
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { PiAddressBookBold, PiCarBold, PiGraduationCapBold, PiUserBold } from "react-icons/pi";
 import { publicJSON } from "../../utils/api.js";
-import { RadioField, SelectField, TextField } from "../../components/forms/StepForm.jsx";
+import { ErrorSummary, RadioField, SelectField, TextField } from "../../components/forms/StepForm.jsx";
 import { EditGrid, EditSection, LockedField, W, focusFirstError } from "../../components/forms/EditDialog.jsx";
 
 // Student data form, shown inside EditDialog like CompanyEditForm: Administración
@@ -145,6 +145,8 @@ const AlumnoEditForm = ({
 
   return (
     <form id={formId} noValidate onSubmit={submit}>
+      {/* A long form: the list at the top says everything that is wrong. */}
+      <ErrorSummary errors={errors} labels={LABELS} accion="guardar" />
       <EditSection id="alu-ciclo" icon={PiGraduationCapBold} title="Ciclo">
         <EditGrid>
           <SelectField

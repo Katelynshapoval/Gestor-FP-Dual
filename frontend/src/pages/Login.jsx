@@ -122,7 +122,7 @@ const Login = () => {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
-                className="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm bg-white outline-none transition focus:border-charcoal-500 focus:ring-2 focus:ring-charcoal-400/25"
+                className="input"
               />
             </div>
 
@@ -138,7 +138,7 @@ const Login = () => {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm bg-white outline-none transition focus:border-charcoal-500 focus:ring-2 focus:ring-charcoal-400/25"
+                className="input"
               />
             </div>
 
@@ -182,12 +182,17 @@ const Login = () => {
               id="login-usuario"
               type="text"
               autoComplete="username"
-              placeholder="Correo, CIF o DNI/NIE"
+              aria-describedby="login-usuario-ayuda"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm bg-white text-charcoal-900 outline-none transition focus:border-charcoal-500 focus:ring-2 focus:ring-charcoal-400/25"
+              className="input"
             />
+            {/* Who uses what, right where it is needed (it used to sit
+                below the button, where few people read it). */}
+            <p id="login-usuario-ayuda" className="m-0 text-xs text-muted">
+              Personal del centro: tu correo · Empresas: el CIF · Alumnos: el DNI/NIE
+            </p>
           </div>
 
           <div className="space-y-1">
@@ -198,11 +203,10 @@ const Login = () => {
               id="login-password"
               type="password"
               autoComplete="current-password"
-              placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm bg-white text-charcoal-900 outline-none transition focus:border-charcoal-500 focus:ring-2 focus:ring-charcoal-400/25"
+              className="input"
             />
           </div>
 
@@ -217,9 +221,6 @@ const Login = () => {
 
           {error && <div className="login-error" role="alert">{error}</div>}
 
-          <p className="text-xs text-muted text-center mt-2">
-            Administración: correo electrónico · Empresas: CIF · Alumnos: DNI/NIE
-          </p>
           <p className="text-center text-xs">
             <Link to="/recuperar-contrasena" className="font-semibold text-charcoal-950 underline">
               ¿Has olvidado tu contraseña?

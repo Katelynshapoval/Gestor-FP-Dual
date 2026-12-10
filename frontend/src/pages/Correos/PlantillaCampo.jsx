@@ -106,7 +106,7 @@ const PlantillaCampo = forwardRef(function PlantillaCampo(
         lang="es"
         aria-invalid={invalido || undefined}
         aria-describedby={describedBy}
-        className={`${TEXTO} relative block w-full resize-none overflow-hidden rounded-lg bg-transparent text-transparent caret-charcoal-950 outline-none selection:bg-surface-300/60 selection:text-transparent placeholder:italic placeholder:text-charcoal-400`}
+        className={`${TEXTO} relative block w-full resize-none overflow-hidden rounded-lg bg-transparent text-transparent caret-charcoal-950 outline-none selection:bg-surface-300/60 selection:text-transparent placeholder:text-charcoal-400`}
         onKeyDown={
           unaLinea ? (e) => e.key === "Enter" && e.preventDefault() : undefined
         }
