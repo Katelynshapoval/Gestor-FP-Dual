@@ -4,7 +4,7 @@ import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
 import { PiArrowRightBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
-import AccesoLayout from "../components/acceso/AccesoLayout.jsx";
+import AccesoLayout, { saludo } from "../components/acceso/AccesoLayout.jsx";
 
 // Redirects the user to their role's home page after a successful login
 function redirectByRole(rol, navigate) {
@@ -158,8 +158,8 @@ const Login = () => {
 
   return (
     <AccesoLayout>
-      <h1>Acceder</h1>
-      <p className="subtitle">Para ver tu solicitud, tus reservas y tus documentos.</p>
+      <h1>{saludo()}</h1>
+      <p className="subtitle">Entra en tu portal de FP Dual.</p>
 
       {sessionNotice && (
         <p role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -178,16 +178,12 @@ const Login = () => {
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            aria-describedby="login-usuario-ayuda"
+            placeholder="DNI/NIE, CIF o correo"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
             className="input"
           />
-          {/* Who uses what, right where it is needed. */}
-          <p id="login-usuario-ayuda" className="m-0 text-xs text-muted">
-            Personal del centro: tu correo · Empresas: el CIF · Alumnos: el DNI/NIE
-          </p>
         </div>
 
         <div className="space-y-1">
@@ -235,12 +231,6 @@ const Login = () => {
         {error && <div className="login-error" role="alert">{error}</div>}
       </form>
 
-      <p className="mb-0 mt-6 text-sm text-charcoal-700">
-        ¿Dudas para entrar?{" "}
-        <Link to="/ayuda" className="font-medium text-charcoal-950 underline decoration-charcoal-300 underline-offset-2 hover:decoration-charcoal-950">
-          Consulta la ayuda
-        </Link>
-      </p>
     </AccesoLayout>
   );
 };
