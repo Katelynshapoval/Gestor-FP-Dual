@@ -243,12 +243,13 @@ export default function Ciclos() {
   const activos = ciclos.filter((c) => c.activa);
   const inactivos = ciclos.filter((c) => !c.activa);
 
-  const lista = (titulo, idTitulo, filas, vacio) => (
+  const lista = (titulo, idTitulo, filas, vacio, accion = null) => (
     <section aria-labelledby={idTitulo} className="overflow-hidden rounded-lg border border-surface-200 bg-white shadow-card">
-      <header className="border-b border-surface-200 px-5 py-4 sm:px-6">
+      <header className="flex min-h-[3.75rem] items-center justify-between gap-3 border-b border-surface-200 px-5 py-3 sm:px-6">
         <h2 id={idTitulo} className="form-section-title mb-0">
           {titulo}
         </h2>
+        {accion}
       </header>
       {filas.length === 0 ? (
         <p className="m-0 px-6 py-5 text-sm text-muted">{vacio}</p>
@@ -291,19 +292,11 @@ export default function Ciclos() {
         borra: se desactiva, y lo que ya lo usa se conserva.
       </SeccionIntro>
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {!loading && !loadError && activos.length === 0 ? (
-          <InlineNotice tone="warning" className="sm:flex-1">
-            No hay ningún ciclo activo: nadie puede presentar una solicitud hasta que añadas uno.
-          </InlineNotice>
-        ) : (
-          <span />
-        )}
-        <button type="button" className="btn btn-primary shrink-0 shadow-none" onClick={() => setDialogo({ ciclo: null })}>
-          <PiPlusBold aria-hidden="true" className="text-xs" />
-          Nuevo ciclo
-        </button>
-      </div>
+      {!loading && !loadError && activos.length === 0 && (
+        <InlineNotice tone="warning" className="mb-5">
+          No hay ningún ciclo activo: nadie puede presentar una solicitud hasta que añadas uno.
+        </InlineNotice>
+      )}
 
       {loading ? (
         <SkeletonCards count={3} label="Cargando ciclos…" />
@@ -316,7 +309,12 @@ export default function Ciclos() {
         </div>
       ) : (
         <div className="space-y-5">
-          {lista("Activos", "ciclos-activos", activos, "Ningún ciclo activo.")}
+          {lista("Activos", "ciclos-activos", activos, "Ningún ciclo activo.", (
+            <button type="button" className="btn btn-primary btn-sm shrink-0 shadow-none" onClick={() => setDialogo({ ciclo: null })}>
+              <PiPlusBold aria-hidden="true" className="text-xs" />
+              Nuevo ciclo
+            </button>
+          ))}
           {inactivos.length > 0 && lista("Desactivados", "ciclos-desactivados", inactivos, "")}
         </div>
       )}
