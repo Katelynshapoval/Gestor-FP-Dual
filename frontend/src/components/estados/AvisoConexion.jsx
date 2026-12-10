@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PiWifiSlashBold } from "react-icons/pi";
-import { SERVIDOR_CAIDO_EVENT } from "../../utils/api.js";
+import { pedir, SERVIDOR_CAIDO_EVENT } from "../../utils/api.js";
 
 // A thin bar under the top bar when the browser is offline or the server
 // stops answering. It checks again on its own (every 10 s, and as soon as the
@@ -10,7 +10,7 @@ const CADA_MS = 10_000;
 
 async function servidorResponde() {
   try {
-    const r = await fetch("/convocatorias/estado", { headers: { "X-Requested-With": "fpdual" }, cache: "no-store" });
+    const r = await pedir("/convocatorias/estado", { headers: { "X-Requested-With": "fpdual" }, cache: "no-store" });
     return r.status < 500;
   } catch {
     return false;

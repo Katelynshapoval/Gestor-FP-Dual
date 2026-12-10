@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { label } from "../../../utils/labels.js";
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "../../../context/UserContext";
-import { PiCaretDoubleLeftBold, PiCaretDoubleRightBold, PiKeyBold, PiListBold, PiPenNibBold, PiSignOutBold, PiXBold } from "react-icons/pi";
+import { PiCaretDoubleLeftBold, PiCaretDoubleRightBold, PiCompassBold, PiKeyBold, PiListBold, PiPenNibBold, PiSignOutBold, PiXBold } from "react-icons/pi";
 import { homeForRole, isActivePath, navForUser } from "../../../navigation.js";
 import { precargar, precargarEnReposo } from "../../../paginas.js";
 
@@ -29,11 +29,12 @@ const Brand = ({ to, compact = false, onNavigate }) => (
 );
 
 // Desktop: icons stay pinned and labels fade when the sidebar is collapsed.
-const SidebarLink = ({ item, active, collapsed }) => {
+const SidebarLink = ({ item, active, collapsed, state }) => {
   const { to, label: text, Icon } = item;
   return (
     <Link
       to={to}
+      state={state}
       // Fetch the page's code as soon as the pointer or the focus is on it.
       onMouseEnter={() => precargar(to)}
       onFocus={() => precargar(to)}
@@ -68,11 +69,12 @@ const SidebarLink = ({ item, active, collapsed }) => {
   );
 };
 
-const DrawerLink = ({ item, active, onNavigate }) => {
+const DrawerLink = ({ item, active, onNavigate, state }) => {
   const { to, label: text, Icon } = item;
   return (
     <Link
       to={to}
+      state={state}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={`flex h-11 items-center gap-3 rounded-lg border px-3 text-sm font-medium outline-none transition-[background-color,border-color,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none ${
@@ -88,7 +90,7 @@ const DrawerLink = ({ item, active, onNavigate }) => {
 };
 
 function Header({ sidebarCollapsed = false, onSidebarToggle }) {
-  const { user, logout } = useUser();
+  const { user, logout, recorrido } = useUser();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -163,6 +165,8 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
   const showAccount = Boolean(user) && pathname !== "/login";
   // Students and companies keep their own signature; the centre's is in Configuración.
   const tieneFirma = user?.rol === "ALUMNO" || user?.rol === "EMPRESA";
+  // The guided tour, from wherever one is (it comes back here at the end).
+  const itemRecorrido = { to: "/recorrido", label: "Recorrido guiado", Icon: PiCompassBold };
 
   return (
     <>
@@ -219,6 +223,9 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
               active={pathname === "/cambiarPassword"}
               collapsed={sidebarCollapsed}
             />
+            {!recorrido && (
+              <SidebarLink item={itemRecorrido} active={pathname.startsWith("/recorrido")} collapsed={sidebarCollapsed} state={{ desde: pathname }} />
+            )}
           </div>
         )}
       </aside>
@@ -230,6 +237,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
         </div>
         {showAccount && (
           <div className="flex shrink-0 items-center gap-3">
+            {/* During the tour, the band under this bar has «Salir del recorrido». */}
             <div
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-charcoal-900"
               aria-hidden="true"
@@ -247,7 +255,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 text-sm font-semibold text-white/90 outline-none transition-[background-color,border-color,color] duration-150 ease-out hover:border-brand-400/50 hover:bg-brand-500/15 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none"
+              className={`${recorrido ? "hidden" : "inline-flex"} h-9 shrink-0 items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 text-sm font-semibold text-white/90 outline-none transition-[background-color,border-color,color] duration-150 ease-out hover:border-brand-400/50 hover:bg-brand-500/15 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none`}
             >
               <PiSignOutBold aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
               <span>Salir</span>
@@ -342,13 +350,16 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
                 active={pathname === "/cambiarPassword"}
                 onNavigate={closeDrawer}
               />
+              {!recorrido && (
+                <DrawerLink item={itemRecorrido} active={pathname.startsWith("/recorrido")} onNavigate={closeDrawer} state={{ desde: pathname }} />
+              )}
               <button
                 type="button"
                 onClick={handleLogout}
                 className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 text-sm font-semibold text-white/90 outline-none transition-[background-color,border-color,color] duration-150 ease-out hover:border-brand-400/50 hover:bg-brand-500/15 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-300/70 motion-reduce:transition-none"
               >
                 <PiSignOutBold aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
-                <span>Cerrar sesión</span>
+                <span>{recorrido ? "Salir del recorrido" : "Cerrar sesión"}</span>
               </button>
             </div>
           )}

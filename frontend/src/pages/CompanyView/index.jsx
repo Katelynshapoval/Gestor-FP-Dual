@@ -44,6 +44,7 @@ import { progresoEmpresa } from "../../components/portal/progreso.js";
 import ReservaDetalle from "../../components/reservas/ReservaDetalle.jsx";
 import { anexoNombre, label } from "../../utils/labels.js";
 import { SkeletonPortal } from "../../components/ui/Loading.jsx";
+import Invitacion from "../../recorrido/Invitacion.jsx";
 import { FirmarTodoBoton, useFirmarDocumentos } from "../../components/firma/FirmarDocumentos.jsx";
 
 const pendienteDeEmpresa = (doc) =>
@@ -770,6 +771,7 @@ const CompanyView = () => {
         <SkeletonPortal label="Cargando el portal de tu empresa…" />
       ) : (
         <>
+          <Invitacion />
           <Pendientes
             items={pendientesEmpresa({
               solicitud,

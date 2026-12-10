@@ -36,6 +36,7 @@ const FirmaMovil = pagina("/firma-movil");
 const FirmaCentro = pagina("/configuracion/firma");
 const Ciclos = pagina("/configuracion/ciclos");
 import { STAFF } from "./navigation.js";
+import EntrarRecorrido from "./recorrido/Entrar.jsx";
 import NoEncontrada from "./components/estados/NoEncontrada.jsx";
 
 import "./styles/main.css";
@@ -73,6 +74,7 @@ function App() {
                 <Route path="/addDualStudent" element={<AddDualStudent />} />
                 <Route path="/addCompanyRequest" element={<AddCompanyRequest />} />
                 <Route path="/ayuda" element={<Ayuda />} />
+                <Route path="/recorrido/:id?" element={<EntrarRecorrido />} />
 
                 <Route path="/panel" element={guard(STAFF, <Panel />)} />
                 <Route path="/alumnos" element={guard([...STAFF, "EMPRESA"], <LinkStudents />)} />

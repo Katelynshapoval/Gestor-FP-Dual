@@ -12,7 +12,7 @@ const ORIGEN = { PANTALLA: "dibujada en pantalla", MOVIL: "hecha con el móvil",
 // One saved signature: the image on paper, when it was made, change and delete.
 function TarjetaFirma({ titulo, ayuda, firma, vacio, onCambiar, onEliminar, ocupado }) {
   return (
-    <section className="form-card mb-0">
+    <section className="form-card mb-0" data-tour="firma">
       <h2 className="form-section-title">{titulo}</h2>
       {ayuda && <p className="-mt-1 mb-4 text-sm leading-6 text-muted">{ayuda}</p>}
       {firma ? (

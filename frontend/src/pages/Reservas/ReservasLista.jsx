@@ -150,7 +150,7 @@ const ReservasLista = ({ reservations, onReservationUpdate, activaNombre }) => {
           )}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-6" data-tour="lista">
           {GRUPOS.map(([key, titulo]) =>
             grupos[key]?.length ? (
               <section key={key} className="space-y-2" aria-label={titulo}>

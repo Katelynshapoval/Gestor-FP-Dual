@@ -319,7 +319,7 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
       ) : (
         <>
           <h2 className="sr-only">Documentos encontrados</h2>
-          <div className={loading ? "space-y-3" : listPanelClass} aria-busy={loading}>
+          <div className={loading ? "space-y-3" : listPanelClass} aria-busy={loading} data-tour="lista">
             {loading ? (
               <SkeletonCards count={4} lines={2} label="Cargando documentos…" />
             ) : (

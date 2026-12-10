@@ -161,7 +161,7 @@ const LinkStudents = () => {
             </StateCard>
           ) : (
             <>
-              <div className="min-w-0">
+              <div className="min-w-0" data-tour="lista">
               {pageItems.map((r) => (
                 <StudentCard
                   key={r.id_solicitud_alumno}

@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { closeServerSession, readStoredSession, SESSION_EXPIRED_EVENT } from "../utils/api.js";
+import { recorridoActual, suscribirRecorrido, terminarRecorrido, usuarioDeRecorrido } from "../recorrido/estado.js";
 
 const UserContext = createContext();
 
@@ -101,7 +102,16 @@ export const User = ({ children }) => {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  // Guided tour: the pages see a sample user of the tour's role; the real
+  // session stays as it is underneath and comes back when the tour ends.
+  const recorrido = useSyncExternalStore(suscribirRecorrido, recorridoActual);
+
   const logout = (navigate) => {
+    if (recorrido) {
+      const volverA = terminarRecorrido();
+      if (navigate) navigate(volverA);
+      return;
+    }
     closeServerSession();
     setUser(null);
     setSessionNotice(null);
@@ -114,7 +124,18 @@ export const User = ({ children }) => {
   const clearSessionNotice = useCallback(() => setSessionNotice(null), []);
 
   return (
-    <UserContext.Provider value={{ user, setUser, logout, sessionNotice, clearSessionNotice, expiresSoon }}>
+    <UserContext.Provider
+      value={{
+        user: recorrido ? usuarioDeRecorrido(recorrido.id) : user,
+        usuarioReal: user,
+        recorrido,
+        setUser,
+        logout,
+        sessionNotice,
+        clearSessionNotice,
+        expiresSoon: recorrido ? null : expiresSoon,
+      }}
+    >
       {children}
     </UserContext.Provider>
   );

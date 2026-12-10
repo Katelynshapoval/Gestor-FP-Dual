@@ -17,6 +17,13 @@
 // valid: the app is told once (SESSION_EXPIRED_EVENT) and UserContext clears
 // the session and sends the user to the login page.
 
+import { enRecorrido, suscribirRecorrido } from "../recorrido/estado.js";
+import { respuestaRecorrido } from "../recorrido/respuesta.js";
+
+// Every request of the app goes through here. During the guided tour nothing
+// reaches the server: reads come from sample data and writes are refused.
+export const pedir = (url, options) => (enRecorrido() ? respuestaRecorrido(url, options) : fetch(url, options));
+
 export const SESSION_EXPIRED_EVENT = "fpdual:session-expired";
 
 // The server could not be reached, or a proxy answered that it is down
@@ -78,12 +85,14 @@ export function datosGuardados(url) {
 }
 
 if (typeof window !== "undefined") window.addEventListener(SESSION_EXPIRED_EVENT, vaciarCache);
+// Starting or leaving the tour: nothing cached belongs to the other world.
+suscribirRecorrido(vaciarCache);
 
 // Ends the session on the server too (clears the cookie). Never fails.
 export async function closeServerSession() {
   vaciarCache();
   try {
-    await fetch("/auth/logout", { method: "POST", headers: { ...CSRF_HEADERS } });
+    if (!enRecorrido()) await fetch("/auth/logout", { method: "POST", headers: { ...CSRF_HEADERS } });
   } catch {
     // Offline: the cookie expires on its own.
   }
@@ -141,7 +150,7 @@ async function send(url, options = {}) {
   const inSession = Boolean(readStoredSession());
   let response;
   try {
-    response = await fetch(url, options);
+    response = await pedir(url, options);
   } catch {
     avisarServidorCaido();
     throw apiError({
@@ -170,7 +179,7 @@ async function send(url, options = {}) {
 export async function fetchLoose(url, options) {
   let res;
   try {
-    res = await fetch(url, options);
+    res = await pedir(url, options);
     if (esEscritura(options)) vaciarCache(); // a login starts with nothing cached
   } catch {
     throw apiError({ url, status: 0, body: { code: "NETWORK" }, message: "No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo." });
@@ -229,7 +238,7 @@ export const putJSON = (url, body) => postJSON(url, body, "PUT");
 export function enviarAlSalir(url, body) {
   vaciarCache();
   try {
-    fetch(url, {
+    pedir(url, {
       method: "POST",
       keepalive: true,
       headers: authHeaders({ "Content-Type": "application/json" }),

@@ -7,6 +7,7 @@ import { datosGuardados, getJSON } from "../../utils/api.js";
 import { useUser } from "../../context/UserContext";
 import { useUrlFilters } from "../../hooks/useUrlFilters.js";
 import { formatFecha } from "../../utils/fechas.js";
+import Invitacion from "../../recorrido/Invitacion.jsx";
 import SaludCorreo from "../Envios/SaludCorreo.jsx";
 
 // Staff dashboard (Phase 4): what needs the centre's attention in one
@@ -292,6 +293,7 @@ const Panel = () => {
             </p>
           )}
 
+          <Invitacion />
           <section aria-labelledby="panel-solicitudes">
             <h2 id="panel-solicitudes" className="form-section-title mb-4">
               Solicitudes y documentos

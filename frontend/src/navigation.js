@@ -77,6 +77,7 @@ const TITLES = {
   "/configuracion/correos": "Correos · Configuración",
   "/configuracion/documentos": "Documentos · Configuración",
   "/ayuda": "Ayuda",
+  "/recorrido": "Recorrido guiado",
   "/companyMain": "Mi empresa",
   "/studentMain": "Mi proceso Dual",
   "/cambiarPassword": "Cambiar contraseña",

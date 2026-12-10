@@ -8,6 +8,7 @@ import AvisoConexion from "../estados/AvisoConexion.jsx";
 import PageErrorBoundary from "./PageErrorBoundary.jsx";
 import { useUser } from "../../context/UserContext";
 import { pageTitle } from "../../navigation.js";
+import RecorridoCapa from "../../recorrido/Guia.jsx";
 
 const SIDEBAR_STORAGE_KEY = "fpdual.sidebarCollapsed";
 
@@ -64,6 +65,7 @@ const PageLayout = ({ children }) => {
 
       <div className="columna-pagina flex min-h-0 min-w-0 flex-1 flex-col md:col-start-2 md:row-start-2">
         <main id="contenido" ref={mainRef} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
+          <RecorridoCapa />
           <AvisoConexion />
           <SessionWarning />
           {/* A soft fade-and-rise when moving to another section of the app

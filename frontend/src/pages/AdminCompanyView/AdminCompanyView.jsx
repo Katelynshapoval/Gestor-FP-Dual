@@ -344,7 +344,7 @@ const AdminCompanyView = () => {
               </div>
             )}
             {companyPage.length > 0 && (
-            <div className="min-w-0">
+            <div className="min-w-0" data-tour="lista">
             {companyPage.map((empresa) => (
               <CompanyCard
                 key={empresa.id_solicitud_empresa}
