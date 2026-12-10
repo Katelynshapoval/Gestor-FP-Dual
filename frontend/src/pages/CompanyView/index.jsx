@@ -3,6 +3,17 @@ import ReadField, { DataList } from "../../components/ui/ReadField.jsx";
 
 // «Calle Cobalto 14, 50016 Zaragoza (Zaragoza)»: the province only when it
 // is not the same as the town.
+// Splits a pending change request (backend presentCambio) into its data part
+// (null when it has none) and whether it asks for more places / new ciclos.
+export function partesCambio(pending) {
+  if (!pending) return { datos: null, ciclos: false };
+  const esCiclo = (d) => String(d.field).startsWith("ciclo:");
+  const diff = pending.diff || [];
+  const ciclos = Boolean(pending.proposed?.ciclos?.length);
+  const datos = !ciclos || diff.some((d) => !esCiclo(d)) ? { ...pending, diff: diff.filter((d) => !esCiclo(d)) } : null;
+  return { datos, ciclos };
+}
+
 export function direccionEnUnaLinea(calle, cp, municipio, provincia) {
   const ciudad = [cp, municipio].filter(Boolean).join(" ");
   const prov = provincia && provincia !== municipio ? `(${provincia})` : null;
@@ -125,11 +136,16 @@ export function pendientesEmpresa({ solicitud, cambio, reservations, documentos,
     });
   }
   if (cambio?.pending) {
+    const { datos, ciclos } = partesCambio(cambio.pending);
     items.push({
       key: "cambio",
       tone: "waiting",
-      title: "Vuestros cambios de datos están pendientes de aprobación por el centro.",
-      text: "Mientras tanto se muestran los datos aprobados.",
+      title: datos && ciclos
+        ? "Vuestros cambios de datos y la petición de plazas están pendientes del centro."
+        : datos
+          ? "Vuestros cambios de datos están pendientes de aprobación por el centro."
+          : "Vuestra petición de plazas o ciclos está pendiente del centro.",
+      text: datos ? "Mientras tanto se muestran los datos aprobados." : "Mientras tanto seguís con las plazas de ahora.",
     });
   }
   if (activa && solicitud.estado_validacion === "PENDIENTE") {
@@ -201,7 +217,10 @@ const MisDatos = ({
       );
     })
     .filter(Boolean);
-  const pending = cambio?.pending;
+  // A pending request may hold data changes, a request for more places
+  // (shown in «Ciclos y plazas»), or both: this part is about the data.
+  const pendienteTodo = cambio?.pending;
+  const pending = partesCambio(pendienteTodo).datos;
   const rejected =
     !pending && cambio?.ultimo?.estado === "RECHAZADO" ? cambio.ultimo : null;
 
@@ -374,17 +393,20 @@ const MisDatos = ({
 
       {/* Requested specialities and student counts */}
       <div className="form-card">
-        <h2 className="form-section-title">Ciclos y plazas solicitados</h2>
         <EspecialidadCuposEditor
+          titulo="Ciclos y plazas solicitados"
           solicitudId={solicitud.id_solicitud_empresa}
           especialidades={esps}
           catalogo={specialities}
           onUpdated={onCupoChange}
           canEdit={!!solicitud.convocatoria_activa}
-          soloReducir={solicitud.estado_validacion === "VALIDADO"}
+          validada={solicitud.estado_validacion === "VALIDADO"}
+          peticion={pendienteTodo?.proposed?.ciclos || []}
           avisoConvenio={
             solicitud.tiene_convenio
-              ? "Vuestro convenio cubre los ciclos que pedís ahora. Si añadís uno, tendréis que firmar un convenio nuevo que lo incluya."
+              ? solicitud.estado_validacion === "VALIDADO"
+                ? "Si el centro acepta el ciclo nuevo, tendréis que firmar un convenio nuevo que lo incluya. Mientras tanto seguís validados con los ciclos de ahora."
+                : "Vuestro convenio cubre los ciclos que pedís ahora. Si añadís uno, tendréis que firmar un convenio nuevo que lo incluya."
               : null
           }
         />

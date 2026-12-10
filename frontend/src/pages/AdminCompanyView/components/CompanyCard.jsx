@@ -46,7 +46,9 @@ const EspecialidadList = ({
   const [picker, setPicker] = useState(null);
   const [editingId, setEditingId] = useState(null);
 
-  const owned = new Set((especialidades || []).map((esp) => espId(esp)));
+  // 0 places = the ciclo was taken out: not listed, and it can be added again.
+  const conPlazas = (especialidades || []).filter((esp) => Number(esp.cantidad_alumnos) > 0);
+  const owned = new Set(conPlazas.map((esp) => espId(esp)));
   const missing = catalogo.filter((esp) => !owned.has(espId(esp)));
 
   const save = async (e, ids) => {
@@ -144,7 +146,7 @@ const EspecialidadList = ({
     });
   };
 
-  const list = especialidades || [];
+  const list = conPlazas;
 
   return (
     <div>

@@ -627,7 +627,7 @@ Si aparece «Convenio pendiente de generar», hay que generarlo desde [Documento
 Cada empresa firma **un convenio** y le sirve para los años siguientes mientras pida **los mismos ciclos**:
 
 - **Nueva convocatoria con los mismos ciclos:** la solicitud nueva usa el convenio validado de antes. No se genera ni se firma otro; en la tarjeta se lee «Es el mismo convenio de la convocatoria …». La solicitud se valida con **«Validar solicitud»**.
-- **La empresa cambia los ciclos** (en la nueva convocatoria pide otros, o se añade un ciclo durante el curso, desde el portal de la empresa o desde su tarjeta): el convenio pasa al historial y hace falta **uno nuevo**.
+- **La empresa cambia los ciclos** (en la nueva convocatoria pide otros, o durante el curso se añade un ciclo o se quita uno poniendo sus plazas a 0, desde el portal de la empresa, desde su tarjeta o al aprobar su petición): el convenio pasa al historial y hace falta **uno nuevo**.
 - **El centro lo sustituye:** en la tarjeta, **«Sustituir convenio»**, escribe por qué (cambio de representante, plantilla nueva, un error…) y confirma. Solo en la convocatoria activa.
 
 En los dos últimos casos se abre una **renovación del convenio**:
@@ -668,6 +668,8 @@ Las empresas no cambian sus datos directamente: envían una propuesta. Las empre
 1. Abre la edición de la empresa. Verás una tabla **«Actual → Solicitado»** con cada cambio.
 2. Pulsa **«Aprobar»** para aplicarlos o **«Rechazar»** (el motivo es obligatorio).
 
+La propuesta puede traer también una **petición de plazas** de una empresa ya validada: filas **«Plazas de …»** (de 2 a 4, por ejemplo) o **«Nuevo ciclo: …»**. Al aprobar se amplían las plazas y se añaden los ciclos; si hay un ciclo nuevo y la empresa tiene convenio, se abre la [renovación del convenio](#convenio-renovar) como al añadirlo desde la tarjeta.
+
 Si los datos han cambiado desde que la empresa envió la propuesta, la aplicación lo indica («Los datos actuales han cambiado desde que se envió la solicitud.») y señala los campos afectados.
 
 #### Ciclos y plazas
@@ -676,8 +678,11 @@ En **«Especialidades solicitadas»** cada ciclo aparece con su número de plaza
 
 - **Cambiar plazas**: pulsa el lápiz del ciclo, escribe el número y pulsa ✓ (o Enter). La X cancela.
 - **Añadir un ciclo**: pulsa **«+ Añadir ciclo»**, elige el ciclo, indica las plazas y pulsa ✓.
+- **Quitar un ciclo**: pon sus plazas a **0**. Deja de aparecer en la lista y se puede volver a añadir. Siempre tiene que quedar al menos un ciclo.
 
-Solo se pueden cambiar en la convocatoria activa, y como máximo hasta 20 plazas por ciclo. El centro puede ampliar plazas o añadir ciclos aunque la empresa ya esté validada; la empresa, en cambio, a partir de ese momento solo puede reducirlas ([por qué](#empresa-plazas)). Si reduces plazas por debajo de las reservas pendientes, aparece **«Elegir reservas a cancelar»**: marca cuáles se cancelan y pulsa **«Reducir plazas»**. No se puede bajar por debajo de las plazas **confirmadas**: primero hay que cancelar o reasignar esas reservas.
+Añadir o quitar un ciclo cambia lo que cubre el convenio: si la empresa ya tiene uno, pasa al historial y hace falta [uno nuevo](#convenio-renovar).
+
+Solo se pueden cambiar en la convocatoria activa, y como máximo hasta 20 plazas por ciclo. El centro puede ampliar plazas o añadir ciclos aunque la empresa ya esté validada; la empresa, a partir de ese momento, puede reducirlas directamente y **pedir** más plazas o un ciclo nuevo, que el centro aprueba como un cambio de datos ([ver abajo](#empresa-plazas)). Si reduces plazas por debajo de las reservas pendientes, aparece **«Elegir reservas a cancelar»**: marca cuáles se cancelan y pulsa **«Reducir plazas»**. No se puede bajar por debajo de las plazas **confirmadas**: primero hay que cancelar o reasignar esas reservas.
 
 #### Asignar un alumno desde la empresa
 
@@ -1105,12 +1110,21 @@ Si el centro la rechaza, verás **«Solicitud de cambios rechazada»** con el mo
 
 ### 7.3 Ciclos y plazas
 
-En **«Ciclo(s) de Grado solicitados»** veis, para cada ciclo, cuántas plazas tenéis y cuántas están **Ocupadas**, **Confirmadas** y **Disponibles**. Esto lo cambiáis directamente, sin pasar por la revisión de datos (solo en la convocatoria activa):
+En **«Ciclos y plazas solicitados»** cada ciclo es una fila con sus plazas y cuántas están **Ocupadas**, **Confirmadas** y **Disponibles**. Solo se cambian en la convocatoria activa, y como máximo hasta 20 plazas por ciclo.
 
-- **Cambiar el número de plazas**: escribe el número nuevo y pulsa **«Guardar»**. Como máximo, 20 plazas por ciclo.
-- **Añadir un ciclo**: elige el ciclo, indica cuántos alumnos y guárdalo.
+- **Cambiar el número de plazas**: pulsa el lápiz de la fila, escribe el número y pulsa ✓ (o Enter). La X cancela.
+- **Añadir un ciclo**: pulsa **«+ Añadir ciclo»** arriba, elige el ciclo, indica las plazas y pulsa ✓.
+- **Quitar un ciclo**: pon sus plazas a **0**. La pantalla lo avisa antes de guardar. Tiene que quedar al menos un ciclo.
 
-**Cuando vuestra solicitud ya está validada, solo podéis reducir plazas.** Para ampliar plazas o añadir un ciclo, contactad con el centro; la pantalla lo indica («Tu solicitud ya está validada: puedes reducir plazas…») y ya no muestra «Añadir ciclo».
+**Antes de que el centro valide vuestra solicitud**, todo se aplica al momento.
+
+**Cuando ya está validada:**
+
+- **Bajar plazas** (o quitar un ciclo) se sigue aplicando al momento.
+- **Subir plazas** o **añadir un ciclo** se envía al centro como petición: el lápiz y «+ Añadir ciclo» funcionan igual, pero el botón ✓ dice «Pedir al centro». La fila muestra **«Pedidas N · pendiente del centro»**, y un ciclo nuevo aparece como **«Ciclo nuevo · pendiente del centro»**. Con la X de la fila retiráis la petición. Mientras tanto seguís con las plazas de ahora.
+- La petición viaja junto con vuestros cambios de datos, si los hay, y el centro la aprueba o la rechaza con un motivo.
+
+**El convenio cubre los ciclos que pedís.** Si añadís un ciclo o quitáis uno y ya tenéis convenio, hará falta firmar **uno nuevo** que lo refleje (os llega un aviso y lo encontraréis en «Mis documentos»). Cambiar solo el número de plazas no afecta al convenio.
 
 Al reducir plazas:
 
