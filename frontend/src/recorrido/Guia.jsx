@@ -20,6 +20,10 @@ import { irAPaso, RECORRIDOS, terminarRecorrido } from "./estado.js";
 // The tour is closed on purpose: while it runs the page cannot be clicked,
 // and leaving it (✕, Esc, «Salir del recorrido», «Terminar recorrido») goes
 // straight back to the real app; nothing of the samples stays on screen.
+//
+// Each step is one entry of the browser's history (its number in the
+// entry's state), so the browser's back and forward arrows move between
+// steps like «Atrás» and «Siguiente»; back from the first step leaves.
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 const MARGEN = 16;
@@ -42,6 +46,37 @@ function primerVisible(selector) {
 function techo() {
   const banda = document.querySelector('[role="region"][aria-label="Recorrido guiado"]');
   return Math.max(0, banda ? banda.getBoundingClientRect().bottom : 0) + MARGEN;
+}
+
+// How much of an element fits in `max` px without cutting through a card or
+// a row: down to the last part (at any depth) that ends before the limit.
+function alturaQueCabe(el, max, prof = 0) {
+  const r = el.getBoundingClientRect();
+  if (r.height <= max) return r.height;
+  if (prof > 8) return 0;
+  let fondo = 0;
+  let cruza = null;
+  for (const h of el.children) {
+    const q = h.getBoundingClientRect();
+    if (!q.height) continue;
+    if (q.bottom - r.top <= max) fondo = Math.max(fondo, q.bottom - r.top);
+    else {
+      cruza = { el: h, top: q.top - r.top };
+      break;
+    }
+  }
+  // Inside the part that crosses the limit, maybe some of it fits too; a
+  // card or a row (narrower than the whole, or short) is never split.
+  const grande = cruza && (() => {
+    const q = cruza.el.getBoundingClientRect();
+    return q.width >= r.width * 0.75 && q.height > 260;
+  })();
+  const dentro = grande && cruza.top < max ? cruza.top + alturaQueCabe(cruza.el, max - cruza.top, prof + 1) : 0;
+  const mejor = Math.max(fondo, dentro);
+  // Inside, "nothing fits" is 0; for the element itself, with nothing whole
+  // to show, the window simply ends at the limit.
+  if (prof > 0) return mejor;
+  return mejor > 40 ? mejor : max;
 }
 
 // Where the text goes: under the element, above it, beside it, or in the
@@ -110,15 +145,21 @@ function Foco({ recorrido, onSalir }) {
   const paso = pasos[i];
   const ultimo = i === n - 1;
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search, state, key } = useLocation();
+  const pasoHistoria = typeof state?.recorridoPaso === "number" ? state.recorridoPaso : null;
   const { user } = useUser();
   const [objetivo, setObjetivo] = useState(null);
+  // When the element does not fit, the window frames only its top part.
+  const [recorte, setRecorte] = useState(null);
   const [buscando, setBuscando] = useState(true);
   const [rect, setRect] = useState(null);
   const [colocacion, setColocacion] = useState(null);
   const [deslizando, setDeslizando] = useState(false);
   const [movil, setMovil] = useState(esMovil);
   const [indice, setIndice] = useState(false);
+  // A tall, wide element: the text goes above it, as wide as it and short,
+  // so most of the element stays in view.
+  const [amplio, setAmplio] = useState(false);
   const dialogo = useRef(null);
   const siguienteRef = useRef(null);
   const ultimoRect = useRef(null);
@@ -127,6 +168,26 @@ function Foco({ recorrido, onSalir }) {
   const quieto = reducirMovimiento();
 
   const enRuta = !paso.ruta || pathname === paso.ruta;
+
+  // The page does not scroll by hand while the guide is open: the guide
+  // brings each element into view itself (that still works). The scrollbar's
+  // space is kept, so nothing shifts sideways.
+  useEffect(() => {
+    const html = document.documentElement;
+    // Room under the page, so an element at its very end can still be
+    // brought up to where the guide shows it.
+    const antes = [html.style.overflow, html.style.scrollbarGutter];
+    html.style.scrollbarGutter = "stable";
+    html.style.overflow = "hidden";
+    const hueco = document.createElement("div");
+    hueco.setAttribute("aria-hidden", "true");
+    hueco.style.height = "70vh";
+    document.body.appendChild(hueco);
+    return () => {
+      [html.style.overflow, html.style.scrollbarGutter] = antes;
+      hueco.remove();
+    };
+  }, []);
 
   // The next pages download while this step is read, so moving on is quick.
   useEffect(() => {
@@ -140,18 +201,46 @@ function Foco({ recorrido, onSalir }) {
     return () => clearTimeout(t);
   }, [i, objetivo]);
 
-  // 1. The step's page.
+  // 1. The browser's arrows: the entry says which step it was; one without
+  //    a step is from before the tour, so the tour ends there.
+  const saliendo = useRef(false);
   useEffect(() => {
-    if (!enRuta) navigate(paso.ruta);
-  }, [enRuta, paso.ruta, navigate]);
+    const onPop = () => {
+      if (typeof window.history.state?.usr?.recorridoPaso === "number") return;
+      saliendo.current = true;
+      terminarRecorrido();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    if (pasoHistoria !== null && pasoHistoria !== i && pasoHistoria >= 0 && pasoHistoria < n) irAPaso(pasoHistoria);
+    // Only when the entry changes, not when the step does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pasoHistoria, key]);
 
-  // 2. Its tab, then the element, once the page has drawn it (up to 4 s).
+  // 2. The step's page, in an entry that knows its step.
+  const enEntrada = pasoHistoria === i;
+  useEffect(() => {
+    if (saliendo.current) return;
+    if (enEntrada) {
+      if (!enRuta && pasoHistoria === i) navigate(paso.ruta, { replace: true, state });
+      return;
+    }
+    if (pasoHistoria !== null && pasoHistoria !== i) return; // step 1 above catches up first
+    // A redirect or a reload without the step: mark this entry.
+    navigate(enRuta ? pathname + search : paso.ruta, { replace: true, state: { recorridoPaso: i, debajo: state?.debajo } });
+  }, [enEntrada, enRuta, pasoHistoria, i, paso.ruta, pathname, search, state, navigate]);
+
+  // 3. Its tab, then the element, once the page has drawn it (up to 4 s).
   //    The previous element stays framed until then (it closes by itself if
   //    its page goes away).
   useEffect(() => {
     if (!enRuta) return undefined;
     let cancelado = false;
     let pulsada = !paso.pestana;
+    let ultimaMedida = null;
+    let quietas = 0;
     const inicio = Date.now();
     setBuscando(true);
     const buscar = () => {
@@ -164,15 +253,75 @@ function Foco({ recorrido, onSalir }) {
         }
       }
       const el = pulsada ? primerVisible(paso.destino) : null;
-      if (el || (pulsada && !paso.destino) || Date.now() - inicio > 4000) {
-        if (el) {
-          const behavior = quieto ? "auto" : "smooth";
-          // On a phone the text sits at the bottom: the element goes near the top.
-          if (esMovil()) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 140, behavior });
-          else el.scrollIntoView?.({ block: "center", behavior });
+      const agotado = Date.now() - inicio > 4000;
+      // The element must stand still for a moment (its page or tab may
+      // still be drawing), so every step lands in the same place.
+      if (el && !agotado) {
+        const r = el.getBoundingClientRect();
+        const medida = `${r.top}|${r.height}|${document.documentElement.scrollHeight}`;
+        // Three equal reads in a row (about 150 ms).
+        if (medida !== ultimaMedida || quietas < 2) {
+          quietas = medida === ultimaMedida ? quietas + 1 : 0;
+          ultimaMedida = medida;
+          setTimeout(buscar, 60);
+          return;
         }
-        setObjetivo(el);
-        setBuscando(false);
+      }
+      if (el || (pulsada && !paso.destino) || agotado) {
+        if (!el) {
+          setAmplio(false);
+          setRecorte(null);
+          setObjetivo(null);
+          setBuscando(false);
+          return;
+        }
+        // Clear of the edge case, so a pixel more or less never changes it.
+        const r0 = el.getBoundingClientRect();
+        setAmplio(!esMovil() && r0.width >= 560 && r0.height > 280);
+        // Two frames: the text of this step, at its width, is drawn and can
+        // be measured.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (cancelado) return;
+            const behavior = quieto ? "auto" : "smooth";
+            const r = el.getBoundingClientRect();
+            const arriba = techo();
+            let destinoY;
+            let alto;
+            if (esMovil()) {
+              // The text sits at the bottom: the element goes just under the band.
+              const sitio = window.innerHeight - arriba - (dialogo.current?.offsetHeight || 260) - HUECO * 2 - 8;
+              alto = alturaQueCabe(el, sitio);
+              destinoY = r.top - arriba - HUECO - 4;
+            } else {
+              // The element and the text above it, as one block, centred under
+              // the band; a block too tall starts at the band. The same place
+              // whichever way the step is reached.
+              const texto = (dialogo.current?.offsetHeight || 220) + HUECO + SEPARACION;
+              const sitio = window.innerHeight - arriba - MARGEN;
+              alto = alturaQueCabe(el, sitio - texto - HUECO);
+              const bloque = texto + alto;
+              destinoY = r.top - (arriba + Math.max(0, (sitio - bloque) / 2) + texto);
+            }
+            // Where the page can really go: the element may end up lower than
+            // planned (near the top of its page); then less of it fits.
+            const maxY = document.documentElement.scrollHeight - window.innerHeight;
+            const yFinal = limitar(window.scrollY + destinoY, 0, maxY);
+            const topFinal = r.top - (yFinal - window.scrollY);
+            if (esMovil()) {
+              const pie = window.innerHeight - (dialogo.current?.offsetHeight || 260) - HUECO - 8;
+              alto = Math.min(alto, alturaQueCabe(el, pie - topFinal));
+            } else {
+              const texto = (dialogo.current?.offsetHeight || 220) + HUECO + SEPARACION;
+              // No room for the text above: it goes below, under the part shown.
+              if (topFinal - texto < arriba - 1) alto = Math.min(alto, alturaQueCabe(el, window.innerHeight - MARGEN - texto - topFinal));
+            }
+            window.scrollTo({ top: yFinal, behavior });
+            setRecorte(alto < r.height - 1 ? alto : null);
+            setObjetivo(el);
+            setBuscando(false);
+          }),
+        );
         return;
       }
       setTimeout(buscar, 60);
@@ -184,16 +333,17 @@ function Foco({ recorrido, onSalir }) {
     };
   }, [enRuta, i, paso.pestana, paso.destino, quieto]);
 
-  // 3. Follow the element while the page scrolls, resizes or settles.
+  // 4. Follow the element while the page scrolls, resizes or settles.
   useEffect(() => {
     let frame;
-    let previo = "";
+    let previo; // undefined: the first measure always counts, even "no element"
     const medir = () => {
       const r = objetivo?.isConnected ? objetivo.getBoundingClientRect() : null;
-      const clave = r ? `${r.top}|${r.left}|${r.width}|${r.height}` : "";
+      const alto = r ? Math.min(r.height, recorte ?? Infinity) : 0;
+      const clave = r ? `${r.top}|${r.left}|${r.width}|${alto}` : "";
       if (clave !== previo) {
         previo = clave;
-        const nuevo = r ? { top: r.top, left: r.left, width: r.width, height: r.height } : null;
+        const nuevo = r ? { top: r.top, left: r.left, width: r.width, height: alto } : null;
         if (nuevo) ultimoRect.current = nuevo;
         setRect(nuevo);
       }
@@ -201,7 +351,7 @@ function Foco({ recorrido, onSalir }) {
     };
     medir();
     return () => cancelAnimationFrame(frame);
-  }, [objetivo]);
+  }, [objetivo, recorte]);
 
   useEffect(() => {
     const onResize = () => setMovil(esMovil());
@@ -209,7 +359,7 @@ function Foco({ recorrido, onSalir }) {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // 4. Place the text; while the next element is being looked for it stays
+  // 5. Place the text; while the next element is being looked for it stays
   //    where it is.
   useLayoutEffect(() => {
     const el = dialogo.current;
@@ -229,9 +379,17 @@ function Foco({ recorrido, onSalir }) {
   const ir = useCallback(
     (k) => {
       setIndice(false);
-      if (k >= 0 && k < n && k !== i) irAPaso(k);
+      if (k < 0 || k >= n || k === i) return;
+      // «Atrás» to the entry below is the browser's back: both arrows then
+      // follow the same line of steps.
+      if (k === i - 1 && state?.debajo === k && pasoHistoria === i) {
+        navigate(-1);
+        return;
+      }
+      irAPaso(k);
+      navigate(pasos[k].ruta || pathname, { state: { recorridoPaso: k, debajo: i } });
     },
-    [i, n],
+    [i, n, pasos, pathname, state, pasoHistoria, navigate],
   );
   const siguiente = useCallback(() => (ultimo ? onSalir() : ir(i + 1)), [ultimo, onSalir, ir, i]);
   const atras = useCallback(() => ir(i - 1), [ir, i]);
@@ -326,7 +484,7 @@ function Foco({ recorrido, onSalir }) {
         className={`fixed z-[82] bg-white text-charcoal-950 shadow-2xl ${
           movil
             ? "inset-x-0 bottom-0 max-h-[min(70vh,calc(100vh-8.5rem))] overflow-y-auto rounded-t-xl border-t border-surface-200 pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "flex w-[min(24rem,calc(100vw-2rem))] flex-col rounded-lg border border-surface-200"
+            : `flex ${amplio ? "w-[min(40rem,calc(100vw-2rem))]" : "w-[min(24rem,calc(100vw-2rem))]"} flex-col rounded-lg border border-surface-200`
         } ${!movil && !colocacion ? "opacity-0" : "opacity-100"}`}
         style={
           movil
@@ -393,8 +551,9 @@ function Foco({ recorrido, onSalir }) {
           </div>
         )}
 
+        <div className={amplio ? "flex items-center gap-3 px-4 pb-4 pt-3" : ""}>
         {/* Progress: one dot per step; each one jumps to its step. */}
-        <ol className="m-0 mt-3 flex list-none flex-wrap items-center gap-0 px-4 py-0" aria-label="Pasos del recorrido">
+        <ol className={`m-0 flex list-none flex-wrap items-center gap-0 py-0 ${amplio ? "px-0" : "mt-3 px-4"}`} aria-label="Pasos del recorrido">
           {pasos.map((p, k) => (
             <li key={k}>
               <button
@@ -416,8 +575,8 @@ function Foco({ recorrido, onSalir }) {
           ))}
         </ol>
 
-        <div className="flex items-center justify-between gap-2 px-5 pb-4 pt-2">
-          <p className="m-0 hidden items-center gap-1 text-xs text-muted sm:flex" aria-hidden="true">
+        <div className={`flex items-center justify-between gap-2 ${amplio ? "ml-auto" : "px-5 pb-4 pt-2"}`}>
+          <p className={`m-0 hidden items-center gap-1 text-xs text-muted ${amplio ? "" : "sm:flex"}`} aria-hidden="true">
             <kbd className="rounded border border-surface-200 bg-surface-50 px-1 font-sans">
               <PiArrowLeftBold className="inline h-3 w-3" />
             </kbd>
@@ -436,6 +595,7 @@ function Foco({ recorrido, onSalir }) {
               {ultimo ? "Terminar recorrido" : "Siguiente"}
             </button>
           </div>
+        </div>
         </div>
 
         {/* Focus stays on «Siguiente»: each new step is read out from here. */}

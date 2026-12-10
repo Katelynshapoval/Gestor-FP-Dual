@@ -6,7 +6,8 @@
 const TABPANEL = '[role="tabpanel"]';
 const PENDIENTES = '[aria-labelledby="pendientes-titulo"]';
 const PESTANAS = '[role="tablist"]';
-const AYUDA = '#menu-lateral a[href="/ayuda"]';
+// On a phone the side menu is hidden: the button that opens it instead.
+const AYUDA = '#menu-lateral a[href="/ayuda"], button[aria-controls="menu-movil"]';
 
 const bienvenida = (que) => ({
   titulo: "Recorrido con datos de ejemplo",

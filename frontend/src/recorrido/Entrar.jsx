@@ -29,7 +29,7 @@ export default function Entrar() {
   useEffect(() => {
     if (!permitido) return;
     empezarRecorrido(id, state?.desde || homeForRole(rol));
-    navigate(PASOS[id][0].ruta, { replace: true });
+    navigate(PASOS[id][0].ruta, { replace: true, state: { recorridoPaso: 0 } });
   }, [permitido, id, rol, state, navigate]);
 
   if (!usuarioReal) return <Navigate to="/login" replace />;

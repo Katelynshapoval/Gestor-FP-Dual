@@ -97,6 +97,34 @@ test("the ✕ of the guide leaves the tour", async () => {
   expect(screen.queryAllByRole("dialog").some((x) => /Paso \d/.test(x.textContent))).toBe(false);
 }, 30000);
 
+test("the browser's back and forward arrows move between steps; back from the first step leaves the tour", async () => {
+  window.history.pushState({}, "", "/studentMain");
+  abrir("/recorrido/alumno", { id: 5, rol: "ALUMNO", nombre: "Ana Real" });
+  const [p1, p2, p3] = PASOS.alumno;
+  let d = await paso(p1.titulo);
+  fireEvent.click(within(d).getByRole("button", { name: "Siguiente" }));
+  d = await paso(p2.titulo);
+  fireEvent.click(within(d).getByRole("button", { name: "Siguiente" }));
+  await paso(p3.titulo);
+
+  act(() => window.history.back());
+  await paso(p2.titulo);
+  act(() => window.history.forward());
+  await paso(p3.titulo);
+  act(() => window.history.back());
+  await paso(p2.titulo);
+  act(() => window.history.back());
+  await paso(p1.titulo);
+  expect(enRecorrido()).toBe(true);
+
+  act(() => window.history.back());
+  await waitFor(() => expect(enRecorrido()).toBe(false));
+  // The band is gone (the home page's own invitation card may show).
+  await waitFor(() => expect(screen.queryByText(/datos de ejemplo; no se guarda nada/)).toBeNull());
+  expect(screen.queryAllByRole("dialog").some((x) => /Paso \d/.test(x.textContent))).toBe(false);
+  expect(window.location.pathname).toBe("/studentMain");
+}, 30000);
+
 test("jump to any step: from the dots, or from the list of steps with the page each is on; arrows move", async () => {
   abrir("/recorrido/empresa", { id: 7, rol: "EMPRESA", nombre: "Real" });
   let d = await paso("Recorrido con datos de ejemplo");
