@@ -15,9 +15,7 @@ async function post(url, body) {
 
 // Same look as the login page.
 const Card = ({ title, subtitle, children }) => (
-  <AccesoLayout conPlazo={false}>
-    <h1>{title}</h1>
-    <p className="subtitle">{subtitle}</p>
+  <AccesoLayout conPlazo={false} titulo={title} subtitulo={subtitle}>
     {children}
   </AccesoLayout>
 );

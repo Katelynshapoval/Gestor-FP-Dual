@@ -1,10 +1,14 @@
 import { Link } from "react-router-dom";
 import { useConvocatoriaEstado } from "../../hooks/useConvocatoriaEstado.js";
 
-// The sign-in pages (Acceder, the forced password change, recovering it): a
-// classic centred box. What makes it ours is real, not decoration: the
-// school's red as a thin band on top, its logo, a greeting that follows the
-// time of day, and under the box one short line with the application period.
+// The sign-in pages (Acceder, the forced password change, recovering it): one
+// column. A dark band continues the top bar and carries the title in white;
+// the white form card overlaps its lower edge; under the card, one quiet line
+// with the application period.
+//
+//   <AccesoLayout antetitulo="Miércoles, 10 de diciembre" titulo="Buenos días" subtitulo="…">
+//     <form>…</form>
+//   </AccesoLayout>
 
 const DIA = 24 * 3600 * 1000;
 const inicioDelDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -16,6 +20,12 @@ export function saludo(hora = new Date().getHours()) {
   return "Buenas noches";
 }
 
+// «Miércoles, 10 de diciembre»
+export function fechaDeHoy(d = new Date()) {
+  const t = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" }).format(d);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 // One quiet line: «Solicitudes abiertas · quedan 264 días · Ayuda».
 // Nothing while it loads or if it cannot be checked: it is extra information.
 function Plazo() {
@@ -23,33 +33,35 @@ function Plazo() {
   if (estado.status !== "ready") return null;
   const { abierta, activa, proxima } = estado.data;
   const hoy = inicioDelDia(new Date());
+  let texto = null;
   if (abierta && activa) {
     const quedan = Math.max(0, Math.round((inicioDelDia(new Date(activa.fecha_fin)) - hoy) / DIA));
-    return (
-      <p className="acceso-plazo">
-        Solicitudes abiertas · {quedan === 0 ? "hoy es el último día" : `quedan ${dias(quedan)}`} ·{" "}
-        <Link to="/ayuda">Ayuda</Link>
-      </p>
-    );
-  }
-  if (proxima) {
+    texto = `Solicitudes abiertas · ${quedan === 0 ? "hoy es el último día" : `quedan ${dias(quedan)}`}`;
+  } else if (proxima) {
     const faltan = Math.max(0, Math.round((inicioDelDia(new Date(proxima.fecha_inicio)) - hoy) / DIA));
-    return (
-      <p className="acceso-plazo">
-        Solicitudes cerradas · abren en {dias(faltan)}
-      </p>
-    );
+    texto = `Solicitudes cerradas · abren en ${dias(faltan)}`;
   }
-  return null;
+  if (!texto) return null;
+  return (
+    <p className="acceso-plazo">
+      {texto} · <Link to="/ayuda">Ayuda</Link>
+    </p>
+  );
 }
 
-const AccesoLayout = ({ children, conPlazo = true }) => (
+const AccesoLayout = ({ antetitulo, titulo, subtitulo, children, conPlazo = true }) => (
   <div className="acceso">
-    <div className="acceso-caja">
-      <img className="acceso-logo" src="/logo-96.png" alt="" width={44} height={44} />
-      {children}
+    <div className="acceso-banda">
+      <div className="acceso-ancho">
+        {antetitulo && <p className="acceso-antetitulo">{antetitulo}</p>}
+        <h1>{titulo}</h1>
+        {subtitulo && <p className="acceso-subtitulo">{subtitulo}</p>}
+      </div>
     </div>
-    {conPlazo && <Plazo />}
+    <div className="acceso-ancho acceso-cuerpo">
+      <div className="acceso-caja">{children}</div>
+      {conPlazo && <Plazo />}
+    </div>
   </div>
 );
 

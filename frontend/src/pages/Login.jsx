@@ -4,7 +4,7 @@ import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
 import { PiArrowRightBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
-import AccesoLayout, { saludo } from "../components/acceso/AccesoLayout.jsx";
+import AccesoLayout, { fechaDeHoy, saludo } from "../components/acceso/AccesoLayout.jsx";
 
 // Redirects the user to their role's home page after a successful login
 function redirectByRole(rol, navigate) {
@@ -103,9 +103,11 @@ const Login = () => {
 
   if (mustChangePassword) {
     return (
-      <AccesoLayout conPlazo={false}>
-          <h1>Cambiar contraseña</h1>
-          <p className="subtitle">Debes establecer una nueva contraseña antes de continuar.</p>
+      <AccesoLayout
+        conPlazo={false}
+        titulo="Cambiar contraseña"
+        subtitulo="Debes establecer una nueva contraseña antes de continuar."
+      >
 
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div className="space-y-1">
@@ -157,9 +159,7 @@ const Login = () => {
   }
 
   return (
-    <AccesoLayout>
-      <h1>{saludo()}</h1>
-      <p className="subtitle">Entra en tu portal de FP Dual.</p>
+    <AccesoLayout antetitulo={fechaDeHoy()} titulo={saludo()} subtitulo="Entra en tu portal de FP Dual.">
 
       {sessionNotice && (
         <p role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">

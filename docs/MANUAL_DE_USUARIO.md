@@ -82,7 +82,7 @@ Los capítulos 2 y 3 sirven para todo el mundo. Después hay un capítulo por pe
 Entrarás directamente en tu página principal: el **Panel** si eres personal del centro, **«Mi empresa»** si eres una empresa y **«Mi proceso Dual»** si eres alumno.
 
 ![Pantalla de inicio de sesión con los campos Usuario y Contraseña y el botón Entrar](manual/imagenes/inicio-sesion.png)
-_Pantalla de inicio de sesión. El campo «Usuario» recuerda qué escribir (DNI/NIE, CIF o correo); junto a «Contraseña» está el enlace «¿Has olvidado tu contraseña?». Debajo se indican los días que quedan del plazo de solicitudes._
+_Pantalla de inicio de sesión. El campo «Usuario» recuerda qué escribir (DNI/NIE, CIF o correo); junto a «Contraseña» está el enlace «¿Has olvidado tu contraseña?». Debajo del recuadro se indican los días que quedan del plazo de solicitudes._
 
 <a id="cerrar-sesion"></a>
 
