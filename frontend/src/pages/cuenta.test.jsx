@@ -8,6 +8,9 @@ import { iniciarSesion, renderPagina, simularApi } from "../testUtils";
 
 const escribir = (label, valor) => fireEvent.change(screen.getByLabelText(label), { target: { value: valor } });
 const ruta = () => screen.getByTestId("ruta").textContent;
+// The sign-in pages also read the application period (a GET); the checks
+// below are about what is sent.
+const envios = (llamadas) => llamadas.filter((l) => l.method !== "GET");
 
 beforeEach(() => iniciarSesion(null));
 
@@ -30,13 +33,13 @@ describe("login", () => {
     renderPagina(<Login />, { ruta: "/login", patron: "/login" });
     entrar();
     await waitFor(() => expect(ruta()).toBe(destino));
-    expect(llamadas[0].body).toEqual({ username: "ana@centro.test", password: "secreta123" });
+    expect(envios(llamadas)[0].body).toEqual({ username: "ana@centro.test", password: "secreta123" });
     const guardada = JSON.parse(localStorage.getItem("user"));
     expect(guardada.data).toMatchObject({ rol });
     // The token lives only in the HttpOnly cookie: page storage never has it.
     expect(guardada.data.token).toBeUndefined();
     expect(guardada.expires).toBe(EXPIRA);
-    expect(llamadas[0].headers["X-Requested-With"]).toBe("fpdual");
+    expect(envios(llamadas)[0].headers["X-Requested-With"]).toBe("fpdual");
   });
 
   test("wrong credentials show the server's message and keep the user on the page", async () => {
@@ -107,7 +110,7 @@ describe("forgotten password", () => {
     escribir("Usuario", " 12345678Z ");
     fireEvent.click(screen.getByRole("button", { name: "Enviar enlace" }));
     expect(await screen.findByRole("status")).toHaveTextContent("te enviaremos un enlace");
-    expect(llamadas[0].body).toEqual({ username: "12345678Z" });
+    expect(envios(llamadas)[0].body).toEqual({ username: "12345678Z" });
   });
 
   test("an error is shown and the form stays", async () => {
@@ -137,11 +140,11 @@ describe("reset from the email link", () => {
     escribir("Confirmar contraseña", "nueva-otra");
     fireEvent.click(screen.getByRole("button", { name: "Guardar contraseña" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("no coinciden");
-    expect(llamadas).toHaveLength(0);
+    expect(envios(llamadas)).toHaveLength(0);
     escribir("Confirmar contraseña", "nueva-clave");
     fireEvent.click(screen.getByRole("button", { name: "Guardar contraseña" }));
     await waitFor(() => expect(ruta()).toBe("/login"));
-    expect(llamadas[0].body).toEqual({ token: "abc", newPassword: "nueva-clave" });
+    expect(envios(llamadas)[0].body).toEqual({ token: "abc", newPassword: "nueva-clave" });
   });
 
   test("an expired code shows the server's message and offers a new link", async () => {

@@ -77,12 +77,12 @@ Los capítulos 2 y 3 sirven para todo el mundo. Después hay un capítulo por pe
    | Empresa | El CIF de la empresa |
    | Alumno | Tu DNI/NIE |
 
-3. Escribe tu **«Contraseña»** y pulsa **«Entrar»**.
+3. Escribe tu **«Contraseña»** y pulsa **«Entrar»**. El icono del ojo muestra lo que has escrito.
 
 Entrarás directamente en tu página principal: el **Panel** si eres personal del centro, **«Mi empresa»** si eres una empresa y **«Mi proceso Dual»** si eres alumno.
 
-![Pantalla «Acceder al portal» con los campos Usuario y Contraseña y el botón Entrar](manual/imagenes/inicio-sesion.png)
-_Pantalla de inicio de sesión. Debajo de «Usuario» se recuerda qué usuario corresponde a cada perfil; bajo el botón está el enlace «¿Has olvidado tu contraseña?»._
+![Pantalla «Acceder» con los campos Usuario y Contraseña y el botón Entrar](manual/imagenes/inicio-sesion.png)
+_Pantalla de inicio de sesión. A la izquierda (arriba en el móvil) se ve si el plazo de solicitudes está abierto. Debajo de «Usuario» se recuerda qué usuario corresponde a cada perfil; junto a «Contraseña» está el enlace «¿Has olvidado tu contraseña?». Si aún no has presentado tu solicitud, los botones de abajo llevan a los formularios._
 
 <a id="cerrar-sesion"></a>
 

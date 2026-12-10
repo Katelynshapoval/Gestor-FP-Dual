@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
+import { PiArrowRightBold, PiBuildingsBold, PiEyeBold, PiEyeSlashBold, PiStudentBold } from "react-icons/pi";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
+import AccesoLayout from "../components/acceso/AccesoLayout.jsx";
 
 // Redirects the user to their role's home page after a successful login
 function redirectByRole(rol, navigate) {
@@ -20,6 +22,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [verPassword, setVerPassword] = useState(false);
 
   // Tracks the mandatory password-change flow triggered on first login
   const [mustChangePassword, setMustChangePassword] = useState(false);
@@ -100,15 +103,11 @@ const Login = () => {
 
   if (mustChangePassword) {
     return (
-      <div className="login-page">
-        <div className="login-card">
-          <div className="logo-mark">
-            <img src="/logo-96.png" alt="" width={38} height={38} />
-          </div>
+      <AccesoLayout>
           <h1>Cambiar contraseña</h1>
-          <p className="subtitle">Debes establecer una nueva contraseña antes de continuar.</p>
+          <p className="subtitle">Es tu primera vez: elige una contraseña nueva antes de continuar.</p>
 
-          <form onSubmit={handleChangePassword} className="space-y-4 text-left mt-5">
+          <form onSubmit={handleChangePassword} className="space-y-4">
             <div className="space-y-1">
               <label htmlFor="nueva-password" className="text-sm font-semibold text-charcoal-800">
                 Nueva contraseña
@@ -153,86 +152,108 @@ const Login = () => {
 
             {error && <div className="login-error" role="alert">{error}</div>}
           </form>
-        </div>
-      </div>
+      </AccesoLayout>
     );
   }
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-        <div className="logo-mark">
-          <img src="/logo-96.png" alt="" width={38} height={38} />
-        </div>
-        <h1>Acceder al portal</h1>
-        <p className="subtitle">FP Dual Intensiva · Salesianos Zaragoza</p>
+    <AccesoLayout>
+      <h1>Acceder</h1>
+      <p className="subtitle">Entra para ver tu solicitud, tus reservas y tus documentos.</p>
 
-        {sessionNotice && (
-          <p role="status" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-sm text-amber-900">
-            {sessionNotice}
+      {sessionNotice && (
+        <p role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {sessionNotice}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1">
+          <label htmlFor="login-usuario" className="text-sm font-semibold text-charcoal-800">
+            Usuario
+          </label>
+          <input
+            id="login-usuario"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-describedby="login-usuario-ayuda"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            className="input"
+          />
+          {/* Who uses what, right where it is needed. */}
+          <p id="login-usuario-ayuda" className="m-0 text-xs text-muted">
+            Personal del centro: tu correo · Empresas: el CIF · Alumnos: el DNI/NIE
           </p>
-        )}
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-left mt-5">
-          <div className="space-y-1">
-            <label htmlFor="login-usuario" className="text-sm font-semibold text-charcoal-800">
-              Usuario
-            </label>
-            <input
-              id="login-usuario"
-              type="text"
-              autoComplete="username"
-              aria-describedby="login-usuario-ayuda"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              className="input"
-            />
-            {/* Who uses what, right where it is needed (it used to sit
-                below the button, where few people read it). */}
-            <p id="login-usuario-ayuda" className="m-0 text-xs text-muted">
-              Personal del centro: tu correo · Empresas: el CIF · Alumnos: el DNI/NIE
-            </p>
-          </div>
-
-          <div className="space-y-1">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <label htmlFor="login-password" className="text-sm font-semibold text-charcoal-800">
               Contraseña
             </label>
+            <Link to="/recuperar-contrasena" className="text-xs font-medium text-charcoal-700 underline decoration-charcoal-300 underline-offset-2 hover:text-charcoal-950 hover:decoration-charcoal-950">
+              ¿Has olvidado tu contraseña?
+            </Link>
+          </div>
+          <div className="relative">
             <input
               id="login-password"
-              type="password"
+              type={verPassword ? "text" : "password"}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="input"
+              className="input pr-11"
             />
+            <button
+              type="button"
+              onClick={() => setVerPassword((v) => !v)}
+              aria-label={verPassword ? "Ocultar la contraseña" : "Mostrar la contraseña"}
+              aria-pressed={verPassword}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-charcoal-500 outline-none transition-colors hover:text-charcoal-950 focus-visible:ring-2 focus-visible:ring-charcoal-900/25"
+            >
+              {verPassword ? <PiEyeSlashBold aria-hidden="true" className="h-[18px] w-[18px]" /> : <PiEyeBold aria-hidden="true" className="h-[18px] w-[18px]" />}
+            </button>
           </div>
+        </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn btn-primary w-full"
-            aria-busy={loading}
-          >
-            {loading ? "Verificando…" : "Entrar"}
-          </button>
+        <button type="submit" disabled={loading} className="btn btn-primary group w-full" aria-busy={loading}>
+          {loading ? (
+            "Verificando…"
+          ) : (
+            <>
+              Entrar
+              <PiArrowRightBold aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+            </>
+          )}
+        </button>
 
-          {error && <div className="login-error" role="alert">{error}</div>}
+        {error && <div className="login-error" role="alert">{error}</div>}
+      </form>
 
-          <p className="text-center text-xs">
-            <Link to="/recuperar-contrasena" className="font-semibold text-charcoal-950 underline">
-              ¿Has olvidado tu contraseña?
-            </Link>
-            <span className="mx-2 text-muted">·</span>
-            <Link to="/ayuda" className="font-semibold text-charcoal-950 underline">
-              Ayuda
-            </Link>
-          </p>
-        </form>
+      {/* For people who arrive here before applying. */}
+      <div className="mt-7 border-t border-surface-200 pt-5">
+        <p className="m-0 text-sm font-semibold text-charcoal-900">¿Aún no has presentado tu solicitud?</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link to="/addDualStudent" className="btn btn-secondary btn-sm">
+            <PiStudentBold aria-hidden="true" /> Soy alumno o alumna
+          </Link>
+          <Link to="/addCompanyRequest" className="btn btn-secondary btn-sm">
+            <PiBuildingsBold aria-hidden="true" /> Soy una empresa
+          </Link>
+        </div>
+        <p className="mb-0 mt-4 text-xs text-muted">
+          ¿Dudas?{" "}
+          <Link to="/ayuda" className="font-medium text-charcoal-950 underline underline-offset-2">
+            Consulta la ayuda
+          </Link>
+        </p>
       </div>
-    </div>
+    </AccesoLayout>
   );
 };
 

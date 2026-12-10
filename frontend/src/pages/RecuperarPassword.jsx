@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { fetchLoose } from "../utils/api.js";
 import { useToast } from "../components/feedback/ToastProvider.jsx";
+import AccesoLayout from "../components/acceso/AccesoLayout.jsx";
 
-const inputCls =
-  "w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-charcoal-900 outline-none transition focus:border-charcoal-500 focus:ring-2 focus:ring-charcoal-400/25";
+const inputCls = "input";
 const labelCls = "text-sm font-semibold text-charcoal-800";
 
 async function post(url, body) {
@@ -13,17 +13,13 @@ async function post(url, body) {
   return data;
 }
 
+// Same look as the login page.
 const Card = ({ title, subtitle, children }) => (
-  <div className="login-page">
-    <div className="login-card">
-      <div className="logo-mark">
-        <img src="/logo-96.png" alt="" width={38} height={38} />
-      </div>
-      <h1>{title}</h1>
-      <p className="subtitle">{subtitle}</p>
-      {children}
-    </div>
-  </div>
+  <AccesoLayout>
+    <h1>{title}</h1>
+    <p className="subtitle">{subtitle}</p>
+    {children}
+  </AccesoLayout>
 );
 
 // «¿Has olvidado tu contraseña?»: asks for the user and sends a link by email.
