@@ -352,3 +352,15 @@ details[open]::details-content {
     }
   }
 }
+
+/* The menu is sticky and one window tall; paint its column down the whole
+   page too, so a long page (or a full-page capture) never shows it ending. */
+@media (min-width: 768px) {
+  .marco-app {
+    --ancho-menu: 16rem;
+    background-image: linear-gradient(to right, theme("colors.charcoal.950") var(--ancho-menu), transparent var(--ancho-menu));
+  }
+  .marco-app[data-menu="corto"] {
+    --ancho-menu: 4.5rem;
+  }
+}
