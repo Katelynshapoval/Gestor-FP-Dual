@@ -135,6 +135,9 @@ test("change request: rejecting needs a reason", async () => {
   expect(await screen.findByText("Indica el motivo del rechazo.")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Motivo del rechazo"), { target: { value: " Datos falsos " } });
   fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+  expect(await screen.findByText("Se rechaza en unos segundos…")).toBeInTheDocument();
+  expect(llamadas.some((l) => l.path.endsWith("/rechazar"))).toBe(false);
+  await terminarAviso(/se rechaza en unos segundos\./);
   expect(await screen.findByText("Solicitud de cambio rechazada.")).toBeInTheDocument();
   expect(llamadas.find((l) => l.path.endsWith("/rechazar")).body).toEqual({ motivo: "Datos falsos" });
 });

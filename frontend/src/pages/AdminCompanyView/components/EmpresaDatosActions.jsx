@@ -8,6 +8,7 @@ import CompanyEditForm, {
 import CambioDiff from "../../CompanyView/CambioDiff.jsx";
 import { useToast } from "../../../components/feedback/ToastProvider.jsx";
 import InlineNotice from "../../../components/ui/InlineNotice.jsx";
+import { rechazoConDeshacer, useEsperando } from "../../../utils/diferido.js";
 import EditDialog, { countChanges } from "../../../components/forms/EditDialog.jsx";
 
 const EmpresaDatosActions = ({
@@ -28,6 +29,8 @@ const EmpresaDatosActions = ({
   const [submitting, setSubmitting] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [conflict, setConflict] = useState(null);
+  // A rejection waiting behind its «Deshacer» toast.
+  const rechazoEnEspera = useEsperando(cambio?.pending ? `cambio-empresa:${cambio.pending.id_cambio}` : null);
   const [motivoError, setMotivoError] = useState("");
 
   const loadCambio = async () => {
@@ -143,38 +146,29 @@ const EmpresaDatosActions = ({
     }
   };
 
-  const rechazar = async () => {
-    if (!pending || submitting) return;
+  // Sent once the «Deshacer» toast ends (utils/diferido.js).
+  const rechazar = () => {
+    if (!pending) return;
     if (!motivo.trim()) {
       setMotivoError("Indica el motivo del rechazo.");
       return;
     }
-    setSubmitting(true);
     setMotivoError("");
-    try {
-      await postJSON(
-        `/solicitudes/empresa/${id}/cambios/${pending.id_cambio}/rechazar`,
-        {
-          motivo: motivo.trim(),
-        },
-      );
-      setMotivo("");
-      setConflict(null);
-      toast.success("Solicitud de cambio rechazada.");
-      if (onUpdated) onUpdated();
-      await loadCambio();
-    } catch (err) {
-      if (esConflicto(err)) {
+    const enviada = rechazoConDeshacer(toast, {
+      clave: `cambio-empresa:${pending.id_cambio}`,
+      url: `/solicitudes/empresa/${id}/cambios/${pending.id_cambio}/rechazar`,
+      motivo: motivo.trim(),
+      que: `Petición de cambio de ${empresa.razonSocial || empresa.empresa || "la empresa"}`,
+      deshecho: "Rechazo deshecho: la petición de cambio sigue pendiente.",
+      hecho: "Solicitud de cambio rechazada.",
+      onHecho: async () => {
+        setMotivo("");
         setConflict(null);
-        toast.warning(mensajeConflicto(err));
-        if (onUpdated) onUpdated();
+        onUpdated?.();
         await loadCambio();
-      } else {
-        toast.error(err.message || "Error al rechazar.");
-      }
-    } finally {
-      setSubmitting(false);
-    }
+      },
+    });
+    if (enviada) setMotivo("");
   };
 
   return (
@@ -216,7 +210,8 @@ const EmpresaDatosActions = ({
             </div>
           )}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          {rechazoEnEspera && <p className="m-0 text-sm text-muted">{rechazoEnEspera}</p>}
+          <div hidden={Boolean(rechazoEnEspera)} className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <button
               type="button"
               className="btn btn-primary btn-sm"

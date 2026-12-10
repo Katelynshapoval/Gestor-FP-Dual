@@ -4,6 +4,7 @@ import StatusBadge from "../../../../components/ui/StatusBadge";
 import EstadoBadge from "../../../../components/ui/EstadoBadge.jsx";
 import MotivoDialog from "../../../../components/ui/MotivoDialog.jsx";
 import { useToast, useConfirm } from "../../../../components/feedback/ToastProvider.jsx";
+import { useEsperando } from "../../../../utils/diferido.js";
 
 function validateHint(r) {
   const required = (r.documentos || []).filter((d) => d.requerido_para_validar);
@@ -28,6 +29,8 @@ const EstadoSolicitud = ({ r, onValidar, onRechazar, onReabrir }) => {
   const [dialog, setDialog] = useState(null); // "rechazar" | "reabrir"
   const [submitting, setSubmitting] = useState(false);
 
+  // A rejection waiting behind its «Deshacer» toast.
+  const enEspera = useEsperando(`solicitud-alumno:${r.id_solicitud_alumno}`);
   const pending = r.estado_validacion === "PENDIENTE";
   const hint = pending ? validateHint(r) : null;
   const canValidar = pending && !hint;
@@ -78,7 +81,8 @@ const EstadoSolicitud = ({ r, onValidar, onRechazar, onReabrir }) => {
 
       {pending && hint && <p className="mb-3 text-xs leading-5 text-muted">{hint}</p>}
 
-      {pending && (
+      {pending && enEspera && <p className="m-0 text-sm text-muted">{enEspera}</p>}
+      {pending && !enEspera && (
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
@@ -97,10 +101,9 @@ const EstadoSolicitud = ({ r, onValidar, onRechazar, onReabrir }) => {
       <MotivoDialog
         open={dialog === "rechazar"}
         onClose={() => setDialog(null)}
-        onConfirm={async (motivo) => {
-          const out = await onRechazar(r.id_solicitud_alumno, motivo);
+        onConfirm={(motivo) => {
+          onRechazar(r.id_solicitud_alumno, motivo, r.nombre);
           setDialog(null);
-          if (!out?.conflicto) toast.success("Solicitud rechazada.");
         }}
         title="Rechazar solicitud"
         description={`Esto rechaza la candidatura de ${r.nombre}, no un documento concreto. El alumno verá el motivo.`}

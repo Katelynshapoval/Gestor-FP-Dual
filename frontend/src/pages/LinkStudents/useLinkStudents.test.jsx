@@ -82,7 +82,13 @@ describe("staff", () => {
     const { result } = montar();
     await waitFor(() => expect(result.current.status).toBe("ready"));
     await act(() => result.current.validateAlumno(3));
-    await act(() => result.current.rejectSolicitud(3, "Falta DNI"));
+    act(() => {
+      result.current.rejectSolicitud(3, "Falta DNI", "Ana");
+    });
+    // Nothing goes until the «Deshacer» toast ends.
+    expect(llamadas.filter((l) => l.path.endsWith("/rechazar"))).toHaveLength(0);
+    await act(() => terminarAviso("Solicitud de Ana: se rechaza en unos segundos."));
+    await waitFor(() => expect(llamadas.filter((l) => l.path === "/solicitudes/alumno")).toHaveLength(3));
     await act(() => result.current.reopenSolicitud(3, ""));
     await act(() => result.current.adminReserve(3, 5));
     const posts = llamadas.filter((l) => l.method === "POST");

@@ -4,6 +4,7 @@ import { sectionLabelClass } from "../../../components/ui/cardStyles";
 import EstadoBadge from "../../../components/ui/EstadoBadge.jsx";
 import MotivoDialog from "../../../components/ui/MotivoDialog.jsx";
 import { useToast } from "../../../components/feedback/ToastProvider.jsx";
+import { rechazoConDeshacer, useEsperando } from "../../../utils/diferido.js";
 
 // State of a company application for the staff: reject a pending one (reason
 // required, the company sees it), validate it when its convenio is already
@@ -18,6 +19,10 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
   const nombre = empresa.razonSocial || empresa.empresa || "la empresa";
   const estado = empresa.estado_validacion;
   const activa = Boolean(Number(empresa.convocatoria_activa));
+  // A rejection waiting behind its «Deshacer» toast; the request and the
+  // company's email go only once it ends (utils/diferido.js).
+  const clave = `solicitud-empresa:${id}`;
+  const enEspera = useEsperando(clave);
 
   const refresh = async () => {
     if (onUpdated) await onUpdated();
@@ -62,7 +67,8 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
             : "Se valida al validar su convenio firmado."}
         </p>
       )}
-      {(estado === "PENDIENTE" || (estado === "RECHAZADO" && activa)) && (
+      {estado === "PENDIENTE" && enEspera && <p className="mb-0 mt-3 text-sm text-muted">{enEspera}</p>}
+      {!enEspera && (estado === "PENDIENTE" || (estado === "RECHAZADO" && activa)) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {estado === "PENDIENTE" && Boolean(empresa.convenio_validado) && (
             <button type="button" className="btn btn-primary btn-sm" onClick={validar} disabled={busy}>
@@ -85,15 +91,17 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
       <MotivoDialog
         open={dialog === "rechazar"}
         onClose={() => setDialog(null)}
-        onConfirm={async (motivo) => {
-          try {
-            await postJSON(`/solicitudes/empresa/${id}/rechazar`, { motivo });
-          } catch (err) {
-            return conflicto(err);
-          }
+        onConfirm={(motivo) => {
+          rechazoConDeshacer(toast, {
+            clave,
+            url: `/solicitudes/empresa/${id}/rechazar`,
+            motivo,
+            que: `Solicitud de ${nombre}`,
+            deshecho: "Rechazo deshecho: la solicitud sigue pendiente de revisión.",
+            hecho: "Solicitud rechazada.",
+            onHecho: refresh,
+          });
           setDialog(null);
-          toast.success("Solicitud rechazada.");
-          await refresh();
         }}
         title="Rechazar solicitud de empresa"
         description={`Esto rechaza la solicitud de ${nombre} en esta convocatoria, no el convenio. La empresa verá el motivo y no podrá reservar alumnos.`}

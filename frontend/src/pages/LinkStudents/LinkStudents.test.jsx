@@ -155,6 +155,8 @@ describe("staff", () => {
     expect(enviar).toBeDisabled();
     fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "  CV ilegible " } });
     fireEvent.click(enviar);
+    expect(llamadas.some((l) => l.method === "POST")).toBe(false);
+    await terminarAviso("Solicitud de Alumno 1: se rechaza en unos segundos.");
     expect(await screen.findByText("Solicitud rechazada.")).toBeInTheDocument();
     expect(llamadas.find((l) => l.method === "POST").body).toEqual({ motivo: "CV ilegible" });
   });

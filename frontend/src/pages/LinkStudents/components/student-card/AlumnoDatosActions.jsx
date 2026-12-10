@@ -9,6 +9,7 @@ import InlineNotice from "../../../../components/ui/InlineNotice.jsx";
 import { useConfirm, useToast } from "../../../../components/feedback/ToastProvider.jsx";
 import { label } from "../../../../utils/labels.js";
 import { cancelarConDeshacer } from "../../../../utils/cancelarReserva.js";
+import { rechazoConDeshacer, useEsperando } from "../../../../utils/diferido.js";
 
 // Administración, on a student card (same layout as EmpresaDatosActions):
 // - the student's pending change request, with Aprobar / Rechazar;
@@ -27,6 +28,8 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
   const [motivo, setMotivo] = useState("");
   const [motivoError, setMotivoError] = useState("");
   const [conflict, setConflict] = useState(null);
+  // A rejection waiting behind its «Deshacer» toast.
+  const rechazoEnEspera = useEsperando(cambio?.pending ? `cambio-alumno:${cambio.pending.id_cambio}` : null);
   const [cancelando, setCancelando] = useState(null);
   const editing = Boolean(form);
 
@@ -151,31 +154,29 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
     }
   };
 
-  const rechazar = async () => {
-    if (!pending || submitting) return;
+  // Sent once the «Deshacer» toast ends (utils/diferido.js).
+  const rechazar = () => {
+    if (!pending) return;
     if (!motivo.trim()) {
       setMotivoError("Indica el motivo del rechazo.");
       return;
     }
-    setSubmitting(true);
     setMotivoError("");
-    try {
-      await postJSON(`/solicitudes/alumno/${id}/cambios/${pending.id_cambio}/rechazar`, { motivo: motivo.trim() });
-      setMotivo("");
-      setConflict(null);
-      toast.success("Petición de cambio rechazada.");
-      onUpdated?.();
-      await loadCambio();
-    } catch (err) {
-      if (esConflicto(err)) {
+    const enviada = rechazoConDeshacer(toast, {
+      clave: `cambio-alumno:${pending.id_cambio}`,
+      url: `/solicitudes/alumno/${id}/cambios/${pending.id_cambio}/rechazar`,
+      motivo: motivo.trim(),
+      que: `Petición de cambio de ${r.nombre}`,
+      deshecho: "Rechazo deshecho: la petición de cambio sigue pendiente.",
+      hecho: "Petición de cambio rechazada.",
+      onHecho: async () => {
+        setMotivo("");
         setConflict(null);
-        toast.warning(mensajeConflicto(err));
         onUpdated?.();
         await loadCambio();
-      } else toast.error(err.message || "Error al rechazar.");
-    } finally {
-      setSubmitting(false);
-    }
+      },
+    });
+    if (enviada) setMotivo("");
   };
 
   // Sent after the «Deshacer» toast ends (utils/cancelarReserva.js).
@@ -226,7 +227,8 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
             </div>
           )}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          {rechazoEnEspera && <p className="m-0 text-sm text-muted">{rechazoEnEspera}</p>}
+          <div hidden={Boolean(rechazoEnEspera)} className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <button
               type="button"
               className="btn btn-primary btn-sm"

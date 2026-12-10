@@ -845,7 +845,7 @@ Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«
 1. En **«Acción pendiente de»** elige **Centro** (o entra desde la tarjeta del Panel).
 2. Abre cada documento con **«Ver»**, compruébalo y pulsa **«Validar»** o **«Rechazar»**.
 
-**Validar y rechazar esperan unos segundos.** Al pulsar «Validar» o confirmar un rechazo aparece abajo el aviso «…: se valida en unos segundos» (o «se rechaza») con el botón **«Deshacer»**, y en la fila se lee «Se valida en unos segundos…». Mientras se ve el aviso todavía no ha cambiado nada ni se ha enviado ningún correo: «Deshacer» lo deja como estaba. Al desaparecer (o si lo cierras, o cierras la página) se guarda y se envían los correos; si el servidor no lo admite (por ejemplo, porque faltan firmas), lo dice entonces.
+**Validar y rechazar esperan unos segundos.** Vale para los documentos y también para rechazar una solicitud de alumno o de empresa o una petición de cambio de datos. Al pulsar «Validar» o confirmar un rechazo aparece abajo el aviso «…: se valida en unos segundos» (o «se rechaza») con el botón **«Deshacer»**, y en la fila se lee «Se valida en unos segundos…». Mientras se ve el aviso todavía no ha cambiado nada ni se ha enviado ningún correo: «Deshacer» lo deja como estaba. Al desaparecer (o si lo cierras, o cierras la página) se guarda y se envían los correos; si el servidor no lo admite (por ejemplo, porque faltan firmas), lo dice entonces.
 
 **Si validaste por error** y el aviso ya no está, el documento validado tiene **«Retirar validación»**: vuelve a revisión con su archivo y sus firmas, y nadie tiene que subirlo ni firmarlo otra vez. No se puede retirar cuando algo ya depende de esa validación:
 

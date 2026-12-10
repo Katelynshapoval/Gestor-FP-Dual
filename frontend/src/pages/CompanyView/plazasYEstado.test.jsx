@@ -8,7 +8,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import EspecialidadCuposEditor from "./EspecialidadCuposEditor.jsx";
 import EstadoSolicitudEmpresa from "../AdminCompanyView/components/EstadoSolicitudEmpresa.jsx";
 import { EspecialidadList } from "../AdminCompanyView/components/CompanyCard.jsx";
-import { iniciarSesion, renderPagina, simularApi } from "../../testUtils";
+import { iniciarSesion, renderPagina, simularApi, terminarAviso } from "../../testUtils";
 
 beforeEach(() => {
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => { cb(); return 0; });
@@ -262,6 +262,9 @@ describe("EstadoSolicitudEmpresa", () => {
     expect(dialogo).toHaveTextContent("ACME");
     fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "Datos falsos" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Rechazar solicitud" }));
+    expect(screen.getByText("Se rechaza en unos segundos…")).toBeInTheDocument();
+    expect(llamadas).toHaveLength(0);
+    await terminarAviso("Solicitud de ACME: se rechaza en unos segundos.");
     expect(await screen.findByText("Solicitud rechazada.")).toBeInTheDocument();
     expect(llamadas[0].body).toEqual({ motivo: "Datos falsos" });
   });

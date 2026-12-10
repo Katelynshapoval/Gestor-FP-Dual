@@ -8,6 +8,7 @@ import { useConvocatoriaEstado } from "../../../hooks/useConvocatoriaEstado.js";
 import { coincide } from "../../../utils/busqueda.js";
 import { isCancelledReserva, isConfirmedReserva } from "../../../utils/reservaEstados.js";
 import { cancelarConDeshacer } from "../../../utils/cancelarReserva.js";
+import { rechazoConDeshacer } from "../../../utils/diferido.js";
 
 export const CONVOCATORIA_ACTIVA = "activa";
 export const CONVOCATORIA_TODAS = "todas";
@@ -141,19 +142,20 @@ export const useLinkStudents = () => {
     [fetchLinkRequests, siConflicto],
   );
 
+  // Sent once the «Deshacer» toast ends, and with it the email to the student
+  // (utils/diferido.js).
   const rejectSolicitud = useCallback(
-    async (idSolicitudAlumno, motivo) => {
-      try {
-        await postJSON(`/solicitudes/alumno/${idSolicitudAlumno}/rechazar`, {
-          motivo,
-        });
-      } catch (err) {
-        return siConflicto(err);
-      }
-      await fetchLinkRequests();
-      return { ok: true };
-    },
-    [fetchLinkRequests, siConflicto],
+    (idSolicitudAlumno, motivo, nombre) =>
+      rechazoConDeshacer(toast, {
+        clave: `solicitud-alumno:${idSolicitudAlumno}`,
+        url: `/solicitudes/alumno/${idSolicitudAlumno}/rechazar`,
+        motivo,
+        que: nombre ? `Solicitud de ${nombre}` : "La solicitud del alumno",
+        deshecho: "Rechazo deshecho: la solicitud sigue pendiente de revisión.",
+        hecho: "Solicitud rechazada.",
+        onHecho: fetchLinkRequests,
+      }),
+    [toast, fetchLinkRequests],
   );
 
   // D7: staff reopen a rejected application (active convocatoria only).

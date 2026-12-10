@@ -55,3 +55,18 @@ export function enviarConDeshacer(toast, { clave, url, body = {}, aviso, etiquet
   });
   return true;
 }
+
+// Rejecting an application or a change request: the same wording everywhere.
+export function rechazoConDeshacer(toast, { clave, url, motivo, que, deshecho, hecho, onHecho = null }) {
+  return enviarConDeshacer(toast, {
+    clave,
+    url,
+    body: { motivo },
+    aviso: `${que}: se rechaza en unos segundos.`,
+    etiqueta: "Se rechaza en unos segundos…",
+    deshecho,
+    hecho,
+    fallo: "No se pudo rechazar.",
+    onHecho,
+  });
+}
