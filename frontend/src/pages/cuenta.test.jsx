@@ -103,6 +103,27 @@ describe("login", () => {
   });
 });
 
+describe("which username to use", () => {
+  test("the hint under the field marks the kind the typed username looks like", () => {
+    simularApi({});
+    renderPagina(<Login />, { ruta: "/login", patron: "/login" });
+    const ayuda = document.getElementById("login-usuario-ayuda");
+    expect(ayuda).toHaveTextContent("Alumnos: DNI/NIE");
+    expect(ayuda).toHaveTextContent("Empresas: CIF");
+    expect(ayuda).toHaveTextContent("Centro: correo");
+    const campo = screen.getByLabelText("Usuario");
+    expect(campo).toHaveAttribute("aria-describedby", "login-usuario-ayuda");
+    const marcado = () => [...ayuda.querySelectorAll(".text-green-800")].map((e) => e.textContent);
+    expect(marcado()).toEqual([]);
+    fireEvent.change(campo, { target: { value: "x1234567l" } });
+    expect(marcado()).toEqual(["Alumnos: DNI/NIE"]);
+    fireEvent.change(campo, { target: { value: "B-12345678" } });
+    expect(marcado()).toEqual(["Empresas: CIF"]);
+    fireEvent.change(campo, { target: { value: "ana@zaragoza.salesianos.edu" } });
+    expect(marcado()).toEqual(["Centro: correo"]);
+  });
+});
+
 describe("forgotten password", () => {
   test("sends the user and shows the server's message", async () => {
     const { llamadas } = simularApi({ "POST /auth/forgotPassword": { message: "Si la cuenta existe, te enviaremos un enlace." } });

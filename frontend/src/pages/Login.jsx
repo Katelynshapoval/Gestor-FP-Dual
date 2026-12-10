@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
-import { PiArrowRightBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
+import { PiArrowRightBold, PiCheckBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
 import AccesoLayout, { fechaDeHoy, saludo } from "../components/acceso/AccesoLayout.jsx";
 
@@ -22,8 +22,6 @@ const Login = () => {
   const toast = useToast();
 
   const [username, setUsername] = useState("");
-  const [perfil, setPerfil] = useState(perfilGuardado);
-  const elegido = PERFILES.find((p) => p.id === perfil) || PERFILES[0];
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -173,17 +171,9 @@ const Login = () => {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <EntroComo
-          valor={elegido.id}
-          onChange={(id) => {
-            setPerfil(id);
-            try { localStorage.setItem(CLAVE_PERFIL, id); } catch { /* private mode */ }
-          }}
-        />
-
         <div className="space-y-1">
           <label htmlFor="login-usuario" className="text-sm font-semibold text-charcoal-800">
-            {elegido.etiqueta}
+            Usuario
           </label>
           <input
             id="login-usuario"
@@ -191,13 +181,14 @@ const Login = () => {
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            inputMode={elegido.id === "centro" ? "email" : "text"}
-            placeholder={elegido.ejemplo}
+            placeholder="DNI/NIE, CIF o correo"
+            aria-describedby="login-usuario-ayuda"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
             className="input"
           />
+          <QueUsuario valor={username} />
         </div>
 
         <div className="space-y-1">
@@ -249,40 +240,27 @@ const Login = () => {
   );
 };
 
-// Which username each person uses is the most common sign-in mistake: the
-// switch only changes the field's label and example (the server accepts any).
-const PERFILES = [
-  { id: "alumno", nombre: "Alumnado", etiqueta: "DNI o NIE", ejemplo: "12345678Z" },
-  { id: "empresa", nombre: "Empresa", etiqueta: "CIF de la empresa", ejemplo: "B12345678" },
-  { id: "centro", nombre: "Centro", etiqueta: "Correo del centro", ejemplo: "nombre@zaragoza.salesianos.edu" },
+// Which username each person uses is the most common sign-in mistake. One
+// quiet line under the field; as the person types, the kind it looks like is
+// marked (only a hint: the server accepts any of them and decides).
+const USUARIOS = [
+  { id: "alumno", quien: "Alumnos", que: "DNI/NIE", re: /^(\d{8}|[XYZ]\d{7})[A-Z]$/i },
+  { id: "empresa", quien: "Empresas", que: "CIF", re: /^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/i },
+  { id: "centro", quien: "Centro", que: "correo", re: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
 ];
-const CLAVE_PERFIL = "acceso_perfil";
-function perfilGuardado() {
-  try {
-    return localStorage.getItem(CLAVE_PERFIL) || "alumno";
-  } catch {
-    return "alumno";
-  }
-}
 
-function EntroComo({ valor, onChange }) {
+function QueUsuario({ valor }) {
+  const limpio = valor.trim().replace(/[\s-]/g, "");
+  const reconocido = USUARIOS.find((u) => (u.id === "centro" ? u.re.test(valor.trim()) : u.re.test(limpio)))?.id || null;
   return (
-    <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="mb-1.5 text-sm font-semibold text-charcoal-800">Entro como</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-100 p-1">
-        {PERFILES.map((p) => (
-          <label
-            key={p.id}
-            className={`flex min-h-9 cursor-pointer items-center justify-center rounded-md px-2 text-[13px] font-medium transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-charcoal-900/25 ${
-              valor === p.id ? "bg-white text-charcoal-950 shadow-sm" : "text-charcoal-600 hover:text-charcoal-950"
-            }`}
-          >
-            <input type="radio" name="entro-como" value={p.id} checked={valor === p.id} onChange={() => onChange(p.id)} className="sr-only" />
-            {p.nombre}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <p id="login-usuario-ayuda" className="m-0 flex flex-wrap gap-x-2.5 gap-y-0.5 pt-0.5 text-xs leading-5 text-muted">
+      {USUARIOS.map((u) => (
+        <span key={u.id} className={`inline-flex items-center gap-1 transition-colors duration-150 ${reconocido === u.id ? "text-green-800" : ""}`}>
+          {reconocido === u.id && <PiCheckBold aria-hidden="true" className="h-3 w-3" />}
+          <span className={`font-semibold ${reconocido === u.id ? "" : "text-charcoal-700"}`}>{u.quien}:</span> {u.que}
+        </span>
+      ))}
+    </p>
   );
 }
 
