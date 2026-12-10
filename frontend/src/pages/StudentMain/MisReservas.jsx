@@ -19,7 +19,7 @@ function DatosReserva({ reserva, onOpen }) {
         </div>
       )}
       {!isCancelledReserva(reserva.estado_reserva) && (
-        <ReservaResumenBadges className="mt-3" estado={reserva.estado_reserva} resumen={reserva.documentos_resumen} showEstado={false} />
+        <ReservaResumenBadges compact viewer="ALUMNO" className="mt-3" estado={reserva.estado_reserva} resumen={reserva.documentos_resumen} showEstado={false} />
       )}
       <button
         type="button"
@@ -71,7 +71,7 @@ export default function MisReservas({ reservas = [], onChanged }) {
             <div
               key={r.id_reserva}
               className={`rounded-lg border px-4 py-3 ${
-                hasDefinitive ? "border-surface-200 bg-surface-50" : "border-amber-200 bg-amber-50"
+                hasDefinitive ? "border-surface-200 bg-surface-50" : "border-surface-200 bg-white"
               }`}
             >
               <EstadoBadge kind="reserva" value="PENDIENTE" labelOverride="Reserva pendiente" />

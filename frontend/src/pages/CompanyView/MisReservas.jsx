@@ -34,7 +34,7 @@ const MisReservas = ({ reservations, onChanged }) => {
               }`}
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-charcoal-950" title={reserva.alumno || undefined}>{reserva.alumno || "Alumno"}</p>
+                <p className="break-words text-sm font-semibold text-charcoal-950">{reserva.alumno || "Alumno"}</p>
                 <p className="mt-1 text-xs leading-5 text-muted">
                   {[reserva.especialidad, tipoContratoLabel(reserva.tipo_contrato), reserva.tutor_nombre && `Tutor: ${reserva.tutor_nombre}`]
                     .filter(Boolean)
@@ -46,8 +46,10 @@ const MisReservas = ({ reservations, onChanged }) => {
                   </p>
                 )}
               </div>
-              <div className="flex flex-col gap-2 sm:items-end">
-                <ReservaResumenBadges estado={reserva.estado_reserva} resumen={reserva.documentos_resumen} />
+              <div className="flex min-w-0 flex-col gap-2 sm:max-w-[50%] sm:items-end">
+                {/* What is still missing, in words: amber when it is the
+                    company's turn, blue when it waits on someone else. */}
+                <ReservaResumenBadges compact viewer="EMPRESA" className="sm:justify-end" estado={reserva.estado_reserva} resumen={reserva.documentos_resumen} />
                 <button type="button" className="btn btn-secondary btn-sm w-fit" onClick={() => setAbierta(reserva.id_reserva)}>
                   {isCancelled ? "Ver detalle" : "Ver y gestionar"}
                 </button>
