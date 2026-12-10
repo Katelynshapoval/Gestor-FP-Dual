@@ -7,6 +7,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import EspecialidadCuposEditor from "./EspecialidadCuposEditor.jsx";
 import EstadoSolicitudEmpresa from "../AdminCompanyView/components/EstadoSolicitudEmpresa.jsx";
+import { EspecialidadList } from "../AdminCompanyView/components/CompanyCard.jsx";
 import { iniciarSesion, renderPagina, simularApi } from "../../testUtils";
 
 beforeEach(() => {
@@ -200,6 +201,24 @@ describe("EspecialidadCuposEditor", () => {
       expect(await screen.findByText("Petición de Desarrollo web retirada.")).toBeInTheDocument();
       expect(llamadas[0].body).toEqual({ ciclos: [{ id_especialidad: 2, cantidad: 6 }] });
     });
+  });
+});
+
+describe("staff list of ciclos (CompanyCard)", () => {
+  test("0 places warns that the ciclo is removed; 0-place ciclos are hidden and offered again", () => {
+    renderPagina(
+      <EspecialidadList
+        solicitudId={10}
+        canEdit
+        catalogo={CATALOGO}
+        avisoConvenio="x"
+        especialidades={[{ ...OFERTA, plazas_confirmadas: 0 }, { ...OFERTA, id_solicitud_empresa_especialidad: 6, id_especialidad: 3, nombre: "Desarrollo web", cantidad_alumnos: 0 }]}
+      />,
+    );
+    expect(screen.queryByText("Desarrollo web")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar plazas de Joyería" }));
+    fireEvent.change(screen.getByLabelText("Plazas de Joyería"), { target: { value: "0" } });
+    expect(screen.getByRole("note")).toHaveTextContent("Con 0 plazas el ciclo se quita de la solicitud. Como cambian los ciclos, la empresa tendrá que firmar un convenio nuevo.");
   });
 });
 

@@ -28,7 +28,7 @@ import InlineNotice from "../../../components/ui/InlineNotice.jsx";
 import { tipoContratoLabel } from "../../../utils/labels.js";
 import LongText from "../../../components/ui/LongText.jsx";
 
-const EspecialidadList = ({
+export const EspecialidadList = ({
   especialidades,
   catalogo = [],
   solicitudId,
@@ -170,7 +170,7 @@ const EspecialidadList = ({
             const editing = editingId === idOferta;
             const saving = savingId === idOferta;
             return (
-              <li key={idOferta || e.id_especialidad} className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
+              <li key={idOferta || e.id_especialidad} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1.5">
                 <span className="min-w-0 break-words text-sm text-charcoal-800">{cicloLabel(e)}</span>
                 {editing ? (
                   <span className="flex shrink-0 items-center gap-1">
@@ -227,6 +227,12 @@ const EspecialidadList = ({
                       </button>
                     )}
                   </span>
+                )}
+                {editing && String(current).trim() !== "" && Number(current) === 0 && (
+                  <p role="note" className="m-0 basis-full pb-1 text-xs leading-5 text-amber-900">
+                    Con 0 plazas el ciclo se quita de la solicitud.
+                    {avisoConvenio ? " Como cambian los ciclos, la empresa tendrá que firmar un convenio nuevo." : ""}
+                  </p>
                 )}
               </li>
             );
@@ -599,7 +605,7 @@ const CompanyCard = ({
                         onUpdated={onUpdated}
                         avisoConvenio={
                           empresa.tieneConvenio
-                            ? "El convenio cubre los ciclos actuales: al añadir uno, la empresa tendrá que firmar un convenio nuevo y se avisará a Administración."
+                            ? "El convenio cubre los ciclos actuales: si se añade uno (o se quita poniendo 0 plazas), la empresa tendrá que firmar un convenio nuevo y se avisará a Administración."
                             : null
                         }
                       />
