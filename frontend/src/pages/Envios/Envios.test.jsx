@@ -87,6 +87,16 @@ test("health: a red alert when sending is broken, a link from the Panel", () => 
   expect(screen.getByRole("status")).toHaveTextContent("modo de registro");
 });
 
+test("on the Panel the line only shows when something needs attention", () => {
+  const bien = { ...SALUD, alerta: null, fallidos_24h: 0, reintentando: 0 };
+  const { rerender } = renderPagina(<SaludCorreo salud={bien} soloProblemas />);
+  expect(screen.queryByRole("status")).toBeNull();
+  rerender(<SaludCorreo salud={{ ...bien, fallidos_24h: 1 }} soloProblemas />);
+  expect(screen.getByRole("status")).toHaveTextContent("1 fallo en 24 h");
+  rerender(<SaludCorreo salud={{ ...bien, alerta: "El servidor de correo no responde." }} soloProblemas />);
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+});
+
 test("time and summary texts", () => {
   expect(etiquetaCorreo({ grupo: "SOLICITUD_EMPRESA", nombre: "Solicitud recibida" })).toBe("Empresa · Solicitud recibida");
   expect(etiquetaCorreo({ grupo: "GENERAL", nombre: "Pie" })).toBe("Pie");

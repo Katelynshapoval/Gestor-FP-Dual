@@ -2,8 +2,10 @@ import { Link } from "react-router-dom";
 import { PiCheckCircleBold, PiWarningCircleBold, PiWarningOctagonBold } from "react-icons/pi";
 
 // How email delivery is doing (GET /envios-correo/salud): a quiet line while
-// it works, a red alert when the mail server fails its check or the last three
-// attempts failed. Used on the Panel and at the top of Configuración › Envíos.
+// it works, amber when something failed or waits for a retry, a red alert when
+// the mail server fails its check or the last three attempts failed. At the top
+// of Configuración › Envíos it always shows; on the Panel (`soloProblemas`)
+// only amber or red: a line there when all is well reads as a warning.
 
 export function haceCuanto(valor, ahora = Date.now()) {
   if (!valor) return null;
@@ -26,8 +28,10 @@ export function resumenSalud(s) {
   return partes.join(" · ");
 }
 
-export default function SaludCorreo({ salud, enlace = false, className = "" }) {
+export default function SaludCorreo({ salud, enlace = false, soloProblemas = false, className = "" }) {
   if (!salud) return null;
+  const aviso = salud.fallidos_24h > 0 || salud.reintentando > 0;
+  if (soloProblemas && !salud.alerta && !aviso) return null;
   const simulado = salud.modo === "log";
   const ir = enlace ? (
     <Link to="/configuracion/envios" className="btn btn-secondary btn-sm shrink-0">
@@ -48,7 +52,6 @@ export default function SaludCorreo({ salud, enlace = false, className = "" }) {
       </div>
     );
   }
-  const aviso = salud.fallidos_24h > 0 || salud.reintentando > 0;
   const Icono = aviso ? PiWarningCircleBold : PiCheckCircleBold;
   return (
     <div

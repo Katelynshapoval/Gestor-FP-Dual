@@ -445,7 +445,7 @@ Es la primera pantalla al entrar. Arriba eliges la **convocatoria** (por defecto
 
 Cada tarjeta tiene **«Ver lista»**, que abre la lista correspondiente **ya filtrada**. Una tarjeta con la etiqueta «Al día» no tiene nada pendiente.
 
-**Administración** ve además una línea sobre el **correo**: cuándo salió el último y cuántos han fallado en 24 horas. Si el servidor de correo no responde o los tres últimos envíos han fallado, la línea se vuelve un **aviso rojo** con **«Ver envíos»** (ver [Envíos de correo](#envios-correo)).
+Si el envío de correos tiene algún problema, **Administración** ve además un aviso con **«Ver envíos»** (ver [Envíos de correo](#envios-correo)): en **ámbar** si algún correo ha fallado en las últimas 24 horas o espera un reintento, y en **rojo** si el servidor de correo no responde o los tres últimos envíos han fallado. Mientras todo va bien no aparece nada.
 
 Si no hay **plantilla activa de Convenio**, arriba aparece un aviso con el número de solicitudes de empresa que esperan su convenio y el botón **«Ir a Plantillas»**. Las empresas siguen pudiendo presentar su solicitud y reciben el correo de confirmación, pero sin convenio.
 

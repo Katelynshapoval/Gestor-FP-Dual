@@ -270,7 +270,7 @@ const Panel = () => {
               No se pudo actualizar: {error.message}. Se muestran los últimos datos cargados.
             </p>
           )}
-          {esAdmin && <SaludCorreo salud={salud} enlace />}
+          {esAdmin && <SaludCorreo salud={salud} enlace soloProblemas />}
           {c.convenio && !c.convenio.plantilla_activa && (
             <p role="status" className="m-0 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
               <span>
