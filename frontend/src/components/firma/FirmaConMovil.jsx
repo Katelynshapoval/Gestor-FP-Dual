@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { PiArrowsClockwiseBold, PiCheckBold, PiDeviceMobileBold } from "react-icons/pi";
+import { PiArrowsClockwiseBold, PiCheckBold, PiDeviceMobileBold, PiSpinnerGapBold } from "react-icons/pi";
 import { InlineLoading } from "../ui/Loading.jsx";
 import InlineNotice from "../ui/InlineNotice.jsx";
 import {
@@ -18,6 +18,7 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
   const [qr, setQr] = useState("");
   const [enlace, setEnlace] = useState("");
   const [segundos, setSegundos] = useState(0);
+  const [total, setTotal] = useState(600);
   const [imagen, setImagen] = useState(null);
   const [error, setError] = useState("");
   const sesionRef = useRef(null);
@@ -78,6 +79,7 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
         setEnlace(url);
         setQr(await QRCode.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: "M", color: { dark: "#111110", light: "#ffffff" } }));
         setSegundos(sesion.minutos * 60);
+        setTotal(sesion.minutos * 60);
         setFase("esperando");
         timer = setTimeout(consultar, 2000);
       } catch (err) {
@@ -155,14 +157,29 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
     );
   }
 
+  const poco = segundos <= 60;
   return (
-    <div className="grid items-center gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
-      <div className="mx-auto flex h-52 w-52 items-center justify-center rounded-xl border border-surface-200 bg-white p-2 shadow-card">
-        {fase === "creando" || !qr ? (
-          <InlineLoading>Generando código…</InlineLoading>
-        ) : (
-          <img src={qr} alt="Código QR para firmar con el móvil" width={240} height={240} className="h-full w-full" />
-        )}
+    <div className="grid items-center gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="mx-auto w-52 overflow-hidden rounded-xl border border-surface-200 bg-white shadow-card">
+        <div className="flex h-52 w-52 items-center justify-center p-2">
+          {fase === "creando" || !qr ? (
+            <InlineLoading>Generando código…</InlineLoading>
+          ) : (
+            <img src={qr} alt="Código QR para firmar con el móvil" width={240} height={240} className="h-full w-full" />
+          )}
+        </div>
+        {/* Time left: a bar that drains, and the minutes. */}
+        <div className="border-t border-surface-200 px-3 pb-2.5 pt-2">
+          <div className="h-1 overflow-hidden rounded-full bg-surface-200" aria-hidden="true">
+            <div
+              className={`h-full rounded-full transition-[width] duration-1000 ease-linear motion-reduce:transition-none ${poco ? "bg-amber-500" : "bg-charcoal-900"}`}
+              style={{ width: `${fase === "esperando" ? Math.min(100, (segundos / total) * 100) : 100}%` }}
+            />
+          </div>
+          <p className={`m-0 mt-1.5 text-center text-xs tabular-nums ${fase === "esperando" && poco ? "font-semibold text-amber-800" : "text-muted"}`}>
+            {fase === "esperando" ? `El código caduca en ${reloj(segundos)}` : "Un solo uso · 10 minutos"}
+          </p>
+        </div>
       </div>
       <div className="min-w-0">
         <ol className="m-0 list-none space-y-3 p-0 text-sm text-charcoal-800">
@@ -175,15 +192,14 @@ export default function FirmaConMovil({ onListo, textoAceptar = "Usar esta firma
             </li>
           ))}
         </ol>
-        <p className="m-0 mt-4 flex items-center gap-2 text-xs text-muted" role="status">
-          <span aria-hidden="true" className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-60 motion-reduce:animate-none" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-green-600" />
-          </span>
-          Esperando al móvil… el código caduca en {reloj(segundos)}
-        </p>
+        {fase === "esperando" && (
+          <p className="m-0 mt-5 flex items-center gap-2 border-t border-surface-200 pt-4 text-sm text-charcoal-700" role="status">
+            <PiSpinnerGapBold aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin text-charcoal-400 motion-reduce:animate-none" />
+            Esperando al móvil…
+          </p>
+        )}
         {enlace && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname) && (
-          <p className="m-0 mt-2 flex items-center gap-1.5 text-xs text-muted">
+          <p className="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted">
             <PiDeviceMobileBold aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             El móvil tiene que estar en la misma red que esta dirección.
           </p>

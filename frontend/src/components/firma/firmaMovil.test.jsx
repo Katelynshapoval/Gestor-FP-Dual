@@ -45,13 +45,15 @@ describe("FirmaConMovil", () => {
     const { unmount } = render(<FirmaConMovil onListo={onListo} textoAceptar="Guardar firma" />);
     await avanzar(0);
     expect(screen.getByAltText("Código QR para firmar con el móvil")).toHaveAttribute("src", "data:image/png;base64,QR");
-    expect(screen.getByRole("status")).toHaveTextContent("el código caduca en 10:00");
+    expect(screen.getByRole("status")).toHaveTextContent("Esperando al móvil");
+    // The countdown sits under the code, outside the live region (not read out every second).
+    expect(screen.getByText("El código caduca en 10:00")).toBeInTheDocument();
     await avanzar(1000);
-    expect(screen.getByRole("status")).toHaveTextContent("9:59");
+    expect(screen.getByText("El código caduca en 9:59")).toBeInTheDocument();
     await avanzar(1000);
     expect(llamadas.find((l) => l.path === "/firmas/sesiones/9").headers["X-Firma-Lectura"]).toBe("lec");
     // The server's 590 s replaces the local countdown (the 1 s tick may land on the same instant).
-    expect(screen.getByRole("status").textContent).toMatch(/9:(50|49)$/);
+    expect(screen.getByText(/^El código caduca en 9:(50|49)$/)).toBeInTheDocument();
 
     estado = { estado: "RECIBIDA", imagen: PNG };
     await avanzar(2000);
