@@ -78,7 +78,7 @@ Los capítulos 2 y 3 sirven para todo el mundo. Después hay un capítulo por pe
    | Empresa | El CIF de la empresa |
    | Alumno | Tu DNI/NIE |
 
-3. Escribe tu **«Contraseña»** y pulsa **«Entrar»**. El icono del ojo muestra lo que has escrito.
+3. Escribe tu **«Contraseña»** y pulsa **«Entrar»**. El icono del ojo muestra lo que has escrito. Si tienes activado Bloq Mayús, lo verás avisado debajo de la contraseña.
 
 Entrarás directamente en tu página principal: el **Panel** si eres personal del centro, **«Mi empresa»** si eres una empresa y **«Mi proceso Dual»** si eres alumno.
 

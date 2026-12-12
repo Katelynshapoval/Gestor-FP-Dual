@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useUser } from '../context/UserContext';
 import { useToast } from "../components/feedback/ToastProvider.jsx";
 import { PiArrowRightBold, PiCheckBold, PiEyeBold, PiEyeSlashBold } from "react-icons/pi";
+import { AvisoBloqMayus, useBloqMayus } from "../hooks/useBloqMayus.jsx";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
 import AccesoLayout, { fechaDeHoy, saludo } from "../components/acceso/AccesoLayout.jsx";
 
@@ -26,6 +27,7 @@ const Login = () => {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [verPassword, setVerPassword] = useState(false);
+  const mayus = useBloqMayus();
 
   // Tracks the mandatory password-change flow triggered on first login
   const [mustChangePassword, setMustChangePassword] = useState(false);
@@ -125,6 +127,8 @@ const Login = () => {
                 placeholder="Nueva contraseña"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
+                {...mayus.handlers}
+                aria-describedby="cambio-password-mayus"
                 required
                 className="input"
               />
@@ -141,9 +145,12 @@ const Login = () => {
                 placeholder="Repite la contraseña"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
+                {...mayus.handlers}
+                aria-describedby="cambio-password-mayus"
                 required
                 className="input"
               />
+              <AvisoBloqMayus id="cambio-password-mayus" activo={mayus.activo} />
             </div>
 
             <button
@@ -207,6 +214,8 @@ const Login = () => {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              {...mayus.handlers}
+              aria-describedby="login-password-mayus"
               required
               className="input pr-11"
             />
@@ -220,6 +229,7 @@ const Login = () => {
               {verPassword ? <PiEyeSlashBold aria-hidden="true" className="h-[18px] w-[18px]" /> : <PiEyeBold aria-hidden="true" className="h-[18px] w-[18px]" />}
             </button>
           </div>
+          <AvisoBloqMayus id="login-password-mayus" activo={mayus.activo} />
         </div>
 
         <button type="submit" disabled={loading} className="btn btn-primary group w-full" aria-busy={loading}>

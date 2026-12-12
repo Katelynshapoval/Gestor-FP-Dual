@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PiCheckBold, PiEyeBold, PiEyeSlashBold, PiLightbulbBold, PiShieldBold } from "react-icons/pi";
+import { AvisoBloqMayus, useBloqMayus } from "../hooks/useBloqMayus.jsx";
 import { postJSON } from "../utils/api.js";
 import { useUser } from "../context/UserContext.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
@@ -27,6 +28,7 @@ function strength(pwd) {
 
 const PasswordInput = ({ id, label, value, onChange, autoComplete, placeholder, describedBy }) => {
   const [visible, setVisible] = useState(false);
+  const mayus = useBloqMayus();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -40,7 +42,8 @@ const PasswordInput = ({ id, label, value, onChange, autoComplete, placeholder, 
           maxLength={100}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-describedby={describedBy}
+          {...mayus.handlers}
+          aria-describedby={[describedBy, `${id}-mayus`].filter(Boolean).join(" ")}
           required
         />
         <button
@@ -53,6 +56,7 @@ const PasswordInput = ({ id, label, value, onChange, autoComplete, placeholder, 
           {visible ? <PiEyeSlashBold aria-hidden="true" className="h-[18px] w-[18px]" /> : <PiEyeBold aria-hidden="true" className="h-[18px] w-[18px]" />}
         </button>
       </div>
+      <AvisoBloqMayus id={`${id}-mayus`} activo={mayus.activo} />
     </div>
   );
 };
@@ -122,7 +126,8 @@ const CambiarPassword = () => {
 
   return (
     <div className="page-container">
-      <PageHeader
+      <PageHeader
+
         title="Cambiar contraseña"
         subtitle="Introduce tu contraseña actual y la nueva contraseña."
       />

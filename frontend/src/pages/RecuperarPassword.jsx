@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { fetchLoose } from "../utils/api.js";
 import { useToast } from "../components/feedback/ToastProvider.jsx";
 import AccesoLayout from "../components/acceso/AccesoLayout.jsx";
+import { AvisoBloqMayus, useBloqMayus } from "../hooks/useBloqMayus.jsx";
 
 const inputCls = "input";
 const labelCls = "text-sm font-semibold text-charcoal-800";
@@ -104,6 +105,7 @@ export function RestablecerPassword() {
   const toast = useToast();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const mayus = useBloqMayus();
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -149,6 +151,8 @@ export function RestablecerPassword() {
             placeholder="Mínimo 8 caracteres"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
+            {...mayus.handlers}
+            aria-describedby="restablecer-mayus"
             required
             className={inputCls}
           />
@@ -164,9 +168,12 @@ export function RestablecerPassword() {
             placeholder="Repite la contraseña"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
+            {...mayus.handlers}
+            aria-describedby="restablecer-mayus"
             required
             className={inputCls}
           />
+          <AvisoBloqMayus id="restablecer-mayus" activo={mayus.activo} />
         </div>
         <button type="submit" disabled={loading} className="btn btn-primary w-full" aria-busy={loading}>
           {loading ? "Guardando…" : "Guardar contraseña"}

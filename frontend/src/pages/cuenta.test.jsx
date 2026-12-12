@@ -103,6 +103,22 @@ describe("login", () => {
   });
 });
 
+describe("caps lock", () => {
+  test("typing a password with Caps Lock on says so under the field, until it is off or the field is left", async () => {
+    simularApi({});
+    renderPagina(<Login />, { ruta: "/login", patron: "/login" });
+    const campo = screen.getByLabelText("Contraseña");
+    fireEvent.keyDown(campo, { key: "A", modifierCapsLock: true });
+    expect(screen.getByText("Bloq Mayús está activado.")).toBeInTheDocument();
+    expect(campo.getAttribute("aria-describedby")).toContain("login-password-mayus");
+    fireEvent.keyUp(campo, { key: "a", modifierCapsLock: false });
+    expect(screen.queryByText("Bloq Mayús está activado.")).toBeNull();
+    fireEvent.keyDown(campo, { key: "A", modifierCapsLock: true });
+    fireEvent.blur(campo);
+    expect(screen.queryByText("Bloq Mayús está activado.")).toBeNull();
+  });
+});
+
 describe("which username to use", () => {
   test("the hint under the field marks the kind the typed username looks like", () => {
     simularApi({});
