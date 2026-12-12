@@ -243,6 +243,7 @@ exports.create = async function (req, res) {
   if (!nombre) return res.status(400).json({ error: 'El nombre del tutor es obligatorio.' });
   if (!datos.email) return res.status(400).json({ error: 'El email del tutor es obligatorio.' });
   if (!datos.telefono) return res.status(400).json({ error: 'El teléfono del tutor es obligatorio.' });
+  if (!datos.dni) return res.status(400).json({ error: 'El DNI/NIE del tutor es obligatorio.' });
   const formato = formatoTutor(datos);
   if (formato) return res.status(400).json({ error: formato });
   const { email, telefono, dni } = datos;
@@ -371,12 +372,10 @@ exports.update = async function (req, res) {
       }
     }
 
-    // Allow clearing DNI with empty string when explicitly sent
+    // The DNI goes on the Anexo II: once there is one it cannot be emptied.
     if (Object.prototype.hasOwnProperty.call(req.body || {}, 'dni') && fields.dni === null) {
-      if (!sets.some((s) => s.startsWith('dni'))) {
-        sets.push('dni = ?');
-        params.push('');
-      }
+      await conn.rollback();
+      return res.status(400).json({ error: 'El DNI/NIE del tutor es obligatorio.' });
     }
 
     if (!sets.length) {

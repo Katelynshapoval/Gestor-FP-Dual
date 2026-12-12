@@ -25,7 +25,7 @@ describe("tutors", () => {
     expect(screen.getAllByRole("button", { name: "Desactivar" })).toHaveLength(1);
   });
 
-  test("adding a tutor in a dialog: name, email and phone needed, each error under its field; a refusal is shown", async () => {
+  test("adding a tutor in a dialog: name, email, phone and DNI needed, each error under its field; a refusal is shown", async () => {
     let respuesta = { status: 409, body: { error: "Este contacto ya está registrado como tutor de la empresa." } };
     const { llamadas } = simularApi({ "GET /tutores/empresa": TUTORES, "POST /tutores/empresa": () => respuesta });
     renderPagina(<TutoresEmpresa />);
@@ -48,12 +48,17 @@ describe("tutors", () => {
     fireEvent.change(campo(/^DNI/), { target: { value: "" } });
     fireEvent.change(campo(/^Email/), { target: { value: " Eva@Acme.test " } });
     guardar();
+    expect(within(dialogo).getByText("El DNI/NIE es obligatorio: sale en el Anexo II.")).toBeInTheDocument();
+    expect(campo(/^DNI/)).toHaveFocus();
+    expect(llamadas.some((l) => l.method === "POST")).toBe(false);
+    fireEvent.change(campo(/^DNI/), { target: { value: "12345678z" } });
+    guardar();
     expect(await within(dialogo).findByRole("alert")).toHaveTextContent("Este contacto ya está registrado como tutor de la empresa.");
     respuesta = { id_empresa_tutor: 3 };
     guardar();
     expect(await screen.findByText("Tutor añadido.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Nuevo tutor" })).toBeNull();
-    expect(llamadas.filter((l) => l.method === "POST").at(-1).body).toMatchObject({ nombre: "Eva", email: "eva@acme.test", telefono: "622333444" });
+    expect(llamadas.filter((l) => l.method === "POST").at(-1).body).toMatchObject({ nombre: "Eva", email: "eva@acme.test", telefono: "622333444", dni: "12345678Z" });
     expect(llamadas.filter((l) => l.path === "/tutores/empresa" && l.method === "GET").length).toBe(2);
   });
 
@@ -65,12 +70,13 @@ describe("tutors", () => {
     fireEvent.change(within(dialogo).getByLabelText(/^Nombre/), { target: { value: "Eva" } });
     fireEvent.change(within(dialogo).getByLabelText(/^Email/), { target: { value: "eva@acme.test" } });
     fireEvent.change(within(dialogo).getByLabelText(/^Teléfono/), { target: { value: "622000000" } });
+    fireEvent.change(within(dialogo).getByLabelText(/^DNI/), { target: { value: "12345678Z" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Añadir tutor" }));
     expect(await within(dialogo).findByText("Ya hay un tutor con ese email.")).toBeInTheDocument();
     expect(within(dialogo).getByLabelText(/^Email/)).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("editing in a dialog sends the changed data; nothing to save without a change", async () => {
+  test("editing in a dialog sends the changed data; nothing to save without a change; a tutor without DNI must get one", async () => {
     const { llamadas } = simularApi({ "GET /tutores/empresa": TUTORES, "PATCH /tutores/2": {} });
     renderPagina(<TutoresEmpresa />);
     fireEvent.click(await screen.findByRole("button", { name: "Editar a Pepe" }));
@@ -78,8 +84,12 @@ describe("tutors", () => {
     expect(within(dialogo).getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
     fireEvent.change(within(dialogo).getByDisplayValue("Tutor"), { target: { value: "Jefe de taller" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar cambios" }));
+    expect(within(dialogo).getByText("El DNI/NIE es obligatorio: sale en el Anexo II.")).toBeInTheDocument();
+    expect(llamadas.some((l) => l.method === "PATCH")).toBe(false);
+    fireEvent.change(within(dialogo).getByLabelText(/^DNI/), { target: { value: "12345678Z" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar cambios" }));
     expect(await screen.findByText("Tutor actualizado.")).toBeInTheDocument();
-    expect(llamadas.find((l) => l.method === "PATCH").body).toEqual({ nombre: "Pepe", dni: "", email: "p@acme.test", telefono: "611222333", cargo: "Jefe de taller" });
+    expect(llamadas.find((l) => l.method === "PATCH").body).toEqual({ nombre: "Pepe", dni: "12345678Z", email: "p@acme.test", telefono: "611222333", cargo: "Jefe de taller" });
   });
 
   test("deactivating asks first", async () => {
@@ -139,6 +149,7 @@ describe("tutors in the staff company card", () => {
     fireEvent.change(within(dialogo).getByLabelText(/^Nombre/), { target: { value: "Eva" } });
     fireEvent.change(within(dialogo).getByLabelText(/^Email/), { target: { value: "eva@acme.test" } });
     fireEvent.change(within(dialogo).getByLabelText(/^Teléfono/), { target: { value: "622000000" } });
+    fireEvent.change(within(dialogo).getByLabelText(/^DNI/), { target: { value: "12345678Z" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Añadir tutor" }));
     expect(await screen.findByText("Tutor añadido.")).toBeInTheDocument();
     expect(llamadas.some((l) => l.method === "POST" && l.path === "/tutores/empresa/100")).toBe(true);

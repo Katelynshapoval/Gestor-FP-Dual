@@ -28,11 +28,10 @@ function validar(form, tutores, exceptoId = null) {
   if (!form.telefono.trim()) e.telefono = "El teléfono es obligatorio.";
   else if (!telefonoValido(form.telefono)) e.telefono = "No es un teléfono válido (9 cifras).";
   const dni = form.dni.trim().toUpperCase();
-  if (dni) {
-    if (!dniNieValido(dni)) e.dni = "No es un DNI/NIE válido (8 números y letra, o X/Y/Z, 7 números y letra).";
-    else if (tutores.some((t) => t.id_empresa_tutor !== exceptoId && String(t.dni || "").toUpperCase() === dni)) {
-      e.dni = "Ya hay un tutor de esta empresa con ese DNI/NIE.";
-    }
+  if (!dni) e.dni = "El DNI/NIE es obligatorio: sale en el Anexo II.";
+  else if (!dniNieValido(dni)) e.dni = "No es un DNI/NIE válido (8 números y letra, o X/Y/Z, 7 números y letra).";
+  else if (tutores.some((t) => t.id_empresa_tutor !== exceptoId && String(t.dni || "").toUpperCase() === dni)) {
+    e.dni = "Ya hay un tutor de esta empresa con ese DNI/NIE.";
   }
   return e;
 }
@@ -120,7 +119,7 @@ function TutorDialog({ tutor, tutores, url, metodo, onClose, onGuardado }) {
         <TextField idPrefix="tutor" name="telefono" label="Teléfono" type="tel" inputMode="tel" value={form.telefono} onChange={set} error={errores.telefono}
           required maxLength={20} placeholder="976 123 456" autoComplete="off" />
         <TextField idPrefix="tutor" name="dni" label="DNI / NIE" value={form.dni} onChange={set} error={errores.dni}
-          maxLength={15} placeholder="12345678Z" autoComplete="off" spellCheck={false} hint="Opcional. Sale en el Anexo II si lo indicas." />
+          required maxLength={15} placeholder="12345678Z" autoComplete="off" spellCheck={false} />
         {error && (
           <p className="m-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 md:col-span-2" role="alert">
             {error}

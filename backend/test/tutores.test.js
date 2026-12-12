@@ -18,6 +18,7 @@ const pool = fakePool((sql, params) => {
   if (sql.startsWith('SELECT t.id_empresa_tutor, t.id_empresa, t.id_contacto, t.activo FROM dual_empresa_tutores t')) return st.tutor ? [st.tutor] : [];
   if (sql.startsWith('SELECT 1 AS es FROM dual_solicitudes_empresa')) return st.esCoordinador ? [{ es: 1 }] : [];
   if (sql.includes('LOWER(c.email) = ?')) return st.otroConEmail ? [st.otroConEmail] : [];
+  if (sql.includes('UPPER(c.dni) = ?')) return st.otroConDni ? [st.otroConDni] : [];
   if (sql.includes('JOIN gf_alumnosfct a')) return (st.alumnos || []).map((alumno) => ({ alumno }));
   if (sql.includes('FROM dual_empresa_tutores t JOIN ge_contactos c')) return [{ id_empresa_tutor: params[0], nombre: 'Tutor' }];
   if (sql.startsWith('INSERT')) {
@@ -42,7 +43,7 @@ async function llamar(fn, { user = EMPRESA, params = {}, body = {}, query = {}, 
 const escrituras = () => pool.calls.filter((c) => /^(INSERT|UPDATE|DELETE)/.test(c.sql));
 const hubo = (sql) => pool.calls.some((c) => c.sql === sql);
 const TUTOR = { id_empresa_tutor: 5, id_empresa: 100, id_contacto: 61, activo: 1 };
-const NUEVO = { nombre: ' Pepe ', email: 'P@Acme.test', telefono: '600 12 34 56' };
+const NUEVO = { nombre: ' Pepe ', email: 'P@Acme.test', telefono: '600 12 34 56', dni: '12345678z' };
 
 test('list: a company sees its own tutors; staff name the company; only active with ?activo=1', async () => {
   let res = await llamar('list');
@@ -63,8 +64,8 @@ test('list: a company sees its own tutors; staff name the company; only active w
   assert.equal((await llamar('list', { user: { id: 9, rol: 'ALUMNO' }, params: { idEmpresa: '100' } })).statusCode, 403);
 });
 
-test('add: name, email and phone required; linked to the work address; audited', async () => {
-  for (const falta of ['nombre', 'email', 'telefono']) {
+test('add: name, email, phone and DNI required; linked to the work address; audited', async () => {
+  for (const falta of ['nombre', 'email', 'telefono', 'dni']) {
     const res = await llamar('create', { body: { ...NUEVO, [falta]: '  ' } });
     assert.equal(res.statusCode, 400, falta);
   }
@@ -73,7 +74,7 @@ test('add: name, email and phone required; linked to the work address; audited',
   const res = await llamar('create', { body: NUEVO });
   assert.equal(res.statusCode, 201, JSON.stringify(res.body));
   const w = escrituras();
-  assert.deepEqual(w[0].params, [32, '', 'Pepe', 'p@acme.test', '600123456', 'TUTOR EMPRESA'], 'email in lower case, phone without spaces');
+  assert.deepEqual(w[0].params, [32, '12345678Z', 'Pepe', 'p@acme.test', '600123456', 'TUTOR EMPRESA'], 'email in lower case, phone without spaces, DNI in capitals');
   assert.deepEqual(w[1].params, [100, 70]);
   assert.equal(w[2].params[0], 'TUTOR');
   assert.equal(w[2].params[2], 'ALTA');
@@ -95,7 +96,7 @@ test('add: the address falls back to any company address; without one, or withou
   assert.ok(hubo('ROLLBACK') && !hubo('COMMIT'));
 });
 
-test('edit: only sent fields; required ones cannot be emptied; the DNI can be cleared', async () => {
+test('edit: only sent fields; required ones, the DNI included, cannot be emptied', async () => {
   let res = await llamar('update', { params: { id: '5' }, tutor: TUTOR, body: { email: 'n@acme.test', cargo: 'Jefe' } });
   assert.equal(res.statusCode, 200);
   const upd = escrituras().find((c) => c.sql.startsWith('UPDATE ge_contactos'));
@@ -104,11 +105,7 @@ test('edit: only sent fields; required ones cannot be emptied; the DNI can be cl
   const ev = escrituras().find((c) => c.sql.startsWith('INSERT INTO dual_eventos'));
   assert.deepEqual(JSON.parse(ev.params.at(-1)).campos, ['email', 'cargo']);
 
-  res = await llamar('update', { params: { id: '5' }, tutor: TUTOR, body: { dni: '' } });
-  assert.equal(res.statusCode, 200);
-  assert.deepEqual(escrituras()[0].params, ['', 61]);
-
-  for (const body of [{}, { nombre: '' }, { email: ' ', cargo: 'x' }, { nombre: 'Ok', telefono: '' }]) {
+  for (const body of [{}, { dni: '' }, { nombre: '' }, { email: ' ', cargo: 'x' }, { nombre: 'Ok', telefono: '' }]) {
     res = await llamar('update', { params: { id: '5' }, tutor: TUTOR, body });
     assert.equal(res.statusCode, 400, JSON.stringify(body));
   }
@@ -251,6 +248,7 @@ test('add and edit: a mistyped email, phone or DNI is refused with a clear messa
     [{ ...NUEVO, email: 'pepe@acme' }, /email/],
     [{ ...NUEVO, telefono: '600 12' }, /teléfono/],
     [{ ...NUEVO, dni: '12345678A' }, /DNI/],
+    [{ ...NUEVO, dni: '  ' }, /DNI\/NIE del tutor es obligatorio/],
   ];
   for (const [body, msg] of casos) {
     const res = await llamar('create', { body });
