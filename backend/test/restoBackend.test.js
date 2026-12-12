@@ -156,7 +156,9 @@ test('login: staff by email, companies by CIF, students by DNI — never mixed',
   assert.equal(res.body.user.cif, 'B12345674');
   res = await login({ username: '12345678z', password: 'secreta123' }, [["r.nombre = 'ALUMNO'", (s, p) => (p[0] === '12345678Z' ? [{ ...ROW, rol: 'ALUMNO', dni: '12345678Z' }] : [])]]);
   assert.equal(res.body.user.dni, '12345678Z');
-  assert.equal(pool.calls.length, 3, 'tried staff, then company, then student');
+  assert.equal(pool.calls.filter((c) => c.sql.trim().startsWith('SELECT')).length, 3, 'tried staff, then company, then student');
+  const acceso = pool.calls.find((c) => c.sql.startsWith('UPDATE dual_usuarios SET ultimo_acceso_en'));
+  assert.deepEqual(acceso.params, [ROW.id_usuario], 'the last sign-in is recorded');
 });
 
 test('login: unknown user and wrong password give the same answer; a disabled account only after the right password', async () => {

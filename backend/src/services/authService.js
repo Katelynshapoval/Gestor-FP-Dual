@@ -137,6 +137,10 @@ exports.loginWithCredentials = async function (req, res) {
   }
 
   loginRateLimiter.recordSuccess(ip, identifier);
+  // Last sign-in (034). Never blocks the login: a failure is only logged.
+  await pool
+    .query('UPDATE dual_usuarios SET ultimo_acceso_en = NOW() WHERE id_usuario = ?', [user.id_usuario])
+    .catch((err) => console.error('[auth] último acceso:', err.message));
   const { token, user: publico } = buildResponse(user);
   return res.json({ user: publico, expira: abrirSesion(res, token) });
 };
