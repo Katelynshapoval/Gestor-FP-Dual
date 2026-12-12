@@ -42,10 +42,10 @@ jobs:
       # Placeholder only (the app requires 32+ characters); each test file sets its own.
       JWT_SECRET: ci-placeholder-value-not-used-anywhere-0000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -64,10 +64,10 @@ jobs:
     env:
       CI: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -109,10 +109,10 @@ jobs:
       DBNAME: proyecto_dual
       JWT_SECRET: ci-placeholder-value-not-used-anywhere-0000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -145,10 +145,10 @@ jobs:
       DBUSER: root
       DBPASS: ci-root
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -167,7 +167,7 @@ jobs:
       # Builds proyecto_dual_e2e_verify, starts the API and Vite, runs the journey.
       - run: npm test
         working-directory: e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: failure()
         with:
           name: playwright-results
