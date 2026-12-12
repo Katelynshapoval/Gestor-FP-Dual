@@ -1178,7 +1178,7 @@ Al reducir plazas:
 
 En la pestaña **«Tutores»** gestionáis a las personas que tutelan a los alumnos en la empresa.
 
-- **Añadir**: pulsa **«Añadir tutor»**. En la ventana, rellena nombre, email y teléfono (obligatorios) y, si queréis, cargo y DNI/NIE; pulsa **«Añadir tutor»**. Si algo falta o está mal escrito, el aviso sale debajo de ese campo.
+- **Añadir**: pulsa **«Añadir tutor»**. En la ventana, rellena nombre, email, teléfono y DNI/NIE (obligatorios: el DNI sale en el Anexo II) y, si queréis, el cargo; pulsa **«Añadir tutor»**. Si algo falta o está mal escrito, el aviso sale debajo de ese campo.
 - **Modificar**: pulsa **«Editar»** en el tutor: se abre la misma ventana con sus datos. **«Guardar cambios»** se activa en cuanto cambiáis algo.
 - **Dar de baja**: pulsa **«Desactivar»**. El tutor deja de estar disponible, pero sigue apareciendo en las reservas antiguas. No se puede mientras tenga alumnos asignados este curso: asígnales antes otro tutor. **«Reactivar»** lo vuelve a dar de alta.
 - No puede haber dos tutores con el mismo email.
@@ -1307,7 +1307,7 @@ _El portal también se puede usar desde el móvil._
 
 ### 8.2 Mis documentos
 
-En **«Mis documentos»** están tu **CV** y tu **Anexo DGA**, con su estado.
+En **«Mis documentos»** están, arriba, los de **tu solicitud** (tu **CV** y tu **Anexo DGA**) y, debajo, un grupo por cada **empresa que te ha reservado** (el anexo y el calendario). Cada grupo dice si está **al día** o cuántos documentos **te tocan**, y lo que te toca hacer sale primero.
 
 ![Pestaña Mis documentos con el CV y el Anexo DGA](manual/imagenes/portal-alumno-documentos.png)
 _Tus documentos de solicitud._
@@ -1325,7 +1325,7 @@ Puedes sustituir un documento mientras está **pendiente de validar** o si ha si
 
 ### 8.3 Mis reservas y firma del anexo
 
-En **«Mis reservas»** aparecen las empresas que te han reservado. **Tú no eliges empresa**: las empresas eligen candidatos y aquí aparecen sus reservas.
+En **«Mis reservas»** aparecen las empresas que te han reservado, cada una en su tarjeta con su estado, tu tutor de empresa (pulsa su email o su teléfono para escribirle o llamarle) y lo que falta. **Tú no eliges empresa**: las empresas eligen candidatos y aquí aparecen sus reservas.
 
 ![Pestaña Mis reservas con el historial de reservas canceladas](manual/imagenes/portal-alumno-reservas.png)
 _«Mis reservas». Las reservas que ya no están activas se agrupan en «Historial»._

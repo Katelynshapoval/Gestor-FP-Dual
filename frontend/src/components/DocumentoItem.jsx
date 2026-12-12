@@ -45,6 +45,11 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
     !doc.puede_regenerar &&
     !doc.puede_revisar;
 
+  const conBotones = Boolean(
+    (doc.puede_ver && doc.id_documento) || doc.puede_generar || doc.puede_regenerar || doc.puede_firmar ||
+    doc.puede_retirar_firma || doc.puede_retirar_validacion || doc.puede_revisar,
+  );
+
   const refresh = async () => {
     if (onRefresh) await onRefresh();
   };
@@ -217,7 +222,12 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
         )}
       </div>
 
-      {doc.accion_pendiente && <p className="mt-2 text-xs leading-5 text-charcoal-800">{doc.accion_pendiente}</p>}
+      {doc.accion_pendiente && (
+        <p className="mt-2 text-xs leading-5 text-charcoal-800">
+          {doc.accion_pendiente}
+          {noOwnAction && <span className="text-muted"> · No tienes que hacer nada.</span>}
+        </p>
+      )}
 
       {doc.firmas?.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5" aria-label={`Firmas de ${doc.nombre}`}>
@@ -243,11 +253,7 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
         <p className="mt-2 text-xs font-medium text-amber-800">No hay plantilla activa para generarlo.</p>
       )}
 
-      {noOwnAction && doc.accion_pendiente && (
-        <p className="mt-2 text-xs text-muted">No requiere ninguna acción por tu parte.</p>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      {conBotones && <div className="mt-3 flex flex-wrap items-center gap-2">
         {doc.puede_ver && doc.id_documento && (
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setViewing(true)} disabled={busy}>
             Ver documento
@@ -264,7 +270,7 @@ const DocumentoItem = ({ doc, onRefresh, showStatus = true, compact = false, sin
           </button>
         )}
         {reviewActions}
-      </div>
+      </div>}
 
       {canUpload && (
         <div className="mt-3 border-t border-surface-200 pt-3">

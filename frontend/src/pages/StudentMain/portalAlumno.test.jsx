@@ -112,7 +112,7 @@ describe("portal page", () => {
     const reservasTab = screen.getByRole("tab", { name: /Mis reservas/ });
     expect(reservasTab).toHaveTextContent("1");
     fireEvent.click(reservasTab);
-    expect(await screen.findByText("ACME ha reservado tu candidatura. El proceso está pendiente de confirmación.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "ACME" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /Mis documentos/ }));
     expect(await screen.findByRole("heading", { name: "Mis documentos" })).toBeInTheDocument();
   });
@@ -132,12 +132,16 @@ describe("Mis reservas (student)", () => {
       { id_reserva: 2, empresa: "Beta", estado_reserva: "PENDIENTE" },
       { id_reserva: 3, empresa: "Gamma", estado_reserva: "CANCELADA", motivo: "SECRETO interno" },
     ]);
-    expect(screen.getByText("Tu plaza con ACME está confirmada.")).toBeInTheDocument();
-    expect(screen.getByText("Contrato: Beca")).toBeInTheDocument();
-    expect(screen.getByText("rosa@acme.test")).toBeInTheDocument();
+    const plaza = screen.getByRole("region", { name: "Tu plaza" });
+    expect(within(plaza).getByRole("heading", { name: "ACME" })).toBeInTheDocument();
+    expect(within(plaza).getByText("Es tu plaza definitiva.")).toBeInTheDocument();
+    expect(within(plaza).getByText("Contrato: Beca")).toBeInTheDocument();
+    expect(within(plaza).getByRole("link", { name: "rosa@acme.test" })).toHaveAttribute("href", "mailto:rosa@acme.test");
+    expect(within(plaza).getByRole("link", { name: "600" })).toHaveAttribute("href", "tel:600");
     expect(screen.getByText("Esta reserva no es la plaza definitiva.")).toBeInTheDocument();
-    expect(screen.getByText("La reserva de Gamma fue cancelada.")).toBeInTheDocument();
-    expect(screen.getByText("Esta reserva ya no está activa.")).toBeInTheDocument();
+    const historial = screen.getByRole("region", { name: "Historial" });
+    expect(within(historial).getByRole("heading", { name: "Gamma" })).toBeInTheDocument();
+    expect(within(historial).getByText("Esta reserva ya no está activa.")).toBeInTheDocument();
     expect(screen.queryByText(/SECRETO/)).toBeNull();
   });
 
@@ -182,5 +186,26 @@ describe("Mis documentos (student)", () => {
     const { default: MisDocumentos } = await import("./MisDocumentos.jsx");
     renderPagina(<MisDocumentos documentos={[]} onChange={() => {}} />);
     expect(screen.getByText("No hay documentos para mostrar.")).toBeInTheDocument();
+  });
+
+  test("grouped: the application first, then one group per company; what the student must do first; no repeated name line", async () => {
+    const { default: MisDocumentos, agruparDocumentosAlumno } = await import("./MisDocumentos.jsx");
+    const docs = [
+      { clave: "CALENDARIO", nombre: "Calendario", id_reserva: 7, empresa: "Grupo Plaza", alumno: "Ana López", estado_operativo: "PENDIENTE_SUBIDA", accion_pendiente: "Pendiente de la empresa: subir Calendario" },
+      { clave: "ANEXO_II", nombre: "Anexo II", id_reserva: 7, empresa: "Grupo Plaza", tipo_contrato: "BECA", alumno: "Ana López", estado_operativo: "PENDIENTE_FIRMA", requiere_accion_actual: true, puede_firmar: true, id_documento: 3, puede_ver: true },
+      { clave: "CV", nombre: "CV", alumno: "Ana López", estado_operativo: "VALIDADO", id_documento: 1, puede_ver: true },
+      { clave: "ANEXO_DGA", nombre: "Anexo DGA", alumno: "Ana López", estado_operativo: "VALIDADO", id_documento: 2, puede_ver: true },
+    ];
+    const { solicitud, reservas } = agruparDocumentosAlumno(docs);
+    expect(solicitud.map((d) => d.clave)).toEqual(["CV", "ANEXO_DGA"]);
+    expect(reservas[0].docs.map((d) => d.clave)).toEqual(["ANEXO_II", "CALENDARIO"]);
+
+    renderPagina(<MisDocumentos documentos={docs} onChange={() => {}} />);
+    const grupoSolicitud = screen.getByRole("region", { name: "Tu solicitud" });
+    expect(within(grupoSolicitud).getByText("Al día")).toBeInTheDocument();
+    const grupoEmpresa = screen.getByRole("region", { name: /^Grupo Plaza/ });
+    expect(within(grupoEmpresa).getByText("1 te toca")).toBeInTheDocument();
+    expect(within(grupoEmpresa).getByText(/· No tienes que hacer nada\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Ana López/)).toBeNull();
   });
 });
