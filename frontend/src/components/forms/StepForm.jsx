@@ -388,6 +388,8 @@ export const TextField = ({ name, label, value, onChange, error, hint, required,
         aria-invalid={error ? true : undefined}
         aria-required={required || undefined}
         aria-describedby={describedBy(id, hint, error)}
+        // A date's year stays at four digits (browsers allow six).
+        {...(type === "date" ? { max: "9999-12-31" } : {})}
         {...rest}
       />
     </FieldShell>

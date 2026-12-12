@@ -384,6 +384,7 @@ function FechaFiltro({ label, value, onChange }) {
       <input
         id={id}
         type="date"
+        max="9999-12-31"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="h-10 w-full rounded-lg border border-surface-200 bg-white px-3 text-sm text-charcoal-900 outline-none transition-colors duration-150 hover:border-surface-300 focus-visible:border-charcoal-500 focus-visible:ring-2 focus-visible:ring-charcoal-400/25"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { getJSON, postJSON, putJSON } from '../../utils/api';
 import { SeccionIntro } from '../Configuracion/Configuracion.jsx';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -6,6 +6,8 @@ import { useConfirm, useToast } from '../../components/feedback/ToastProvider.js
 import { formatFecha as formatDate } from '../../utils/fechas.js';
 import { SkeletonRows } from '../../components/ui/Loading.jsx';
 import InlineNotice from '../../components/ui/InlineNotice.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import { TextField } from '../../components/forms/StepForm.jsx';
 
 const VACIO = { nombre: '', fecha_inicio: '', fecha_fin: '' };
 const soloFecha = (f) => (typeof f === 'string' ? f.split('T')[0] : f || '');
@@ -18,18 +20,117 @@ function hoyIso() {
 
 const esFutura = (c) => soloFecha(c.fecha_inicio) > hoyIso();
 
-// The same checks the server makes, so mistakes show up before sending.
-function problemaFechas(form, { activa = false } = {}) {
-  if (!form.nombre.trim()) return 'Escribe un nombre, por ejemplo 2027/2028.';
-  if (!form.fecha_inicio || !form.fecha_fin) return 'Indica la fecha de inicio y la de fin.';
-  if (form.fecha_inicio > form.fecha_fin) return 'La fecha de inicio no puede ser posterior a la de fin.';
-  const hoy = hoyIso();
-  if (activa && (form.fecha_inicio > hoy || form.fecha_fin < hoy)) {
-    return 'La convocatoria activa tiene que seguir abierta hoy.';
+// The same checks the server makes, plus a year that makes sense (a typed
+// 2207 or 20277 is a slip), so mistakes show up before sending, under
+// their field.
+export function erroresConvocatoria(form, { activa = false, hoy = hoyIso() } = {}) {
+  const e = {};
+  const anio = Number(hoy.slice(0, 4));
+  const fechaMal = (f) => {
+    if (!f) return 'Indica la fecha.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return 'Escribe una fecha completa.';
+    const a = Number(f.slice(0, 4));
+    if (a < anio - 2 || a > anio + 5) return `Revisa el año: ${a}.`;
+    return null;
+  };
+  if (!form.nombre.trim()) e.nombre = 'Escribe un nombre, por ejemplo 2027/2028.';
+  const ini = fechaMal(form.fecha_inicio);
+  const fin = fechaMal(form.fecha_fin);
+  if (ini) e.fecha_inicio = ini;
+  if (fin) e.fecha_fin = fin;
+  if (!ini && !fin && form.fecha_inicio > form.fecha_fin) e.fecha_fin = 'Tiene que ser posterior a la fecha de inicio.';
+  if (!e.fecha_inicio && !e.fecha_fin && activa) {
+    if (form.fecha_inicio > hoy) e.fecha_inicio = 'La convocatoria activa ya ha empezado: la fecha no puede ser posterior a hoy.';
+    else if (form.fecha_fin < hoy) e.fecha_fin = 'La convocatoria activa tiene que seguir abierta hoy.';
   }
-  return null;
+  return e;
 }
 
+const MAX_FECHA = '9999-12-31';
+
+function CamposConvocatoria({ prefijo, valores, onChange, errores, activa = false }) {
+  const set = (name, value) => onChange({ ...valores, [name]: value });
+  const hoy = hoyIso();
+  return (
+    <div className="grid gap-x-4 gap-y-1 md:grid-cols-3">
+      <TextField idPrefix={prefijo} name="nombre" label="Nombre" value={valores.nombre} onChange={set} error={errores.nombre}
+        required maxLength={50} placeholder="2027/2028" autoComplete="off" />
+      <TextField idPrefix={prefijo} name="fecha_inicio" label="Fecha de inicio" type="date" value={valores.fecha_inicio} onChange={set}
+        error={errores.fecha_inicio} required max={activa ? hoy : MAX_FECHA} />
+      <TextField idPrefix={prefijo} name="fecha_fin" label="Fecha de fin" type="date" value={valores.fecha_fin} onChange={set}
+        error={errores.fecha_fin} required min={activa ? hoy : valores.fecha_inicio || undefined} max={MAX_FECHA} />
+    </div>
+  );
+}
+
+function EditarConvocatoria({ convocatoria: c, onClose, onGuardada }) {
+  const formId = useId();
+  const toast = useToast();
+  const activa = Boolean(c.activa);
+  const inicial = { nombre: c.nombre, fecha_inicio: soloFecha(c.fecha_inicio), fecha_fin: soloFecha(c.fecha_fin) };
+  const [valores, setValores] = useState(inicial);
+  const [errores, setErrores] = useState({});
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const cambiado = Object.keys(inicial).some((k) => String(valores[k]).trim() !== String(inicial[k]));
+
+  const guardar = async (event) => {
+    event.preventDefault();
+    const e = erroresConvocatoria(valores, { activa });
+    setErrores(e);
+    if (Object.keys(e).length) {
+      document.getElementById(`editar-convocatoria-${Object.keys(e)[0]}`)?.focus();
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await putJSON(`/convocatorias/${c.id_convocatoria}`, { ...valores, nombre: valores.nombre.trim() });
+      setSaving(false);
+      toast.success('Convocatoria actualizada.');
+      onGuardada();
+    } catch (err) {
+      setSaving(false);
+      setError(err.message || 'No se ha podido actualizar la convocatoria.');
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={saving}
+      size="lg"
+      title={`Editar la convocatoria ${c.nombre}`}
+      description={activa ? 'Es la convocatoria activa: puedes corregir su nombre y sus fechas, pero tiene que seguir abierta hoy.' : undefined}
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+            Cancelar
+          </button>
+          <button type="submit" form={formId} className="btn btn-primary" disabled={saving || !cambiado}>
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </>
+      }
+    >
+      <form id={formId} noValidate onSubmit={guardar}>
+        <CamposConvocatoria
+          prefijo="editar-convocatoria"
+          valores={valores}
+          onChange={(v) => {
+            setValores(v);
+            setErrores({});
+            setError('');
+          }}
+          errores={errores}
+          activa={activa}
+        />
+        <InlineNotice tone="error">{error}</InlineNotice>
+      </form>
+    </Modal>
+  );
+}
 
 export default function Convocatorias() {
   const toast = useToast();
@@ -38,12 +139,10 @@ export default function Convocatorias() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState(VACIO);
+  const [errores, setErrores] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [editForm, setEditForm] = useState(VACIO);
-  const [editError, setEditError] = useState('');
-  const [editSaving, setEditSaving] = useState(false);
+  const [editando, setEditando] = useState(null);
 
   const cargar = async () => {
     try {
@@ -62,9 +161,10 @@ export default function Convocatorias() {
 
   const crear = async (e) => {
     e.preventDefault();
-    const problema = problemaFechas(form);
-    if (problema) {
-      setFormError(problema);
+    const encontrados = erroresConvocatoria(form);
+    setErrores(encontrados);
+    if (Object.keys(encontrados).length) {
+      document.getElementById(`nueva-convocatoria-${Object.keys(encontrados)[0]}`)?.focus();
       return;
     }
     const hoy = hoyIso();
@@ -91,47 +191,6 @@ export default function Convocatorias() {
     }
   };
 
-  const startEdit = (c) => {
-    setEditingId(c.id_convocatoria);
-    setEditError('');
-    setEditForm({ nombre: c.nombre, fecha_inicio: soloFecha(c.fecha_inicio), fecha_fin: soloFecha(c.fecha_fin) });
-  };
-
-  const guardarEdicion = async (c) => {
-    const problema = problemaFechas(editForm, { activa: Boolean(c.activa) });
-    if (problema) {
-      setEditError(problema);
-      return;
-    }
-    setEditSaving(true);
-    setEditError('');
-    try {
-      await putJSON(`/convocatorias/${c.id_convocatoria}`, { ...editForm, nombre: editForm.nombre.trim() });
-      toast.success('Convocatoria actualizada.');
-      setEditingId(null);
-      await cargar();
-    } catch (err) {
-      setEditError(err.message || 'No se ha podido actualizar la convocatoria.');
-    } finally {
-      setEditSaving(false);
-    }
-  };
-
-  const campoNuevo = (key) => ({
-    value: form[key],
-    onChange: (e) => {
-      setForm((f) => ({ ...f, [key]: e.target.value }));
-      setFormError('');
-    },
-  });
-  const campoEdicion = (key) => ({
-    value: editForm[key],
-    onChange: (e) => {
-      setEditForm((f) => ({ ...f, [key]: e.target.value }));
-      setEditError('');
-    },
-  });
-
   return (
     <div>
       <SeccionIntro>
@@ -141,30 +200,19 @@ export default function Convocatorias() {
 
       <div className="form-card">
         <div className="form-section-title">Nueva convocatoria</div>
-        <form className="space-y-4" onSubmit={crear} noValidate>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="field md:col-span-1">
-              <label htmlFor="nombre">Nombre</label>
-              <input id="nombre" className="input" placeholder="Ej. 2027/2028" maxLength={50} required {...campoNuevo('nombre')} />
-            </div>
-            <div className="field">
-              <label htmlFor="fechaInicio">Fecha de inicio</label>
-              <input id="fechaInicio" className="input" type="date" required {...campoNuevo('fecha_inicio')} />
-            </div>
-            <div className="field">
-              <label htmlFor="fechaFin">Fecha de fin</label>
-              <input
-                id="fechaFin"
-                className="input"
-                type="date"
-                min={form.fecha_inicio || undefined}
-                required
-                {...campoNuevo('fecha_fin')}
-              />
-            </div>
-          </div>
+        <form onSubmit={crear} noValidate>
+          <CamposConvocatoria
+            prefijo="nueva-convocatoria"
+            valores={form}
+            onChange={(v) => {
+              setForm(v);
+              setErrores({});
+              setFormError('');
+            }}
+            errores={errores}
+          />
           <InlineNotice tone="error">{formError}</InlineNotice>
-          <button type="submit" disabled={saving} className="btn btn-primary shadow-none">
+          <button type="submit" disabled={saving} className="btn btn-primary mt-2 shadow-none">
             {saving ? 'Creando…' : 'Crear convocatoria'}
           </button>
         </form>
@@ -191,55 +239,6 @@ export default function Convocatorias() {
               const editable = Boolean(c.activa) || esFutura(c);
               return (
                 <div key={c.id_convocatoria} className="px-6 py-4">
-                  {editingId === c.id_convocatoria ? (
-                    <div className="animate-fade-in space-y-3">
-                      {Boolean(c.activa) && (
-                        <p className="m-0 text-xs text-muted">
-                          Es la convocatoria activa: puedes corregir su nombre y sus fechas, pero tiene que seguir abierta hoy.
-                        </p>
-                      )}
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <div className="field mb-0">
-                          <label htmlFor={`conv-${c.id_convocatoria}-nombre`} className="text-xs">Nombre</label>
-                          <input id={`conv-${c.id_convocatoria}-nombre`} className="input py-1.5 text-sm" maxLength={50} {...campoEdicion('nombre')} />
-                        </div>
-                        <div className="field mb-0">
-                          <label htmlFor={`conv-${c.id_convocatoria}-inicio`} className="text-xs">Fecha inicio</label>
-                          <input
-                            id={`conv-${c.id_convocatoria}-inicio`}
-                            type="date"
-                            className="input py-1.5 text-sm"
-                            max={c.activa ? hoyIso() : undefined}
-                            {...campoEdicion('fecha_inicio')}
-                          />
-                        </div>
-                        <div className="field mb-0">
-                          <label htmlFor={`conv-${c.id_convocatoria}-fin`} className="text-xs">Fecha fin</label>
-                          <input
-                            id={`conv-${c.id_convocatoria}-fin`}
-                            type="date"
-                            className="input py-1.5 text-sm"
-                            min={c.activa ? hoyIso() : editForm.fecha_inicio || undefined}
-                            {...campoEdicion('fecha_fin')}
-                          />
-                        </div>
-                      </div>
-                      <InlineNotice tone="error">{editError}</InlineNotice>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          className="btn btn-outline-brand btn-sm shadow-none"
-                          disabled={editSaving}
-                          onClick={() => guardarEdicion(c)}
-                        >
-                          {editSaving ? 'Guardando…' : 'Guardar'}
-                        </button>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingId(null)}>
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="font-semibold text-charcoal-900">{c.nombre}</p>
@@ -256,7 +255,12 @@ export default function Convocatorias() {
                           <StatusBadge variant="neutral" className="w-20 justify-center">Cerrada</StatusBadge>
                         )}
                         {editable ? (
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(c)}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setEditando(c)}
+                            aria-label={`Editar la convocatoria ${c.nombre}`}
+                          >
                             Editar
                           </button>
                         ) : (
@@ -265,13 +269,23 @@ export default function Convocatorias() {
                         )}
                       </div>
                     </div>
-                  )}
                 </div>
               );
             })}
           </div>
         )}
       </div>
+
+      {editando && (
+        <EditarConvocatoria
+          convocatoria={editando}
+          onClose={() => setEditando(null)}
+          onGuardada={async () => {
+            setEditando(null);
+            await cargar();
+          }}
+        />
+      )}
     </div>
   );
 }

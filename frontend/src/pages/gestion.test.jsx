@@ -133,34 +133,42 @@ describe("convocatorias", () => {
     expect(screen.getByText("Activa")).toBeInTheDocument();
     expect(screen.getByText("Próxima", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("Cerrada")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Editar" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Editar la convocatoria/ })).toHaveLength(2);
   });
 
-  test("mistakes are caught before sending, next to the form", async () => {
+  test("mistakes are caught before sending, each under its field", async () => {
     const { llamadas } = simularApi({ "GET /convocatorias": CONVOCATORIAS });
     renderPagina(<Convocatorias />);
     await screen.findByText("Actual");
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "   " } });
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "Crear convocatoria" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Escribe un nombre");
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "2030/2031" } });
-    fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2031-09-01" } });
-    fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2030-06-30" } });
+    expect(screen.getByText(/Escribe un nombre/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Nombre/)).toHaveFocus();
+    const anio = new Date().getFullYear();
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: "X" } });
+    fireEvent.change(screen.getByLabelText(/^Fecha de inicio/), { target: { value: `${anio + 2}-09-01` } });
+    fireEvent.change(screen.getByLabelText(/^Fecha de fin/), { target: { value: `${anio + 1}-06-30` } });
     fireEvent.click(screen.getByRole("button", { name: "Crear convocatoria" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("no puede ser posterior");
+    expect(screen.getByText("Tiene que ser posterior a la fecha de inicio.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Fecha de fin/), { target: { value: `${anio + 182}-06-30` } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear convocatoria" }));
+    expect(screen.getByText(`Revisa el año: ${anio + 182}.`)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Fecha de fin/)).toHaveAttribute("max", "9999-12-31");
     expect(llamadas.some((l) => l.method === "POST")).toBe(false);
   });
 
-  test("the active convocatoria can be corrected but must stay open today", async () => {
+  test("the active convocatoria can be corrected in a dialog but must stay open today", async () => {
     const { llamadas } = simularApi({ "GET /convocatorias": CONVOCATORIAS, "PUT /convocatorias/6": {} });
     renderPagina(<Convocatorias />);
     await screen.findByText("Actual");
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Editar la convocatoria Actual" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo).toHaveTextContent("tiene que seguir abierta hoy");
     const ayer = new Date(Date.now() - 864e5);
     const ayerIso = `${ayer.getFullYear()}-${String(ayer.getMonth() + 1).padStart(2, "0")}-${String(ayer.getDate()).padStart(2, "0")}`;
-    fireEvent.change(screen.getByLabelText("Fecha fin"), { target: { value: ayerIso } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("seguir abierta hoy");
+    fireEvent.change(within(dialogo).getByLabelText(/^Fecha de fin/), { target: { value: ayerIso } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar cambios" }));
+    expect(within(dialogo).getByText("La convocatoria activa tiene que seguir abierta hoy.")).toBeInTheDocument();
     expect(llamadas.some((l) => l.method === "PUT")).toBe(false);
   });
 
@@ -169,28 +177,31 @@ describe("convocatorias", () => {
     const { llamadas } = simularApi({ "GET /convocatorias": CONVOCATORIAS, "POST /convocatorias": () => respuesta });
     renderPagina(<Convocatorias />);
     await screen.findByText("Actual");
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "2028/2029" } });
-    fireEvent.change(screen.getByLabelText("Fecha de inicio"), { target: { value: "2028-09-01" } });
-    fireEvent.change(screen.getByLabelText("Fecha de fin"), { target: { value: "2029-06-30" } });
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: "2028/2029" } });
+    fireEvent.change(screen.getByLabelText(/^Fecha de inicio/), { target: { value: "2028-09-01" } });
+    fireEvent.change(screen.getByLabelText(/^Fecha de fin/), { target: { value: "2029-06-30" } });
     fireEvent.click(screen.getByRole("button", { name: "Crear convocatoria" }));
     expect(await screen.findByText(/se solapan/)).toBeInTheDocument();
     respuesta = { id_convocatoria: 8 };
     fireEvent.click(screen.getByRole("button", { name: "Crear convocatoria" }));
-    await waitFor(() => expect(screen.getByLabelText("Nombre")).toHaveValue(""));
+    await waitFor(() => expect(screen.getByLabelText(/^Nombre/)).toHaveValue(""));
     expect(llamadas.filter((l) => l.method === "POST").at(-1).body).toEqual({ nombre: "2028/2029", fecha_inicio: "2028-09-01", fecha_fin: "2029-06-30" });
   });
 
-  test("editing a future convocatoria sends the dates without time", async () => {
+  test("editing a future convocatoria sends the dates without time; nothing to save without a change", async () => {
     const { llamadas } = simularApi({ "GET /convocatorias": CONVOCATORIAS, "PUT /convocatorias/7": {} });
     renderPagina(<Convocatorias />);
     await screen.findByText("Actual");
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]);
-    expect(screen.getByLabelText("Fecha inicio")).toHaveValue(futura);
-    fireEvent.change(screen.getByDisplayValue("Próxima"), { target: { value: "Próxima 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar la convocatoria Próxima" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(within(dialogo).getByLabelText(/^Fecha de inicio/)).toHaveValue(futura);
+    expect(within(dialogo).getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+    fireEvent.change(within(dialogo).getByLabelText(/^Nombre/), { target: { value: "Próxima 2" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar cambios" }));
     await waitFor(() => expect(llamadas.some((l) => l.method === "PUT")).toBe(true));
     expect(llamadas.find((l) => l.method === "PUT").body).toMatchObject({ nombre: "Próxima 2", fecha_inicio: futura });
   });
+
 });
 
 // ── Dashboard ───────────────────────────────────────────────────────────────

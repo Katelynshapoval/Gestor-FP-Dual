@@ -492,7 +492,7 @@ Las fechas no pueden solaparse con otra convocatoria, y la de inicio no puede se
 
 **Modificar una convocatoria** — 🔒 Solo Administración
 
-Solo se pueden editar las convocatorias **próximas** (que todavía no han empezado). Pulsa **«Editar»**, cambia los datos y pulsa **«Guardar»**. Una convocatoria activa no se puede editar.
+Se pueden editar las convocatorias **próximas** y la **activa**; una cerrada ya no. Pulsa **«Editar»**: se abre una ventana con el nombre y las fechas; cambia lo que haga falta y pulsa **«Guardar cambios»**. La activa tiene que seguir abierta hoy: su inicio no puede pasar a después de hoy ni su fin a antes. Si una fecha o un año no cuadran (por ejemplo, el fin antes del inicio o un año mal tecleado), el aviso sale debajo de esa fecha.
 
 ![Gestión de convocatorias con el formulario Nueva convocatoria y la lista de convocatorias activa, próxima y cerrada](manual/imagenes/convocatorias-admin.png)
 _Vista de Administración. Coordinación ve solo la lista, sin el formulario ni el botón «Editar»._
@@ -513,7 +513,7 @@ El email no puede estar ya usado. La contraseña no se envía por correo. Esa pe
 
 **Editar**
 
-Pulsa **«Editar»** para cambiar el nombre, el email o el rol (de coordinador a administrador, o al revés). No puedes cambiar tu propio rol.
+Pulsa **«Editar»**: se abre una ventana para cambiar el nombre, el email o el rol (de coordinador a administrador, o al revés). **«Guardar cambios»** se activa en cuanto cambias algo. No puedes cambiar tu propio rol. Si falta el nombre, el email está mal escrito o ya lo usa otra cuenta, el aviso sale debajo de ese campo.
 
 **Dar de baja y reactivar**
 
