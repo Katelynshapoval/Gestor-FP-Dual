@@ -29,6 +29,16 @@ const separar = (proposed = {}) => {
   };
 };
 
+// A pending request with nothing left to ask is marked withdrawn, not
+// deleted: the history keeps it and the app account needs no DELETE (035).
+const retirar = (conn, idCambio, user) =>
+  conn.query(
+    `UPDATE dual_empresa_cambios
+        SET estado = ?, fecha_resolucion = NOW(), id_usuario_resolutor = ?
+      WHERE id_cambio = ? AND estado = ?`,
+    [empresaDatos.ESTADOS_CAMBIO.RETIRADO, user?.id || null, idCambio, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
+  );
+
 // What a request keeps besides its data when the data part is rewritten.
 const extras = ({ ciclos, coordinador }) => ({ ...(ciclos ? { ciclos } : {}), ...(coordinador ? { coordinador } : {}) });
 
@@ -193,12 +203,12 @@ exports.getCambio = async function (req, res) {
     `SELECT *
      FROM dual_empresa_cambios
      WHERE id_solicitud_empresa = ?
-       AND estado <> ?
+       AND estado IN (?, ?)
      ORDER BY
        COALESCE(fecha_resolucion, fecha_solicitud) DESC,
        id_cambio DESC
      LIMIT 1`,
-    [id, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
+    [id, empresaDatos.ESTADOS_CAMBIO.APROBADO, empresaDatos.ESTADOS_CAMBIO.RECHAZADO],
   );
 
   const labels = await transportLabelMap(pool);
@@ -561,7 +571,7 @@ exports.pedirAmpliacion = async function (req, res) {
     let idCambio = pend[0]?.id_cambio || null;
     if (pend[0] && vacio) {
       // Nothing left to review: the pending request is withdrawn.
-      await conn.query("DELETE FROM dual_empresa_cambios WHERE id_cambio = ? AND estado = ?", [idCambio, empresaDatos.ESTADOS_CAMBIO.PENDIENTE]);
+      await retirar(conn, idCambio, req.user);
       idCambio = null;
     } else if (pend[0]) {
       await conn.query(
@@ -628,7 +638,7 @@ exports.pedirCoordinador = async function (conn, idSolicitud, idEmpresa, idEmpre
 
 // Staff changed the coordinator themselves: a company request for it is
 // settled. The rest of that request stays pending; an empty one goes.
-exports.quitarCoordinadorPendiente = async function (conn, idSolicitud) {
+exports.quitarCoordinadorPendiente = async function (conn, idSolicitud, user) {
   const [pend] = await conn.query(
     `SELECT id_cambio, payload FROM dual_empresa_cambios
       WHERE id_solicitud_empresa = ? AND estado = ? FOR UPDATE`,
@@ -640,7 +650,7 @@ exports.quitarCoordinadorPendiente = async function (conn, idSolicitud) {
   const { coordinador: _quitado, ...resto } = previo.proposed;
   void _quitado;
   if (!Object.keys(resto).length) {
-    await conn.query("DELETE FROM dual_empresa_cambios WHERE id_cambio = ? AND estado = ?", [pend[0].id_cambio, empresaDatos.ESTADOS_CAMBIO.PENDIENTE]);
+    await retirar(conn, pend[0].id_cambio, user);
     return;
   }
   await conn.query("UPDATE dual_empresa_cambios SET payload = ? WHERE id_cambio = ?", [JSON.stringify({ ...previo, proposed: resto }), pend[0].id_cambio]);

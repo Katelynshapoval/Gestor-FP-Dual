@@ -725,7 +725,7 @@ exports.hacerCoordinador = async function (req, res) {
     }
 
     const nombre = await coordinadorEmpresa.aplicar(conn, sol.id_solicitud_empresa, idTutor, req.user);
-    await cambiosEmpresa.quitarCoordinadorPendiente(conn, sol.id_solicitud_empresa);
+    await cambiosEmpresa.quitarCoordinadorPendiente(conn, sol.id_solicitud_empresa, req.user);
     await conn.commit();
     return res.json({ message: `${nombre} es ahora el coordinador principal.`, pendiente: false });
   } catch (err) {

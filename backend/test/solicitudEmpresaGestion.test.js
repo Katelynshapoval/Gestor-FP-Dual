@@ -296,7 +296,7 @@ test('change request view: the pending one and the last resolved one, with their
     user: EMPRESA,
     respuestas: [
       ['AND estado = ? ORDER BY id_cambio DESC', [{ id_cambio: 8, estado: 'PENDIENTE', payload: JSON.stringify({ proposed: { web: 'https://n.test' } }) }]],
-      ['AND estado <> ?', [{ id_cambio: 6, estado: 'RECHAZADO', motivo: 'No', payload: '{roto' }]],
+      ['AND estado IN (?, ?)', [{ id_cambio: 6, estado: 'RECHAZADO', motivo: 'No', payload: '{roto' }]],
       ['FROM dual_transportes', [{ id_transporte: 1, nombre: 'bus' }]],
     ],
   });

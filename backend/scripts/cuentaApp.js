@@ -20,7 +20,7 @@
 const { connect, target, assertNotProduction } = require('./lib/connect');
 
 // Every `DELETE FROM` in backend/src. A new one needs its table here.
-const BORRADO = ['dual_correo_adjuntos', 'dual_correo_envios', 'dual_empresa_cambios', 'dual_firma_sesiones', 'dual_solicitud_empresa_transportes'];
+const BORRADO = ['dual_correo_adjuntos', 'dual_correo_envios', 'dual_firma_sesiones', 'dual_solicitud_empresa_transportes'];
 const PERMISOS = 'SELECT, INSERT, UPDATE, EXECUTE';
 
 function arg(nombre) {

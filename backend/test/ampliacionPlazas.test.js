@@ -121,7 +121,8 @@ test('joins a pending data change without losing it; an empty list withdraws onl
   assert.deepEqual(JSON.parse(escrituras()[0].params[0]).proposed, { web: 'https://n.test' });
 
   await llamar('pedirAmpliacion', { body: { ciclos: [] }, respuestas: [pendiente({ ciclos: [{ id_especialidad: 1 }] })] });
-  assert.match(escrituras()[0].sql, /^DELETE FROM dual_empresa_cambios/, 'nothing left: the request is withdrawn');
+  assert.match(escrituras()[0].sql, /^UPDATE dual_empresa_cambios\s+SET estado = \?/, 'nothing left: the request is withdrawn');
+  assert.deepEqual(escrituras()[0].params, ['RETIRADO', 3, 7, 'PENDIENTE'], 'kept as withdrawn, not deleted');
 });
 
 test('editing data keeps the places request already sent', async () => {

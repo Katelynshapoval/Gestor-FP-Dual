@@ -4,6 +4,8 @@ const ESTADOS_CAMBIO = Object.freeze({
   PENDIENTE: 'PENDIENTE',
   APROBADO: 'APROBADO',
   RECHAZADO: 'RECHAZADO',
+  // Nothing left to ask (withdrawn): kept instead of deleted (035).
+  RETIRADO: 'RETIRADO',
 });
 
 const FIELD_DEFS = {

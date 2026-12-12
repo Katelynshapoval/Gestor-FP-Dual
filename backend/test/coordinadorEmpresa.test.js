@@ -110,7 +110,8 @@ test('staff changing it settle a company request for it; the rest of that reques
   const upd = escrituras().find((c) => c.sql.startsWith('UPDATE dual_empresa_cambios SET payload'));
   assert.deepEqual(JSON.parse(upd.params[0]).proposed, { web: 'https://n.test' });
   await pedir({ user: ADMIN, pendiente: { proposed: { coordinador: { id_empresa_tutor: 9, nombre: 'Otro' } } } });
-  assert.ok(escrituras().some((c) => c.sql.startsWith('DELETE FROM dual_empresa_cambios')), 'nothing else asked: the request goes');
+  const retirada = escrituras().find((c) => /^UPDATE dual_empresa_cambios\s+SET estado = \?/.test(c.sql.trim()));
+  assert.deepEqual(retirada?.params, ['RETIRADO', 1, 7, 'PENDIENTE'], 'nothing else asked: the request is marked withdrawn');
 });
 
 test('refused: inactive, already coordinator, missing email or DNI, no active application, another company', async () => {
