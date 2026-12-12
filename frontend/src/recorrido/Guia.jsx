@@ -11,9 +11,10 @@ import { irAPaso, RECORRIDOS, terminarRecorrido } from "./estado.js";
 // saying the data are samples, and the step-by-step guide, which dims the page
 // and leaves a window over the element it explains.
 //
-// Calm by design: the guide never disappears between steps. Its text changes
-// at once and, once the next element is on screen, the window and the text
-// glide there (300 ms; nothing moves under reduced motion). When a step opens
+// Calm by design: the guide never disappears between steps. Its box stays;
+// the old text fades out at once (so it never describes the wrong element)
+// and the new one fades in when the window and the box have glided to the
+// next element (300 ms; nothing moves under reduced motion). When a step opens
 // another page, the window closes in place while that page loads and opens
 // over the new element: the page under it never flashes undimmed.
 //
@@ -157,6 +158,9 @@ function Foco({ recorrido, onSalir }) {
   const [deslizando, setDeslizando] = useState(false);
   const [movil, setMovil] = useState(esMovil);
   const [indice, setIndice] = useState(false);
+  // Bumped when the window settles at a new size: the element is framed
+  // again, since how much of it fits has changed.
+  const [tamano, setTamano] = useState(0);
   // A tall, wide element: the text goes above it, as wide as it and short,
   // so most of the element stays in view.
   const [amplio, setAmplio] = useState(false);
@@ -331,7 +335,7 @@ function Foco({ recorrido, onSalir }) {
       cancelado = true;
       clearTimeout(t);
     };
-  }, [enRuta, i, paso.pestana, paso.destino, quieto]);
+  }, [enRuta, i, paso.pestana, paso.destino, quieto, tamano]);
 
   // 4. Follow the element while the page scrolls, resizes or settles.
   useEffect(() => {
@@ -354,9 +358,17 @@ function Foco({ recorrido, onSalir }) {
   }, [objetivo, recorte]);
 
   useEffect(() => {
-    const onResize = () => setMovil(esMovil());
+    let t;
+    const onResize = () => {
+      setMovil(esMovil());
+      clearTimeout(t);
+      t = setTimeout(() => setTamano((v) => v + 1), 250);
+    };
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   // 5. Place the text; while the next element is being looked for it stays
@@ -541,7 +553,15 @@ function Foco({ recorrido, onSalir }) {
             <Indice id={`${tituloId}-indice`} pasos={pasos} actual={i} user={user} onIr={ir} />
           </>
         ) : (
-          <div key={i} className="animate-fade-in px-5 pt-1">
+          <div
+            className="px-5 pt-1"
+            style={{
+              // Hidden, not removed: the box keeps the new text's size, so
+              // it is placed for it while the next element is looked for.
+              opacity: buscando ? 0 : 1,
+              transition: quieto ? "none" : `opacity ${buscando ? 120 : 220}ms var(--ease-out, ease-out)`,
+            }}
+          >
             <h2 id={tituloId} className="m-0 text-base font-semibold leading-snug">
               {paso.titulo}
             </h2>

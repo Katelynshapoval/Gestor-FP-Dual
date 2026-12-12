@@ -11,7 +11,7 @@ const AYUDA = '#menu-lateral a[href="/ayuda"], button[aria-controls="menu-movil"
 
 const bienvenida = (que) => ({
   titulo: "Recorrido con datos de ejemplo",
-  texto: `Te enseñamos ${que} en unos pasos. Los datos son inventados: nada de lo que pulses se guarda ni envía correos. Avanza con «Siguiente» o las flechas, salta a un paso con «Paso 1 de…» y sal cuando quieras con ✕.`,
+  texto: `Te enseñamos ${que} en unos pasos. Los datos son inventados: nada de lo que pulses se guarda ni envía correos. Avanza con «Siguiente», salta a un paso con «Paso 1 de…» y sal cuando quieras con ✕.`,
 });
 
 const final = {
