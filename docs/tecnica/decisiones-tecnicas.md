@@ -61,7 +61,7 @@
 - **Revisado en la 028**: se mantiene, igual en desarrollo que en el servidor (guardar rutas solo en desarrollo haría que lo que se prueba no fuera lo que se despliega). Se quitó lo que gastaba espacio sin uso: la copia de cada fichero sustituido en `dual_documento_versiones`. Si el volumen llegara a varios GB, el cambio sería guardar en la base la ruta y una suma SHA-256, con los ficheros en un volumen incluido en las copias.
 
 ## Cuentas de MySQL separadas
-- **Qué** (028): la API usa una cuenta con `SELECT`, `INSERT`, `UPDATE` y `EXECUTE`, y `DELETE` solo en las tres tablas de las que borra ([`scripts/cuentaApp.js`](../../backend/scripts/cuentaApp.js)). Las migraciones y los demás scripts usan la cuenta dueña del esquema (`DBADMIN_USER`).
+- **Qué** (028): la API usa una cuenta con `SELECT`, `INSERT`, `UPDATE` y `EXECUTE`, y `DELETE` solo en las tres tablas de las que borra ([`scripts/cuentaApp.js`](../../backend/scripts/cuentaApp.js)). Los scripts usan la cuenta dueña del esquema (`DBADMIN_USER`). En el servidor, `./deploy/fpdual.sh` aplica las migraciones como `root`: desde la 034 una migración puede crear la cuenta bloqueada `fpdual_rutinas`, dueña de las rutinas y los triggers, y eso pide `CREATE USER`, `GRANT` y `SET_USER_ID`.
 - **Motivo**: un fallo o una inyección en la API no puede borrar tablas, cambiar procedimientos ni quitar los triggers que hacen inmutable la auditoría.
 
 ## Firmas con imagen (firma electrónica simple)

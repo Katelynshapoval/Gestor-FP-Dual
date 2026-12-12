@@ -107,7 +107,11 @@ confirmar() {
 }
 
 migrar() {
-  backend_run node scripts/migrate.js up --yes --allow-production
+  # As root: since 034 a migration may create the locked owner of the routines
+  # (CREATE USER, GRANT, SET_USER_ID), which DBADMIN_USER is not allowed to do.
+  DBADMIN_USER=root DBADMIN_PASS="$(valor_env DB_ROOT_PASSWORD)" \
+    "${DC[@]}" run --rm --no-deps -T -e DBADMIN_USER -e DBADMIN_PASS backend \
+    node scripts/migrate.js up --yes --allow-production
   backend_run node scripts/migrate.js status
   # After the migrations: the account's DELETE rights name tables.
   cuenta_app
