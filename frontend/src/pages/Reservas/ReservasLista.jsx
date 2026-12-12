@@ -62,6 +62,34 @@ const FilaReserva = ({ r, onOpen }) => (
   </li>
 );
 
+// A long group (often «Canceladas» or «Confirmadas») shows its first rows and
+// a button for the next ones, so the groups above stay in reach; the counts
+// in the headings are always the full ones. Filters and the search reach
+// every row, shown or not.
+const POR_TANDA = 20;
+
+function GrupoReservas({ titulo, filas, onOpen }) {
+  const [visibles, setVisibles] = useState(POR_TANDA);
+  const quedan = filas.length - visibles;
+  return (
+    <section className="space-y-2" aria-label={titulo}>
+      <h2 className="m-0 text-sm font-semibold text-charcoal-900">
+        {titulo} <span className="font-normal text-muted">· {filas.length}</span>
+      </h2>
+      <ul className="m-0 list-none divide-y divide-surface-200 rounded-lg border border-surface-200 bg-white p-0">
+        {filas.slice(0, visibles).map((r) => (
+          <FilaReserva key={r.id_reserva} r={r} onOpen={onOpen} />
+        ))}
+      </ul>
+      {quedan > 0 && (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setVisibles((n) => n + POR_TANDA)}>
+          Mostrar {Math.min(quedan, POR_TANDA)} más <span className="font-normal text-muted">· quedan {quedan}</span>
+        </button>
+      )}
+    </section>
+  );
+}
+
 const ReservasLista = ({ reservations, onReservationUpdate, activaNombre }) => {
   const [abierta, setAbierta] = useState(null);
   const { filters, setFilter, reset, active } = useUrlFilters(FILTER_DEFAULTS);
@@ -152,18 +180,7 @@ const ReservasLista = ({ reservations, onReservationUpdate, activaNombre }) => {
       ) : (
         <div className="space-y-6" data-tour="lista">
           {GRUPOS.map(([key, titulo]) =>
-            grupos[key]?.length ? (
-              <section key={key} className="space-y-2" aria-label={titulo}>
-                <h2 className="m-0 text-sm font-semibold text-charcoal-900">
-                  {titulo} <span className="font-normal text-muted">· {grupos[key].length}</span>
-                </h2>
-                <ul className="m-0 list-none divide-y divide-surface-200 rounded-lg border border-surface-200 bg-white p-0">
-                  {grupos[key].map((r) => (
-                    <FilaReserva key={r.id_reserva} r={r} onOpen={setAbierta} />
-                  ))}
-                </ul>
-              </section>
-            ) : null,
+            grupos[key]?.length ? <GrupoReservas key={key} titulo={titulo} filas={grupos[key]} onOpen={setAbierta} /> : null,
           )}
         </div>
       )}

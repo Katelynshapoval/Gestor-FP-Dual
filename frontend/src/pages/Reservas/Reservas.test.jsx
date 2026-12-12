@@ -35,6 +35,20 @@ test("grupoDe: each booking falls in the group of what it needs next", () => {
 });
 
 describe("list", () => {
+  test("a long group shows 20 rows and «Mostrar más»; the heading counts them all", async () => {
+    const muchas = Array.from({ length: 45 }, (_, i) => fila(i + 1, { alumno: `Alumno ${i + 1}`, estado_reserva: "CONFIRMADA" }));
+    simularApi({ "GET /reservas": muchas });
+    renderPagina(<Reservas />);
+    const grupo = await screen.findByRole("region", { name: "Confirmadas" });
+    expect(within(grupo).getByText("· 45")).toBeInTheDocument();
+    expect(within(grupo).getAllByRole("button", { name: /^Gestionar/ })).toHaveLength(20);
+    fireEvent.click(within(grupo).getByRole("button", { name: /Mostrar 20 más/ }));
+    expect(within(grupo).getAllByRole("button", { name: /^Gestionar/ })).toHaveLength(40);
+    fireEvent.click(within(grupo).getByRole("button", { name: /Mostrar 5 más/ }));
+    expect(within(grupo).getAllByRole("button", { name: /^Gestionar/ })).toHaveLength(45);
+    expect(within(grupo).queryByRole("button", { name: /Mostrar/ })).toBeNull();
+  });
+
   test("load error with retry", async () => {
     let fallar = true;
     simularApi({ "GET /reservas": () => (fallar ? { status: 500, body: { error: "Caído" } } : [fila(1)]) });
