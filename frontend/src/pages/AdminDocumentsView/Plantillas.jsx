@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PiFileArrowUpBold } from "react-icons/pi";
 import { getBlob, getJSON, postForm, postJSON } from "../../utils/api.js";
 import { formatDocumentDate } from "../../utils/documentos.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
@@ -65,6 +66,8 @@ export default function Plantillas() {
   const [busy, setBusy] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
   const inputs = useRef({});
+  // The file picked for each type, shown in its picker until it is uploaded.
+  const [elegidos, setElegidos] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -108,6 +111,7 @@ export default function Plantillas() {
       fd.append("clave", clave);
       const data = await postForm("/documentos/plantillas", fd);
       if (inputs.current[clave]) inputs.current[clave].value = "";
+      setElegidos((prev) => ({ ...prev, [clave]: null }));
       toast.success(data.message || `Plantilla de ${nombre} actualizada.`);
       setReloadToken((value) => value + 1);
     } catch (err) {
@@ -262,15 +266,25 @@ export default function Plantillas() {
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             {canUpload && (
               <>
-                <input
-                  ref={(node) => {
-                    inputs.current[tipo.clave] = node;
-                  }}
-                  type="file"
-                  aria-label={`Plantilla DOCX para ${tipo.nombre}`}
-                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  className="text-sm sm:mr-auto"
-                />
+                <label className={`file-upload min-h-10 px-3 py-2 sm:mr-auto sm:w-auto sm:min-w-0 sm:flex-1 ${elegidos[tipo.clave] ? "border-green-300 bg-green-50/40" : ""}`}>
+                  <PiFileArrowUpBold className="file-upload-icon" aria-hidden="true" />
+                  <span className="file-upload-text text-sm">
+                    {elegidos[tipo.clave] ? elegidos[tipo.clave] : `Seleccionar plantilla DOCX${tipo.activa ? " nueva" : ""}…`}
+                  </span>
+                  <input
+                    ref={(node) => {
+                      inputs.current[tipo.clave] = node;
+                    }}
+                    type="file"
+                    aria-label={`Plantilla DOCX para ${tipo.nombre}`}
+                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    onChange={(e) => {
+                      const elegido = e.target.files?.[0]?.name || null;
+                      setElegidos((prev) => ({ ...prev, [tipo.clave]: elegido }));
+                      setNotice("");
+                    }}
+                  />
+                </label>
                 <button
                   type="button"
                   className="btn btn-outline-brand btn-sm"
