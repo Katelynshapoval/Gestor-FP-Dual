@@ -15,6 +15,27 @@
 
 html {
   overflow-y: scroll;
+  /* Scrolling past the end shows the page colour, never a white strip. */
+  @apply bg-surface-50;
+}
+/* With a mouse or trackpad the page does not bounce past its ends at all
+   (no strip to see). On touch screens the bounce and pull-to-refresh stay. */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    overscroll-behavior-y: none;
+  }
+}
+/* On a phone, bouncing past the top shows the dark header colour instead of
+   a light strip above it: a fixed dark half sits behind the page, which
+   covers it everywhere except in the gap the bounce opens. Only on pages
+   with the dark header (the app frame). */
+body:has(.marco-app)::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 50%;
+  z-index: -1;
+  pointer-events: none;
+  @apply bg-charcoal-950;
 }
 /* No 300ms double-tap-zoom wait on controls; pinch zoom still works. */
 a,
