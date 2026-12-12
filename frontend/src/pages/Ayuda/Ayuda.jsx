@@ -198,7 +198,7 @@ function ChapterNav({ chapters, active, onGo, loading }) {
         </ol>
       )}
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
-        {chapters.map((chapter, position) => {
+        {chapters.map((chapter) => {
           const isActive = chapter.id === active?.id;
           return (
             <li key={chapter.id}>
@@ -214,7 +214,7 @@ function ChapterNav({ chapters, active, onGo, loading }) {
               >
                 {chapter.number && (
                   <span className={`w-4 shrink-0 tabular-nums ${isActive ? "text-charcoal-950" : "text-charcoal-400"}`}>
-                    {position + 1}
+                    {chapter.number}
                   </span>
                 )}
                 <span className="min-w-0 break-words">{chapter.title}</span>
@@ -228,7 +228,7 @@ function ChapterNav({ chapters, active, onGo, loading }) {
                         onClick={(event) => onGo(event, section.id)}
                         className="block break-words py-1 pl-3 text-sm leading-5 text-muted hover:text-charcoal-950"
                       >
-                        {section.title}
+                        {section.title}
                       </a>
                     </li>
                   ))}
@@ -274,7 +274,7 @@ function ChapterReader({ intro, chapters, chapter, onGo }) {
     <article className="overflow-hidden rounded-lg border border-surface-200 bg-white shadow-card">
       <header id={chapter.id} className="scroll-mt-24 border-b border-surface-200 bg-surface-50 px-5 py-5 sm:px-8">
         <p className="text-xs font-medium text-muted m-0">
-          Capítulo {index + 1} de {chapters.length}
+          {chapter.number ? `Capítulo ${chapter.number}` : `Capítulo ${index + 1} de ${chapters.length}`}
         </p>
         <h3 className="m-0 mt-1 font-display text-2xl font-semibold leading-tight text-charcoal-950">{chapter.title}</h3>
       </header>
@@ -439,7 +439,7 @@ export default function Ayuda() {
 
   return (
     <div className="page-container">
-      <PageHeader
+      <PageHeader
         title="¿En qué podemos ayudarte?"
         subtitle="Busca una duda, elige la guía de tu perfil o recorre el manual de usuario capítulo a capítulo."
       />
@@ -486,9 +486,9 @@ export default function Ayuda() {
                     value={chapter?.id || ""}
                     onChange={(event) => go(null, event.target.value)}
                   >
-                    {chapters.map((item, position) => (
+                    {chapters.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.number ? `${position + 1}. ` : ""}
+                        {item.number ? `${item.number}. ` : ""}
                         {item.title}
                       </option>
                     ))}
