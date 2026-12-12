@@ -1,6 +1,6 @@
 import { formatBytes, MAX_PDF_BYTES, problemaPdf } from "../../utils/formatValidation.js";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { PiCheckBold, PiFileArrowUpBold } from "react-icons/pi";
+import { PiCheckBold, PiFileArrowUpBold, PiWarningCircleBold } from "react-icons/pi";
 
 // Building blocks for the public multi-step forms (Phase 4, D.3):
 // - every field has a visible label, a required marker, an optional hint and
@@ -366,15 +366,16 @@ const FieldShell = ({ id, label, required, hint, error, children, className = ""
     )}
     {error && (
       <p id={`${id}-error`} className="mb-0 mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-700">
-        <span aria-hidden="true">!</span>
+        <PiWarningCircleBold aria-hidden="true" className="mt-0.5" />
         {error}
       </p>
     )}
   </div>
 );
 
-export const TextField = ({ name, label, value, onChange, error, hint, required, className, type = "text", ...rest }) => {
-  const id = `campo-${name}`;
+// `idPrefix` tells apart two forms with the same field on one page.
+export const TextField = ({ name, label, value, onChange, error, hint, required, className, type = "text", idPrefix = "campo", ...rest }) => {
+  const id = `${idPrefix}-${name}`;
   return (
     <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
       <input
@@ -393,8 +394,8 @@ export const TextField = ({ name, label, value, onChange, error, hint, required,
   );
 };
 
-export const SelectField = ({ name, label, value, onChange, error, hint, required, options, placeholder, className, disabled }) => {
-  const id = `campo-${name}`;
+export const SelectField = ({ name, label, value, onChange, error, hint, required, options, placeholder, className, disabled, idPrefix = "campo" }) => {
+  const id = `${idPrefix}-${name}`;
   return (
     <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
       <select
@@ -408,7 +409,7 @@ export const SelectField = ({ name, label, value, onChange, error, hint, require
         aria-required={required || undefined}
         aria-describedby={describedBy(id, hint, error)}
       >
-        <option value="">{placeholder || "Selecciona una opción"}</option>
+        {placeholder !== false && <option value="">{placeholder || "Selecciona una opción"}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

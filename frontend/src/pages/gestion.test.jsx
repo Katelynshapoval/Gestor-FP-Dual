@@ -26,26 +26,40 @@ describe("staff accounts", () => {
     });
     renderPagina(<Personal />);
     await screen.findByText("Marta");
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Nuevo" } });
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "nuevo@centro.test" } });
-    fireEvent.change(screen.getByLabelText("Rol"), { target: { value: "ADMINISTRADOR" } });
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: "Nuevo" } });
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "Nuevo@Centro.test " } });
+    fireEvent.change(screen.getByLabelText(/^Rol/), { target: { value: "ADMINISTRADOR" } });
     fireEvent.click(screen.getByRole("button", { name: "Dar de alta" }));
     expect(await screen.findByText("clave-temporal-de-prueba")).toBeInTheDocument();
     expect(llamadas.find((l) => l.method === "POST").body).toEqual({ nombre: "Nuevo", email: "nuevo@centro.test", rol: "ADMINISTRADOR" });
-    expect(screen.getByLabelText("Nombre")).toHaveValue("");
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue("");
     act(() => vi.advanceTimersByTime(2 * 60 * 1000 + 10));
     expect(screen.queryByText("clave-temporal-de-prueba")).toBeNull();
     vi.useRealTimers();
   });
 
-  test("a refused creation shows the server's reason", async () => {
-    simularApi({ "GET /usuarios/personal": PERSONAL, "POST /usuarios/personal": { status: 409, body: { error: "Ese email ya tiene cuenta." } } });
+  test("a refused creation shows the server's reason next to the field", async () => {
+    simularApi({ "GET /usuarios/personal": PERSONAL, "POST /usuarios/personal": { status: 409, body: { error: "Ya existe una cuenta con ese email.", code: "EMAIL_DUPLICADO" } } });
     renderPagina(<Personal />);
     await screen.findByText("Marta");
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "X" } });
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "marta@centro.test" } });
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: "X" } });
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "marta@centro.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Dar de alta" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Ese email ya tiene cuenta.");
+    expect(await screen.findByText("Ya existe una cuenta con ese email.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Email/)).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("an empty name or a mistyped email is caught before sending", async () => {
+    const { llamadas } = simularApi({ "GET /usuarios/personal": PERSONAL });
+    renderPagina(<Personal />);
+    await screen.findByText("Marta");
+    fireEvent.click(screen.getByRole("button", { name: "Dar de alta" }));
+    expect(screen.getByText("Escribe el nombre de la persona.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: "Ana" } });
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "ana@centro" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dar de alta" }));
+    expect(screen.getByText(/Escribe un email válido/)).toBeInTheDocument();
+    expect(llamadas.filter((l) => l.method === "POST")).toHaveLength(0);
   });
 
   test("one's own account cannot be deactivated; others can, after confirming", async () => {
@@ -76,16 +90,21 @@ describe("staff accounts", () => {
     expect(llamadas.filter((l) => l.method === "POST")).toHaveLength(0);
   });
 
-  test("editing sends name, email and role; one's own role is locked", async () => {
+  test("editing happens in a dialog: name, email and role; one's own role is locked; nothing to save without a change", async () => {
     const { llamadas } = simularApi({ "GET /usuarios/personal": PERSONAL, "PATCH /usuarios/personal/:id": {} });
     renderPagina(<Personal />);
     await screen.findByText("Marta");
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]);
-    expect(screen.getByLabelText("Rol", { selector: "#personal-1-rol" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[1]);
-    fireEvent.change(screen.getByDisplayValue("Marta"), { target: { value: "Marta Gil" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar la cuenta de Admin" }));
+    let dialogo = await screen.findByRole("dialog");
+    expect(within(dialogo).getByLabelText(/^Rol/)).toBeDisabled();
+    expect(within(dialogo).getByText("No puedes cambiar tu propio rol.")).toBeInTheDocument();
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Editar la cuenta de Marta" }));
+    dialogo = await screen.findByRole("dialog");
+    expect(within(dialogo).getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+    fireEvent.change(within(dialogo).getByLabelText(/^Nombre/), { target: { value: "Marta Gil" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar cambios" }));
     await waitFor(() => expect(llamadas.some((l) => l.method === "PATCH")).toBe(true));
     expect(llamadas.find((l) => l.method === "PATCH")).toMatchObject({ path: "/usuarios/personal/2", body: { nombre: "Marta Gil", email: "marta@centro.test", rol: "COORDINADOR" } });
   });
