@@ -16,7 +16,7 @@ export const MIME_VARIABLE_SIMPLE = "application/x-fpdual-variable-simple";
 const PILDORA =
   "mx-px inline-flex cursor-default select-none items-baseline gap-1 rounded-md border px-1.5 align-baseline text-[0.8125rem] font-semibold leading-6";
 const PILDORA_TONO = {
-  ok: "border-sky-200 bg-sky-50 text-sky-900",
+  ok: "border-blue-200 bg-blue-50 text-blue-900",
   desconocida: "border-red-300 bg-red-50 text-red-700",
 };
 const TEXTO =
@@ -369,7 +369,7 @@ const Linea = forwardRef(function Linea(
         spellCheck
         lang="es"
         className={`${TEXTO} -mx-1 rounded px-1 empty:before:pointer-events-none empty:before:text-charcoal-400 empty:before:content-[attr(data-placeholder)] ${
-          soltando ? "bg-sky-50 ring-2 ring-sky-300" : ""
+          soltando ? "bg-blue-50 ring-2 ring-blue-300" : ""
         }`}
         onFocus={() => onActivar(api)}
         onInput={() => emitir(leer(el.current))}
