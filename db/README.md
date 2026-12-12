@@ -62,6 +62,9 @@ Migrations 015, 017, 018 and 028 start with a guard procedure that checks the da
 
 Run the `.down.sql` file in MySQL Workbench (it uses `DELIMITER` like the migrations), then delete the row: `DELETE FROM schema_migrations WHERE version = 'NNN';`. Roll back in reverse order (021 → 012). Read the warnings at the top of each file first:
 
+- 035 deletes the withdrawn (`RETIRADO`) company change requests, as the backend before it did. Deploy that backend first.
+- 034 loses the reservation and account dates and the column descriptions; the routines go back to the account that runs the rollback as definer. The locked `fpdual_rutinas` account is kept. Deploy a backend that does not write `ultimo_acceso_en` first.
+- 033 drops `dual_correo_envios.contenido` and the three back-to-review emails.
 - 032 stops, changing nothing, once a confirmation has been undone (RESERVA DESCONFIRMAR event), while a pre-signature PDF is kept (`dual_documento_firmas.archivo_antes`) or once one of its three emails has been edited: restore the backup taken before 032 instead. Deploy the backend without phase F's undo first.
 - 021 recreates the two preference tables empty; only useful together with the backend that still had preferences.
 - 020 stops, changing nothing, while `dual_alumno_cambios` has any row (student requests and their history are not deleted by the script). Deploy a backend without student change requests first.

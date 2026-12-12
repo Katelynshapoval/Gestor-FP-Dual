@@ -70,19 +70,21 @@ La razón social, CIF, domicilios y representante no se cambian al reaplicar: se
 - Se guarda `payload = { proposed: <solo los cambios>, snapshot: <todos los valores actuales> }`.
 - `validateMerged` comprueba que, aplicados los cambios, no falte ningún obligatorio.
 - **Una pendiente por solicitud**: si ya hay una, se **sustituye** su `payload`, se reinicia `fecha_solicitud` y se responde 200; si no, se crea y se responde 201.
+- La misma petición pendiente lleva también, aparte de los datos, `proposed.ciclos` (más plazas o un ciclo nuevo: `POST …/ampliacion`, solo con la solicitud VALIDADO) y `proposed.coordinador` (`{ id_empresa_tutor, nombre }`: `POST /tutores/:id/coordinador` desde la empresa). Reescribir una parte conserva las otras.
+- Si una petición se queda **sin nada que pedir** (la empresa retira su petición de plazas con una lista vacía, o el personal hace el cambio de coordinador que era lo único pedido), se marca **`RETIRADO`** con quién y cuándo (035); no se borra.
 
 ### 4.3 Aprobar — `POST /solicitudes/empresa/:id/cambios/:idCambio/aprobar` (personal)
 
 - Debe existir y estar PENDIENTE (bloqueada con `FOR UPDATE`).
 - **Detección de conflictos**: para cada campo propuesto compara el `snapshot` con el valor actual. Si alguno cambió desde el envío y no se pasa `confirmar_conflicto: true` → **409** con `conflictos`, `diff` y `requires_confirm`.
-- Aplica con `applyEmpresaDatos` (sin CIF) y marca APROBADO con resolutor y fecha.
+- Aplica con `applyEmpresaDatos` (sin CIF), después las plazas pedidas (`ampliacion.aplicarPeticion`, que puede abrir la renovación del convenio) y por último el coordinador (`coordinadorEmpresa.aplicar`; 400 si el tutor ya no es válido, sin aplicar nada). Marca APROBADO con resolutor y fecha.
 - **No exige** que la convocatoria siga activa.
 
 ### 4.4 Rechazar — `…/rechazar {motivo}` (personal)
 
 Motivo obligatorio; debe estar PENDIENTE; marca RECHAZADO. La escritura solo afecta a una petición todavía PENDIENTE (`WHERE … AND estado = 'PENDIENTE'`): si otra persona la resolvió entretanto, responde **409 `CAMBIO_RESUELTO`** y no cambia nada.
 
-`GET …/cambios` devuelve la pendiente y la última resuelta, cada una con su `diff` respecto a los datos actuales.
+`GET …/cambios` devuelve la pendiente y la última resuelta (APROBADO o RECHAZADO; nunca una `RETIRADO`), cada una con su `diff` respecto a los datos actuales: una fila por campo, «Plazas de …» / «Nuevo ciclo: …» y «Coordinador principal».
 
 ## 5. Ofertas y cupos
 
@@ -111,7 +113,7 @@ flowchart TD
   L --> K[correo resumen al coordinador + aviso a cada alumno afectado]
 ```
 
-- Una empresa con la solicitud **VALIDADO solo puede reducir** plazas (SEC-002). El personal puede subirlas. Nunca por encima de `MAX_PLAZAS_POR_CICLO` (20 por defecto, configurable).
+- Una empresa con la solicitud **VALIDADO solo puede reducir** plazas directamente (SEC-002); subirlas o añadir un ciclo lo **pide** al centro (`POST …/ampliacion`, §4.2). El personal puede subirlas. Nunca por encima de `MAX_PLAZAS_POR_CICLO` (20 por defecto, configurable).
 - Desde la 018 las cancelaciones pasan por `sp_cancelar_reserva` (vía `reservasTx.cancelarPendiente`), cada una con su evento `CANCELAR`, y el cambio registra `OFERTA/CUPO` con la cantidad anterior y la nueva. **Todo o nada.**
 - Si una reserva elegida dejó de estar PENDIENTE → 409 y no se cambia nada.
 - `trg_dsee_bu_cupo` impide en BD bajar por debajo de las reservas activas (respaldo).

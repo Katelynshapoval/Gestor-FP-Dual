@@ -69,7 +69,7 @@
 - **Comportamiento**: el contacto se crea en el domicilio de trabajo de la solicitud más reciente de la empresa; si la empresa no tiene solicitudes, en su último domicilio; si no tiene ninguno → 400.
 
 ### El coordinador principal no se gestiona desde Tutores (para la empresa)
-- **Comportamiento**: editar o desactivar al coordinador desde Tutores con rol EMPRESA → 403 `COORDINADOR_PRINCIPAL`. Se considera coordinador si lo es de **cualquier** solicitud de la empresa. Debe cambiarse con una solicitud de cambio de datos.
+- **Comportamiento**: editar o desactivar al coordinador desde Tutores con rol EMPRESA → 403 `COORDINADOR_PRINCIPAL`. Se considera coordinador al de la **última** solicitud de la empresa. Sus datos se corrigen con una solicitud de cambio de datos; para que otra persona lo sea, «Hacer coordinador principal» en un tutor (la empresa lo pide y el centro lo aprueba; el personal lo aplica al momento). El anterior queda como tutor normal y ya se puede editar o desactivar.
 
 ### Asignar tutor no regenera el anexo
 - **Comportamiento**: el Anexo II/III generado lleva el tutor del momento de la generación; asignarlo después no lo cambia. Ver [documentos](documentos.md#generar-o-regenerar).

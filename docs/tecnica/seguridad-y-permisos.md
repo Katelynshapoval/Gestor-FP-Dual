@@ -62,7 +62,7 @@
 | Límite de altas públicas | 10 por IP y hora y 300 al día (configurables), para alumno y empresa (SEC-003) | `signupRateLimit` |
 | Recuperación de contraseña | Misma respuesta exista o no la cuenta (SEC-009). Solo envía el enlace a cuentas activas con correo. El enlace es de un solo uso y va ligado al hash; la clave es distinta de la de sesión | `passwordResetService.js` |
 | Formulario público sin sobrescritura | Alumno existente con cuenta: prueba su contraseña; ficha sin cuenta: se rechaza sin escribir nada (SEC-001); un único mensaje para todos los rechazos de identidad. DNI/NIE validado en el servidor. Empresa existente: 409 | `solicitudesAlumnoService`, `solicitudesEmpresaService` |
-| Ampliación de plazas | Una empresa validada solo puede reducir plazas; máximo `MAX_PLAZAS_POR_CICLO` por ciclo (SEC-002) | `solicitudEmpresaOfertasService` |
+| Ampliación de plazas | Una empresa validada solo puede reducir plazas directamente; subir o añadir un ciclo lo pide y lo aprueba el centro; máximo `MAX_PLAZAS_POR_CICLO` por ciclo (SEC-002) | `solicitudEmpresaOfertasService`, `solicitudEmpresaAmpliacion` |
 | Correcciones de datos con revisión | Empresa y alumno proponen; el centro aprueba. El DNI/NIE y el CIF no se cambian | `alumnoCambiosService`, `solicitudEmpresaCambiosService` |
 | Coordinador protegido | Nadie edita sus datos desde Tutores (van por «Editar datos», con copia en escritura); la empresa tampoco lo desactiva | `empresaTutoresService` |
 | Guarda única de subidas | Tipo, rol, propiedad, estado de reserva, familia, no reemplazar validados | `documentosService.assertCanUpload` |
@@ -71,7 +71,7 @@
 | Plantillas sin ejecución de código | Los comandos `<< >>` solo resuelven nombres de variable; Chromium sin JavaScript ni red (SEC-004). Subirlas sigue siendo solo de ADMINISTRADOR | `documentGenerationService`, `documentosRoute` |
 | Cabeceras HTTP | `nosniff`, `X-Frame-Options`, `Referrer-Policy`, CSP restrictiva, HSTS si la petición es HTTPS, sin `X-Powered-By`; cuerpos JSON y URL-encoded de 100 KB como máximo (SEC-007) | `index.js` |
 | Registro | En producción Morgan no registra la *query* de las URL | `index.js` |
-| Cuenta de MySQL de la API | `DBUSER` solo tiene `SELECT`, `INSERT`, `UPDATE` y `EXECUTE`, y `DELETE` en tres tablas: no puede cambiar el esquema, quitar los triggers de auditoría ni leer otras bases. Migraciones, copias y datos de demostración usan la cuenta dueña (SEC-010) | `scripts/cuentaApp.js`, `scripts/lib/connect.js` |
+| Cuenta de MySQL de la API | `DBUSER` solo tiene `SELECT`, `INSERT`, `UPDATE` y `EXECUTE`, y `DELETE` solo en cuatro tablas (`dual_correo_adjuntos`, `dual_correo_envios`, `dual_firma_sesiones`, `dual_solicitud_empresa_transportes`; `test/borradoPermisos.test.js` lo comprueba): no puede cambiar el esquema, quitar los triggers de auditoría ni leer otras bases. Migraciones, copias y datos de demostración usan la cuenta dueña (SEC-010). Las rutinas, triggers y la vista se ejecutan como `fpdual_rutinas`@`localhost`, una cuenta bloqueada sin acceso (034), no como root | `scripts/cuentaApp.js`, `scripts/lib/connect.js` |
 | TLS hacia MySQL | Con `DBSSL` y `DBSSL_CA` cuando la base de datos está en otra máquina (SEC-010). En Docker, MySQL solo es accesible desde la red interna de los contenedores | `db/pool.js`, `docker-compose.yml` |
 | Copias cifradas | `./deploy/fpdual.sh copia` cifra cada volcado con AES-256 y `BACKUP_KEY` antes de escribirlo | `deploy/fpdual.sh` |
 | Manual saneado | El HTML del manual pasa por DOMPurify (SEC-011) | `pages/Ayuda/manual.js` |

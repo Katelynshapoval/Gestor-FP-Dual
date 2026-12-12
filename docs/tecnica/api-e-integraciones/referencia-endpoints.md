@@ -89,6 +89,7 @@
 | `PUT /solicitudes/empresa/:id/datos` | Personal | Edición directa (incluido CIF) · convocatoria activa |
 | `GET /solicitudes/empresa/:id/cambios` | Personal, EMPRESA (propiedad) | `{ pending, ultimo }` con `diff` |
 | `POST /solicitudes/empresa/:id/cambios` | EMPRESA (propiedad) | Crea o sustituye la pendiente · 403 si incluye `cif` |
+| `POST /solicitudes/empresa/:id/ampliacion` | EMPRESA (propiedad) | `{ ciclos: [{ id_especialidad, cantidad }] }` · solo validada y en la convocatoria activa · se une a la petición pendiente (`proposed.ciclos`); lista vacía la retira (queda `RETIRADO` si no pide nada más, 035) |
 | `POST /solicitudes/empresa/:id/cambios/:idCambio/aprobar` | Personal | `{ confirmar_conflicto? }` · 409 conflictos |
 | `POST /solicitudes/empresa/:id/cambios/:idCambio/rechazar` | Personal | `{ motivo }` |
 | `POST /solicitudes/empresa/:id/validar` · `/rechazar` · `/reabrir` | Personal | Como en alumno |
@@ -115,6 +116,7 @@
 | `POST /reservas/:id/reasignar` | Personal | `{ id_solicitud_empresa_especialidad, motivo }` |
 | `POST /reservas/:id/tipo-contrato` | Personal | `{ id_tipo_contrato }` |
 | `POST /reservas/:id/confirmar` | Personal | `{ id_tipo_contrato? }` |
+| `POST /reservas/:id/desconfirmar` | Personal | `{ motivo }` (obligatorio, máx. 500) · la reserva vuelve a pendiente y se avisa a la empresa (032) |
 
 ## Tutores — `empresaTutoresRoute`
 
@@ -125,6 +127,7 @@
 | `PATCH /tutores/:id` | Personal, EMPRESA (propiedad) | Campos parciales · 403 `COORDINADOR_PRINCIPAL` · 409 `EMAIL_REPETIDO` |
 | `POST /tutores/:id/desactivar` | Personal, EMPRESA (propiedad) | Idempotente · 409 `TUTOR_ASIGNADO` |
 | `POST /tutores/:id/activar` | Personal, EMPRESA (propiedad) | Idempotente |
+| `POST /tutores/:id/coordinador` | Personal, EMPRESA (propiedad) | Hace coordinador principal al tutor (activo, con email y DNI/NIE) en la solicitud de la convocatoria activa · Personal: 200, inmediato · EMPRESA: 202, se añade a su petición pendiente (`proposed.coordinador`) y se aplica al aprobarla · 409 si ya lo es o ya está pedido |
 | `PATCH /reservas/:id/tutor` | Personal, EMPRESA (propiedad) | `{ id_empresa_tutor | null }` |
 
 ## Documentos — `documentosRoute`
@@ -140,6 +143,7 @@
 | `POST /documentos/subir` | Todos (catálogo + propiedad) | `multipart`: `archivo`, `clave`, id del padre |
 | `POST /documentos/firmar` | Todos (catálogo + propiedad) | `{ clave, id_reserva }` |
 | `POST /documentos/:id/firmar` | Todos (catálogo + propiedad) | Inserta la firma guardada en el PDF · 409 `SIN_FIRMA_GUARDADA` / `SIN_FIRMA_CENTRO` / `SIN_FIRMA_TUTOR` |
+| `POST /documentos/:id/retirar-firma` | Todos (propiedad) | Quita la firma propia mientras sea el último cambio del documento (vuelve el PDF anterior, 032) · 409 si después firmó otro, se subió un archivo o se validó |
 | `POST /documentos/firmar-lote` | Todos (catálogo + propiedad) | `{ ids }` (≤ 200) → `{ firmados, fallidos, resultados[] }` |
 | `GET /documentos/pendientes-firma` | Todos | Documentos que el usuario puede firmar, con sus marcas |
 | `POST /documentos/empresa/:idSolicitud/convenio` | Personal, EMPRESA | `multipart` |
@@ -147,6 +151,7 @@
 | `GET /documentos/:id/descargar` | Autenticado (permisos por rol y propiedad) | PDF `attachment` |
 | `POST /documentos/:id/validar` | Personal | Cascada a empresa si es convenio |
 | `POST /documentos/:id/rechazar` | Personal | `{ motivo }` |
+| `POST /documentos/:id/retirar-validacion` | Personal | Vuelve a revisión con su archivo y sus firmas · 409 si algo ya depende de la validación · avisa por correo a quien lo subió (033) |
 | `GET /documentos/plantillas` | Personal | Plantillas por tipo y versiones · `convenio: { convocatoria, plantilla_activa, solicitudes_sin_convenio }` de la convocatoria activa |
 | `POST /documentos/plantillas` | ADMINISTRADOR | `multipart`: `archivo` (.docx con firma ZIP), `clave` |
 | `GET /documentos/plantillas/:id/descargar` | Personal | DOCX `attachment` `plantilla-<clave>-v<n>.docx` |

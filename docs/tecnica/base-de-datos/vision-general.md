@@ -73,7 +73,7 @@ flowchart TB
 | Documento (revisión) | `dual_documentos.id_estado_validacion` | `dual_estados_validacion` | `PENDIENTE`, `VALIDADO`, `RECHAZADO` (BAJA no se usa en documentos) |
 | Reserva | `id_estado_reserva` | `dual_estados_reserva` | `PENDIENTE` (1), `CONFIRMADA` (2), `CANCELADA` (3) |
 | Firma | `dual_documento_firmas.estado` | `CHECK` | `SIN_FIRMAR`, `FIRMADO` |
-| Solicitud de cambio de datos | `dual_empresa_cambios.estado`, `dual_alumno_cambios.estado` (020) | `CHECK` | `PENDIENTE`, `APROBADO`, `RECHAZADO` |
+| Solicitud de cambio de datos | `dual_empresa_cambios.estado`, `dual_alumno_cambios.estado` (020) | `CHECK` | `PENDIENTE`, `APROBADO`, `RECHAZADO`; en empresa también `RETIRADO` (035) |
 | Convocatoria | `dual_convocatorias.activa` | `CHECK` 0/1 | derivado de fechas por el backend |
 | Tutor, usuario, especialidad | `activo` / `activa` | `CHECK` 0/1 | — |
 

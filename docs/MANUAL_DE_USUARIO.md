@@ -720,7 +720,7 @@ Para gestionar una reserva ya creada, usa **«Gestionar reserva»**.
 
 Los mismos tutores que la empresa ve en su portal ([Tutores](#empresa-tutores)), y con los mismos botones: **«Añadir tutor»**, **«Editar»**, **«Desactivar»** y **«Reactivar»**. Los tutores son de la empresa, no de una convocatoria: sirven para todos los cursos.
 
-- Un tutor **no se puede desactivar** mientras tenga alumnos asignados este curso: la tarjeta dice cuántos. Primero asígnales otro tutor en **«Gestionar reserva › Tutor de empresa»**.
+- Un tutor **no se puede desactivar** mientras tenga alumnos asignados este curso: la tarjeta dice cuántos y, si pulsas «Desactivar», un aviso en la tarjeta explica por qué todavía no se puede. Primero asígnales otro tutor en **«Gestionar reserva › Tutor de empresa»**.
 - Los tutores no se borran: desactivado, deja de aparecer al elegir tutor para una reserva, pero sigue en las reservas antiguas. **«Reactivar»** lo vuelve a ofrecer.
 - No puede haber dos tutores con el mismo email en una empresa. Si ya existe (aunque esté desactivado), el aviso lo dice: reactívalo o edítalo.
 - Al editar un tutor con reservas, el cambio se ve en todas ellas, también en las de otros cursos, y en los documentos que se generen desde entonces. Si es otra persona, añádela como tutor nuevo.
@@ -749,7 +749,7 @@ Menú **«Reservas»**. Las reservas aparecen **agrupadas por lo que necesitan a
 6. Confirmadas
 7. Canceladas
 
-Puedes buscar por alumno, DNI/NIE, empresa o tutor y filtrar por convocatoria, situación y especialidad. A la derecha de cada fila se ve [lo que falta](#estados) y el botón **«Gestionar»**.
+Puedes buscar por alumno, DNI/NIE, empresa o tutor y filtrar por convocatoria, situación y especialidad. A la derecha de cada fila se ve [lo que falta](#estados) y el botón **«Gestionar»**. Un grupo largo muestra las primeras 20 filas y **«Mostrar más»** al final para ver el resto.
 
 ![Página Reservas agrupada por situación; cada fila dice lo que falta y tiene el botón Gestionar](manual/imagenes/reservas.png)
 _Lista de reservas: cada fila dice lo que falta; amarillo si le toca al centro, azul si se espera a otra persona._
@@ -1072,27 +1072,26 @@ El perfil de Coordinación hace **el mismo trabajo diario** que Administración:
 | Editar datos de empresas, aprobar o rechazar cambios, cambiar plazas | ✅ | ✅ |
 | **Editar datos de alumnos y resolver sus peticiones de corrección** | ✅ | ❌ |
 | Rechazar y reabrir solicitudes de empresa | ✅ | ✅ |
-| Consultar convocatorias | ✅ | ✅ |
-| **Crear y editar convocatorias** | ✅ | ❌ |
-| **Gestionar el personal del centro** (alta, edición, baja, reactivación y contraseñas) | ✅ | ❌ |
+| Elegir la convocatoria en el Panel y en los filtros de las listas | ✅ | ✅ |
+| Firmar documentos como centro | ✅ | ✅ |
+| **Configuración**: convocatorias, ciclos, personal del centro, correos automáticos, tipos de documento y firma del centro | ✅ | ❌ |
 | Consultar y descargar plantillas | ✅ | ✅ |
 | **Subir o reemplazar plantillas** | ✅ | ❌ |
 | **Restablecer contraseñas de empresas y alumnos** | ✅ | ❌ |
-| **Editar los correos automáticos** | ✅ | ❌ |
 | **Dar de baja y reactivar alumnos y empresas** | ✅ | ❌ |
 
 En la práctica, el coordinador:
 
-- En **Convocatorias** solo ve la lista, sin el formulario «Nueva convocatoria» ni el botón «Editar».
-- No tiene los menús **«Personal»** ni **«Correos»**.
+- No tiene el menú **«Configuración»**. La convocatoria se elige en el selector del **Panel** y en el filtro «Convocatoria» de cada lista. Si abre una dirección de Configuración, ve la página «No tienes acceso a esta sección».
+- Sí firma como centro: se inserta la firma que Administración guardó en **Configuración › Firma del centro**.
 - En **Documentos › Plantillas** no tiene el botón «Subir plantilla».
 - En la pestaña **«Cuenta»** de alumnos y empresas ve el usuario y el estado de la cuenta, pero no los botones «Resetear contraseña» ni «Dar de baja».
 - En **Alumnos** no tiene el lápiz de edición ni el recuadro de las peticiones de corrección (sí ve la etiqueta «Cambios pendientes»).
 
 Si necesitas una de estas acciones, pídesela a Administración.
 
-![Convocatorias vistas por Coordinación, solo con la lista de convocatorias registradas](manual/imagenes/convocatorias-coordinador.png)
-_Convocatorias vistas por Coordinación._
+![Documentos › Plantillas visto por Coordinación: cada plantilla con sus campos y el aviso de que solo un administrador puede subirlas](manual/imagenes/plantillas-coordinador.png)
+_Plantillas vistas por Coordinación: se consultan y descargan, pero no se suben._
 
 ---
 
@@ -1189,8 +1188,8 @@ El **coordinador principal** aparece marcado y no se edita aquí: sus datos se c
 
 Para que **otro tutor sea el coordinador principal**, pulsa «Hacer coordinador principal» en su tarjeta (tiene que estar activo y tener email y DNI/NIE). La petición va al centro junto con vuestros otros cambios pendientes; mientras la revisa, la tarjeta muestra «Coordinador principal: pendiente del centro». Cuando la aprueba, esa persona recibe los avisos del portal y su nombre aparece en la cuenta; el anterior sigue como tutor normal y ya podéis editarlo o desactivarlo.
 
-![Pestaña Tutores con la lista de tutores y el botón Añadir tutor](manual/imagenes/portal-empresa-tutores.png)
-_Pestaña «Tutores»._
+![Pestaña Tutores con dos tutores: el coordinador principal con su etiqueta y otro tutor con los botones Editar, Desactivar y Hacer coordinador principal](manual/imagenes/portal-empresa-tutores.png)
+_Pestaña «Tutores». Los datos del coordinador principal se cambian en «Datos de la empresa»._
 
 <a id="empresa-reservar"></a>
 
@@ -1235,8 +1234,8 @@ _Pestaña «Reservas». Las canceladas se muestran con su motivo y el botón «V
 
 En la pestaña **«Documentos»** están arriba los **documentos de la empresa** (Convenio y Anexo XIV) y debajo **los de cada alumno** reservado (Anexo II o III y Calendario), un grupo por alumno. Cada grupo dice si os toca algo («1 os toca»), si está «Al día» o cuántos están completados; los grupos con algo pendiente aparecen primero y abiertos. Los botones **«Todos»**, **«Os toca»**, **«En espera»** y **«Completados»** filtran la lista y, con más de cinco alumnos, aparece un buscador por nombre. Los mismos documentos de cada reserva están también en su panel.
 
-![Pestaña Documentos de la empresa con el Convenio pendiente de validar y el Anexo XIV pendiente de subir](manual/imagenes/portal-empresa-documentos.png)
-_Documentos de la empresa. Cada uno indica quién tiene que actuar: aquí el convenio firmado espera a que el centro lo valide. Si el centro todavía no lo ha generado, en su lugar aparece «Convenio: en preparación por el centro», sin opción de subirlo._
+![Pestaña Documentos de la empresa con el Anexo XIV pendiente de subir, el Convenio validado y, debajo, el Calendario de un alumno reservado](manual/imagenes/portal-empresa-documentos.png)
+_Documentos de la empresa. Cada uno indica quién tiene que actuar: aquí la empresa tiene que subir el Anexo XIV y el Calendario de un alumno. Si el centro todavía no lo ha generado, en su lugar aparece «Convenio: en preparación por el centro», sin opción de subirlo._
 
 **Subir un documento firmado**
 
@@ -1290,7 +1289,7 @@ Entra con tu **DNI/NIE** y tu contraseña. Se abre **«Mi proceso Dual»**:
 - Tres pestañas: **«Mi solicitud»**, **«Mis reservas»** y **«Mis documentos»**.
 
 ![Portal del alumno con Tus próximos pasos y la pestaña Mi solicitud](manual/imagenes/portal-alumno.png)
-_Portal del alumno. En este ejemplo de prueba faltan documentos por subir._
+_Portal del alumno. En este ejemplo de prueba, la alumna tiene que firmar el Anexo II de la empresa que la ha reservado._
 
 **¿En qué punto está mi solicitud?**
 
@@ -1313,8 +1312,8 @@ _El portal también se puede usar desde el móvil._
 
 En **«Mis documentos»** están, arriba, los de **tu solicitud** (tu **CV** y tu **Anexo DGA**) y, debajo, un grupo por cada **empresa que te ha reservado** (el anexo y el calendario). Cada grupo dice si está **al día** o cuántos documentos **te tocan**, y lo que te toca hacer sale primero.
 
-![Pestaña Mis documentos con el CV y el Anexo DGA](manual/imagenes/portal-alumno-documentos.png)
-_Tus documentos de solicitud._
+![Pestaña Mis documentos con el CV y el Anexo DGA validados y, debajo, el Anexo II por firmar y el Calendario de la empresa](manual/imagenes/portal-alumno-documentos.png)
+_Tus documentos de solicitud y, debajo, los de cada empresa que te ha reservado._
 
 **Subir o sustituir un documento**
 
@@ -1384,11 +1383,11 @@ _Una petición de corrección pendiente en el portal del alumno._
 
 | Lo que ves | Qué significa | Qué hacer |
 | --- | --- | --- |
-| **404 · «Esta página no existe»** | El enlace está mal escrito o es antiguo. | Pulsa «Ir al inicio» o «Volver». Si venía en un correo, cópialo entero. |
+| **404 · «Esta página no existe»** | El enlace está mal escrito o es antiguo. | Pulsa «Ir a mi inicio» («Ir al inicio» si no has entrado) o «Volver». Si venía en un correo, cópialo entero. |
 | **403 · «No tienes acceso a esta sección»** | Has entrado con un perfil que no puede ver esa página (por ejemplo, una empresa abriendo un enlace del personal). | «Ir a mi inicio». Si crees que deberías verla, escribe al centro desde Ayuda con la dirección. |
-| **«No se ha podido mostrar esta página»** | Un error inesperado en esa página. El menú sigue funcionando. | «Reintentar» o «Volver a cargar». Si se repite, avisa al centro con la **referencia del error** que aparece debajo. |
-| Barra amarilla **«Sin conexión a internet»** o **«El servidor no responde»** | Se ha cortado la conexión o el servidor no contesta. | Nada: lo que estás haciendo no se pierde y la aplicación vuelve a probar sola. Al recuperarse, la barra se pone verde («Conexión recuperada»). |
-| **503 · «El servicio no está disponible ahora mismo»** | La aplicación se está reiniciando o actualizando. | Espera unos minutos y pulsa «Volver a intentarlo». Si dura más de media hora, avisa en secretaría. |
+| **«No se ha podido mostrar esta página»** | Un error inesperado en esa página. El menú sigue funcionando. | «Reintentar» o «Volver a cargar». Si se repite, avisa al centro con la **referencia del error** que aparece debajo: el botón «Copiar» la copia para pegarla en el mensaje. |
+| Barra amarilla **«Sin conexión a internet»** o **«El servidor no responde»** | Se ha cortado la conexión o el servidor no contesta. | Nada: lo que estás haciendo no se pierde y la aplicación vuelve a probar sola. Si no quieres esperar, pulsa «Reintentar ahora». Al recuperarse, la barra se pone verde («Conexión recuperada»). |
+| **503 · «El servicio no está disponible ahora mismo»** | La aplicación se está reiniciando o actualizando. | Nada: la página se recarga sola cuando el portal vuelve. También puedes pulsar «Volver a intentarlo». Si dura más de media hora, avisa en secretaría. |
 
 <a id="faq-alumno-existente"></a>
 

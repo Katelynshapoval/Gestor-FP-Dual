@@ -146,8 +146,8 @@ Solicitudes de cambio de datos enviadas por la empresa, revisadas por el centro.
 | Columna | Notas |
 | --- | --- |
 | `id_cambio` PK; `id_solicitud_empresa`, `id_empresa`, `id_usuario_solicitante`, `id_usuario_resolutor` FK | |
-| `payload` JSON NN | `{ proposed: {...campos cambiados}, snapshot: {...todos los campos al enviar} }`. El *snapshot* permite detectar conflictos al aprobar |
-| `estado` | `CHECK IN ('PENDIENTE','APROBADO','RECHAZADO')` |
+| `payload` JSON NN | `{ proposed: {...campos cambiados, ciclos?, coordinador?}, snapshot: {...todos los campos al enviar} }`. `ciclos` = más plazas o ciclo nuevo; `coordinador` = `{ id_empresa_tutor, nombre }` («Hacer coordinador principal»). El *snapshot* permite detectar conflictos al aprobar |
+| `estado` | `CHECK IN ('PENDIENTE','APROBADO','RECHAZADO','RETIRADO')`; `RETIRADO` (035) = se quedó sin nada que pedir (la empresa retiró su petición o el centro hizo el cambio) |
 | `fecha_solicitud`, `fecha_resolucion`, `motivo` | `motivo` = motivo de rechazo |
 | `id_solicitud_pendiente` (columna generada) | `= id_solicitud_empresa` si PENDIENTE, si no NULL; **UQ** → como mucho **una solicitud de cambio pendiente por solicitud de empresa** |
 
@@ -182,6 +182,7 @@ Asignación de una solicitud de alumno a una oferta.
 | `id_empresa_tutor` FK NULL | Se conserva al cancelar; un intento nuevo empieza sin tutor |
 | `motivo` TEXT | **Solo** en CANCELADA (obligatorio) |
 | `id_solicitud_alumno_confirmada` (generada) | `= id_solicitud_alumno` si `id_estado_reserva = 2`; **UQ** → **una sola reserva confirmada por solicitud de alumno**, garantizado por el motor |
+| `creado_en` (`DEFAULT CURRENT_TIMESTAMP`), `actualizado_en` (`ON UPDATE`) (034) | NULL en las reservas anteriores a la 034 cuyo alta no se pudo deducir de `dual_eventos` |
 
 Índices: `ix_dual_reservas_oferta_estado`, `ix_dual_reservas_estado`, `ix_dual_reservas_tipo_contrato`, `ix_dr_empresa_tutor`, `ix_dr_solicitud_alumno` (018).
 
@@ -268,13 +269,14 @@ Calendario por alumno-empresa con un BLOB, anterior al tipo de documento `CALEND
 | Columna | Notas |
 | --- | --- |
 | `id_usuario` PK | |
-| `nombre_mostrar` NN | Para EMPRESA = nombre del coordinador (se sincroniza al cambiarlo) |
+| `nombre_mostrar` NN | Para EMPRESA = nombre del coordinador (se sincroniza al cambiarlo, también con «Hacer coordinador principal», que mueve `id_contacto` al nuevo) |
 | `email` **UQ** NULL | Obligatorio para ADMINISTRADOR/COORDINADOR (trigger); NULL para EMPRESA y ALUMNO |
 | `password_hash` | bcrypt (coste 10) |
 | `id_rol` FK | |
 | `id_contacto` FK **UQ** NULL / `id_alumno` FK **UQ** NULL | Triggers `trg_dual_usuarios_bi/bu_role_links`: EMPRESA ↔ contacto obligatorio y sin alumno; ALUMNO ↔ alumno obligatorio y sin contacto |
 | `activo` | 0 → no puede iniciar sesión y las sesiones abiertas se rechazan en la siguiente petición |
 | `must_change_password` | 1 → todas las rutas salvo `/auth/me` y `/auth/changePassword` devuelven 403 |
+| `creado_en`, `ultimo_acceso_en` (034) | Alta de la cuenta (NULL si no se pudo deducir) y último inicio de sesión correcto, que escribe `authService.login` |
 
 ### `dual_eventos` (013)
 Registro de auditoría **solo de inserción**: los triggers `trg_de_bu_inmutable` y `trg_de_bd_inmutable` rechazan `UPDATE` y `DELETE`.
@@ -337,13 +339,14 @@ Registro de cada correo automático: qué se envió, a quién, cuándo y qué pa
 | `id_envio` INT PK | |
 | `clave_plantilla` | Qué correo (sin FK: el registro sobrevive a cambios del catálogo) |
 | `destinatario`, `asunto` | Dirección y asunto con que se compuso |
-| `estado` | `PENDIENTE` (enviándose o esperando reintento), `ENVIADO` (el servidor lo aceptó, o se simuló con `MAIL_MODE=log`), `FALLIDO` (error permanente o sin más intentos), `OMITIDO` (sin dirección o correo no configurado) |
+| `estado` VARCHAR + `chk_dce_estado` (034) | `PENDIENTE` (enviándose o esperando reintento), `ENVIADO` (el servidor lo aceptó, o se simuló con `MAIL_MODE=log`), `FALLIDO` (error permanente o sin más intentos), `OMITIDO` (sin dirección o correo no configurado) |
 | `modo` | `smtp`, `mailpit` o `log` |
 | `intentos`, `siguiente_intento` | Hasta 4 intentos: el primero y reintentos a 1 min, 10 min y 1 h. Un rechazo 5xx de la dirección no se reintenta; un fallo de acceso al servidor sí |
 | `error`, `message_id` | Frase para el administrador + respuesta del servidor; id que devolvió el servidor |
 | `valores`, `documentos` JSON | Con qué se compone (valores de la plantilla; solicitud de la que se adjuntan documentos). Un reintento o reenvío lo recompone con el texto y los documentos actuales. NULL en `restablecer_contrasena` (su enlace es secreto) |
 | `reenviable` | 0 para `restablecer_contrasena`: ni se reintenta ni se reenvía |
-| `id_envio_origen` FK (a sí misma, `SET NULL`), `id_usuario` | Reenvío manual: el envío fallido del que sale y quién lo reenvió |
+| `id_envio_origen` FK (a sí misma, `SET NULL`), `id_usuario` FK `SET NULL` (034) | Reenvío manual: el envío fallido del que sale y quién lo reenvió |
+| `contenido` JSON (033) | `{ asunto, html, adjuntos }` tal como salió, para verlo en Envíos; NULL si `reenviable = 0` y en los envíos anteriores a la 033 |
 | `creado_en`, `enviado_en`, `actualizado_en` | |
 
 Índices por `(estado, siguiente_intento)` (el trabajo de reintentos), `creado_en`, `(clave_plantilla, creado_en)` e `id_envio_origen`. El backend borra las filas de más de 12 meses una vez al día (la cuenta de la aplicación tiene `DELETE` en esta tabla: `scripts/cuentaApp.js`).

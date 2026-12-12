@@ -23,7 +23,7 @@ Una empresa tiene, en la práctica, **un único usuario EMPRESA** (el del coordi
 | Limitador | Antes de buscar: si hay ≥ 5 fallos del par IP+identificador o ≥ 30 de la IP en 15 min → **429 `TOO_MANY_ATTEMPTS`** con `Retry-After`. |
 | Usuario no encontrado / contraseña incorrecta | 401 «Credenciales incorrectas.» y se cuenta un fallo. |
 | Cuenta inactiva | Solo **después** de comprobar la contraseña: 403 «La cuenta está desactivada…». Así no se revela si existe una cuenta desactivada a quien no sabe la contraseña. No cuenta como fallo. |
-| Éxito | Borra el contador del identificador (no el de la IP). Pone el token en la cookie `fpdual_sesion` (`HttpOnly`, `SameSite=Strict`, `Secure` en producción, 8 h) y responde `{ user: { id, nombre, email, rol, must_change_password, cif, dni }, expira }`. El token nunca va en el cuerpo. |
+| Éxito | Borra el contador del identificador (no el de la IP). Escribe `dual_usuarios.ultimo_acceso_en` (034; si falla solo se registra). Pone el token en la cookie `fpdual_sesion` (`HttpOnly`, `SameSite=Strict`, `Secure` en producción, 8 h) y responde `{ user: { id, nombre, email, rol, must_change_password, cif, dni }, expira }`. El token nunca va en el cuerpo. |
 | Token | JWT **HS256** con `JWT_SECRET` (al verificar solo se admite HS256), caducidad **8 h**. Carga útil: `id, email, nombre, rol, id_contacto, id_alumno` y `pwd`, una huella del hash de la contraseña (SEC-006). |
 
 En el frontend, si `must_change_password` es verdadero, se muestra el cambio de contraseña obligatorio; la cookie del login lo autoriza, y el usuario se guarda en la página después del cambio. Mientras tanto, el backend rechaza cualquier otra ruta (`PASSWORD_CHANGE_REQUIRED`).
@@ -106,7 +106,8 @@ Devuelve todos los usuarios sin hash, alumnos y empresas incluidos. Ninguna pant
 - Al cargar, si la sesión ha caducado se borra. Un temporizador cierra la sesión exactamente al caducar.
 - Cualquier 401 de una llamada autenticada (excepto login y cambio de contraseña) emite `fpdual:session-expired`; `UserContext` borra la sesión y la página de login muestra el motivo (`ACCOUNT_DISABLED`, `SESSION_STALE` o caducada).
 - Iniciar o cerrar sesión en una pestaña se refleja en las demás (evento `storage`).
-- `RequireRole` solo redirige: sin sesión → `/login`; con rol no permitido → la página de inicio de su rol.
+- `RequireRole` solo redirige: sin sesión → `/login` (recordando la página en `state.from`); con rol no permitido → la página de inicio de su rol. Qué rol abre cada ruta está en `ACCESO` (`navigation.js`), que usan las rutas de `App.jsx` y `puedeAbrir(rol, ruta)`.
+- Tras iniciar sesión, `destinoTrasAcceso(rol, desde)` (`Login.jsx`) vuelve a la página recordada **solo si la cuenta nueva puede abrirla**; si no (p. ej., un alumno cerró sesión y entra una empresa), va a la página de inicio de su rol.
 
 ## 10. Casos límite
 
