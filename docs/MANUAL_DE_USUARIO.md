@@ -1178,8 +1178,8 @@ Al reducir plazas:
 
 En la pestaña **«Tutores»** gestionáis a las personas que tutelan a los alumnos en la empresa.
 
-- **Añadir**: pulsa **«Añadir tutor»**, rellena nombre, email y teléfono (obligatorios), DNI/NIE y cargo, y pulsa **«Guardar»**.
-- **Modificar**: pulsa **«Editar»** en el tutor y luego **«Guardar»**.
+- **Añadir**: pulsa **«Añadir tutor»**. En la ventana, rellena nombre, email y teléfono (obligatorios) y, si queréis, cargo y DNI/NIE; pulsa **«Añadir tutor»**. Si algo falta o está mal escrito, el aviso sale debajo de ese campo.
+- **Modificar**: pulsa **«Editar»** en el tutor: se abre la misma ventana con sus datos. **«Guardar cambios»** se activa en cuanto cambiáis algo.
 - **Dar de baja**: pulsa **«Desactivar»**. El tutor deja de estar disponible, pero sigue apareciendo en las reservas antiguas. No se puede mientras tenga alumnos asignados este curso: asígnales antes otro tutor. **«Reactivar»** lo vuelve a dar de alta.
 - No puede haber dos tutores con el mismo email.
 

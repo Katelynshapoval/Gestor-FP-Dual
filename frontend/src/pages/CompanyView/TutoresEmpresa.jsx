@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { getJSON, patchJSON, postJSON } from "../../utils/api.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
 import { SkeletonRows } from "../../components/ui/Loading.jsx";
 import { PiEnvelopeSimpleBold, PiIdentificationCardBold, PiPhoneBold } from "react-icons/pi";
-import { dniNieValido, normalizarEmail, normalizarTelefono, telefonoValido } from "../../utils/formatValidation.js";
+import { dniNieValido, emailValido, normalizarEmail, normalizarTelefono, telefonoValido } from "../../utils/formatValidation.js";
+import Modal from "../../components/ui/Modal.jsx";
+import { TextField } from "../../components/forms/StepForm.jsx";
 
 const emptyForm = () => ({
   nombre: "",
@@ -13,15 +15,13 @@ const emptyForm = () => ({
   cargo: "TUTOR EMPRESA",
 });
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 // What is wrong with the form, field by field (the server checks the same).
 function validar(form, tutores, exceptoId = null) {
   const e = {};
   if (!form.nombre.trim()) e.nombre = "El nombre es obligatorio.";
   const email = normalizarEmail(form.email);
   if (!email) e.email = "El email es obligatorio.";
-  else if (!EMAIL_RE.test(email)) e.email = "No es un email válido (ej.: nombre@empresa.com).";
+  else if (!emailValido(email)) e.email = "No es un email válido (ej.: nombre@empresa.com).";
   else if (tutores.some((t) => t.id_empresa_tutor !== exceptoId && String(t.email || "").toLowerCase() === email)) {
     e.email = "Ya hay un tutor de esta empresa con ese email.";
   }
@@ -37,12 +37,99 @@ function validar(form, tutores, exceptoId = null) {
   return e;
 }
 
-const FieldError = ({ id, message }) =>
-  message ? (
-    <p id={id} className="mt-1 text-xs text-red-700" role="alert">
-      {message}
-    </p>
-  ) : null;
+const ORDEN = ["nombre", "cargo", "email", "telefono", "dni"];
+
+// Adding or editing a tutor: the same dialog and the same rules.
+function TutorDialog({ tutor, tutores, url, metodo, onClose, onGuardado }) {
+  const formId = useId();
+  const nuevo = !tutor;
+  const inicial = nuevo
+    ? emptyForm()
+    : { nombre: tutor.nombre || "", dni: tutor.dni || "", email: tutor.email || "", telefono: tutor.telefono || "", cargo: tutor.cargo || "" };
+  const [form, setForm] = useState(inicial);
+  const [errores, setErrores] = useState({});
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const cambiado = ORDEN.some((k) => form[k].trim() !== inicial[k]);
+  const total = Number(tutor?.reservas_total) || 0;
+  const set = (name, value) => {
+    setForm((f) => ({ ...f, [name]: name === "dni" ? value.toUpperCase() : value }));
+    setErrores((e) => (e[name] ? { ...e, [name]: undefined } : e));
+    setError("");
+  };
+
+  const guardar = async (event) => {
+    event.preventDefault();
+    const e = validar(form, tutores, tutor?.id_empresa_tutor ?? null);
+    setErrores(e);
+    const primero = ORDEN.find((k) => e[k]);
+    if (primero) {
+      document.getElementById(`tutor-${primero}`)?.focus();
+      return;
+    }
+    setSaving(true);
+    try {
+      await metodo(url, {
+        nombre: form.nombre.trim(),
+        dni: form.dni.trim().toUpperCase(),
+        email: normalizarEmail(form.email),
+        telefono: normalizarTelefono(form.telefono),
+        cargo: form.cargo.trim(),
+      });
+      setSaving(false);
+      onGuardado(nuevo ? "Tutor añadido." : "Tutor actualizado.");
+    } catch (err) {
+      setSaving(false);
+      if (err.code === "EMAIL_REPETIDO") setErrores({ email: err.message });
+      else if (err.code === "DNI_REPETIDO") setErrores({ dni: err.message });
+      else setError(err.message || (nuevo ? "No se ha podido añadir el tutor." : "No se ha podido guardar el tutor."));
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={saving}
+      size="lg"
+      title={nuevo ? "Nuevo tutor" : `Editar a ${tutor.nombre}`}
+      description={nuevo ? "Podrás asignarlo a las reservas de vuestros alumnos." : undefined}
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+            Cancelar
+          </button>
+          <button type="submit" form={formId} className="btn btn-primary" disabled={saving || (!nuevo && !cambiado)}>
+            {saving ? "Guardando…" : nuevo ? "Añadir tutor" : "Guardar cambios"}
+          </button>
+        </>
+      }
+    >
+      {total > 0 && (
+        <p className="mb-4 mt-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Tiene {total} {total === 1 ? "reserva" : "reservas"}: el cambio se verá en todas, también en las de otros cursos, y en los documentos que se generen desde ahora (los ya generados no cambian). Si es otra persona, añádela como tutor nuevo.
+        </p>
+      )}
+      <form id={formId} noValidate onSubmit={guardar} className="grid gap-x-4 md:grid-cols-2">
+        <TextField idPrefix="tutor" name="nombre" label="Nombre y apellidos" value={form.nombre} onChange={set} error={errores.nombre}
+          required maxLength={100} placeholder="María López García" autoComplete="off" />
+        <TextField idPrefix="tutor" name="cargo" label="Cargo" value={form.cargo} onChange={set} error={errores.cargo}
+          maxLength={100} placeholder="Responsable de formación" autoComplete="off" />
+        <TextField idPrefix="tutor" name="email" label="Email" type="email" value={form.email} onChange={set} error={errores.email}
+          required maxLength={100} placeholder="maria@empresa.com" autoComplete="off" spellCheck={false} />
+        <TextField idPrefix="tutor" name="telefono" label="Teléfono" type="tel" inputMode="tel" value={form.telefono} onChange={set} error={errores.telefono}
+          required maxLength={20} placeholder="976 123 456" autoComplete="off" />
+        <TextField idPrefix="tutor" name="dni" label="DNI / NIE" value={form.dni} onChange={set} error={errores.dni}
+          maxLength={15} placeholder="12345678Z" autoComplete="off" spellCheck={false} hint="Opcional. Sale en el Anexo II si lo indicas." />
+        {error && (
+          <p className="m-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 md:col-span-2" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+    </Modal>
+  );
+}
 
 // The company's tutors. Without idEmpresa it is the company's own portal tab;
 // with it, the same list inside the staff company card (Empresas › Tutores).
@@ -56,15 +143,11 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
   const [tutores, setTutores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  const [editingId, setEditingId] = useState(null);
+  // null: no dialog; "nuevo": adding; a tutor: editing it.
+  const [dialogo, setDialogo] = useState(null);
   // The tutor whose «Desactivar» was pressed while it still has students.
   const [porQueNo, setPorQueNo] = useState(null);
-  const [editForm, setEditForm] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [editErrors, setEditErrors] = useState({});
 
   const load = useCallback(async () => {
     try {
@@ -82,72 +165,6 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
   useEffect(() => {
     load();
   }, [load]);
-
-  const setField = (setter, key, value) => {
-    setter((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleCreate = async () => {
-    if (submitting) return;
-    const found = validar(form, tutores);
-    setErrors(found);
-    if (Object.keys(found).length) return;
-    setSubmitting(true);
-    try {
-      await postJSON(base, {
-        ...form,
-        email: normalizarEmail(form.email),
-        telefono: normalizarTelefono(form.telefono),
-      });
-      setForm(emptyForm());
-      setErrors({});
-      setAdding(false);
-      toast.success("Tutor añadido.");
-      await load();
-    } catch (err) {
-      if (err.code === "EMAIL_REPETIDO") setErrors({ email: err.message });
-      else if (err.code === "DNI_REPETIDO") setErrors({ dni: err.message });
-      else toast.error(err.message || "Error al añadir el tutor.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const startEdit = (t) => {
-    setEditingId(t.id_empresa_tutor);
-    setEditErrors({});
-    setEditForm({
-      nombre: t.nombre || "",
-      dni: t.dni || "",
-      email: t.email || "",
-      telefono: t.telefono || "",
-      cargo: t.cargo || "",
-    });
-  };
-
-  const handleUpdate = async () => {
-    if (!editingId || submitting) return;
-    const found = validar(editForm, tutores, editingId);
-    setEditErrors(found);
-    if (Object.keys(found).length) return;
-    setSubmitting(true);
-    try {
-      await patchJSON(`/tutores/${editingId}`, {
-        ...editForm,
-        email: normalizarEmail(editForm.email),
-        telefono: normalizarTelefono(editForm.telefono),
-      });
-      setEditingId(null);
-      toast.success("Tutor actualizado.");
-      await load();
-    } catch (err) {
-      if (err.code === "EMAIL_REPETIDO") setEditErrors({ email: err.message });
-      else if (err.code === "DNI_REPETIDO") setEditErrors({ dni: err.message });
-      else toast.error(err.message || "Error al actualizar el tutor.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleDeactivate = async (t) => {
     const accepted = await confirm({
@@ -203,11 +220,9 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
           <p className="min-w-0 text-sm text-muted">
             {activos} en activo, {tutores.length} en total. Solo los activos se pueden asignar a una reserva.
           </p>
-          {!adding && (
-            <button type="button" className="btn btn-outline-brand btn-sm shrink-0" onClick={() => setAdding(true)}>
-              Añadir tutor
-            </button>
-          )}
+          <button type="button" className="btn btn-outline-brand btn-sm shrink-0" onClick={() => setDialogo("nuevo")}>
+            Añadir tutor
+          </button>
         </div>
       ) : (
         <div className="form-card flex items-start justify-between gap-4">
@@ -217,11 +232,9 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
               {activos} en activo, {tutores.length} en total. El acceso al portal sigue siendo el CIF; los datos del coordinador principal están en «Datos de la empresa».
             </p>
           </div>
-          {!adding && (
-            <button type="button" className="btn btn-primary shrink-0" onClick={() => setAdding(true)}>
-              Añadir tutor
-            </button>
-          )}
+          <button type="button" className="btn btn-primary shrink-0" onClick={() => setDialogo("nuevo")}>
+            Añadir tutor
+          </button>
         </div>
       )}
 
@@ -231,60 +244,6 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
         </p>
       )}
 
-      {adding && (
-        <div className="form-card">
-          <h2 className="form-section-title">Nuevo tutor</h2>
-          <div className="grid gap-x-4 md:grid-cols-2">
-            <div className="field">
-              <label htmlFor="new_tutor_nombre">Nombre</label>
-              <input id="new_tutor_nombre" className="input" value={form.nombre} onChange={(e) => setField(setForm, "nombre", e.target.value)} maxLength={100} placeholder="Ej.: María López" aria-invalid={errors.nombre ? "true" : undefined} />
-            <FieldError message={errors.nombre} />
-              </div>
-            <div className="field">
-              <label htmlFor="new_tutor_dni">DNI / NIE</label>
-              <input id="new_tutor_dni" className="input" value={form.dni} onChange={(e) => setField(setForm, "dni", e.target.value.toUpperCase())} maxLength={15} placeholder="Ej.: 12345678Z" aria-invalid={errors.dni ? "true" : undefined} />
-            <FieldError message={errors.dni} />
-              </div>
-            <div className="field">
-              <label htmlFor="new_tutor_email">Email</label>
-              <input id="new_tutor_email" className="input" type="email" value={form.email} onChange={(e) => setField(setForm, "email", e.target.value)} maxLength={100} placeholder="Ej.: maria@empresa.com" aria-invalid={errors.email ? "true" : undefined} />
-            <FieldError message={errors.email} />
-              </div>
-            <div className="field">
-              <label htmlFor="new_tutor_tel">Teléfono</label>
-              <input id="new_tutor_tel" className="input" value={form.telefono} onChange={(e) => setField(setForm, "telefono", e.target.value)} maxLength={20} placeholder="Ej.: 976 123 456" aria-invalid={errors.telefono ? "true" : undefined} />
-            <FieldError message={errors.telefono} />
-              </div>
-            <div className="field md:col-span-2">
-              <label htmlFor="new_tutor_cargo">Cargo</label>
-              <input id="new_tutor_cargo" className="input" value={form.cargo} onChange={(e) => setField(setForm, "cargo", e.target.value)} maxLength={100} placeholder="Ej.: Responsable de formación" aria-invalid={errors.cargo ? "true" : undefined} />
-            <FieldError message={errors.cargo} />
-              </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setAdding(false);
-                setErrors({});
-                setForm(emptyForm());
-              }}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className={`btn btn-outline-brand btn-sm`}
-              onClick={handleCreate}
-              disabled={submitting}
-            >
-              {submitting ? "Guardando…" : "Guardar"}
-            </button>
-          </div>
-        </div>
-      )}
-
       {tutores.length === 0 && !loadError ? (
         <div className="rounded-lg border border-surface-200 bg-white px-6 py-10 text-center shadow-card">
           <p className="text-sm text-muted">Todavía no hay tutores registrados.</p>
@@ -292,7 +251,6 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {tutores.map((t) => {
-            const isEditing = editingId === t.id_empresa_tutor;
             const activo = Number(t.activo) === 1;
             // The principal coordinator's data changes only through «Editar datos»
             // (reviewed by the centre; staff use the pencil on the card). Staff may
@@ -301,7 +259,6 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
             const puedeEditar = !esCoordinador;
             const puedeActivar = !esCoordinador || staff;
             const enCurso = Number(t.reservas_en_curso) || 0;
-            const total = Number(t.reservas_total) || 0;
 
             return (
               <article
@@ -316,7 +273,7 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                     <p className={`truncate text-base font-semibold ${activo ? "text-charcoal-950" : "text-muted"}`} title={t.nombre || undefined}>
                       {t.nombre}
                     </p>
-                    {!isEditing && t.cargo && <p className="m-0 mt-0.5 truncate text-sm text-muted" title={t.cargo}>{t.cargo}</p>}
+                    {t.cargo && <p className="m-0 mt-0.5 truncate text-sm text-muted" title={t.cargo}>{t.cargo}</p>}
                     {(esCoordinador || !activo) && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {esCoordinador && (
@@ -332,10 +289,15 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                       </div>
                     )}
                   </div>
-                  {!isEditing && (puedeEditar || puedeActivar) && (
+                  {(puedeEditar || puedeActivar) && (
                     <div className="flex shrink-0 flex-wrap gap-2">
                       {puedeEditar && (
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(t)}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setDialogo(t)}
+                          aria-label={`Editar a ${t.nombre}`}
+                        >
                           Editar
                         </button>
                       )}
@@ -366,7 +328,7 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                   )}
                 </div>
 
-                {!isEditing && activo && enCurso > 0 && porQueNo === t.id_empresa_tutor && (
+                {activo && enCurso > 0 && porQueNo === t.id_empresa_tutor && (
                   <div
                     id={`tutor-${t.id_empresa_tutor}-no`}
                     role="alert"
@@ -383,74 +345,22 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                   </div>
                 )}
 
-                {!isEditing && (
-                  <ul className="m-0 mt-4 list-none space-y-1.5 p-0 text-sm text-charcoal-800">
-                    {[
-                      [PiEnvelopeSimpleBold, "Email", t.email, "Sin email"],
-                      [PiPhoneBold, "Teléfono", t.telefono, "Sin teléfono"],
-                      [PiIdentificationCardBold, "DNI/NIE", t.dni, "Sin DNI"],
-                    ].map(([Icon, etiqueta, valor, vacio]) => (
-                      <li key={etiqueta} className="flex min-w-0 items-center gap-2.5">
-                        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400" />
-                        <span className="sr-only">{etiqueta}: </span>
-                        <span className={`min-w-0 truncate ${valor ? "" : "text-muted"}`} title={valor || undefined}>{valor || vacio}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {isEditing && (
-                  <div className="mt-4 border-t border-surface-200 pt-4">
-                    {total > 0 && (
-                      <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                        Tiene {total} {total === 1 ? "reserva" : "reservas"}: el cambio se verá en todas, también en las de otros cursos, y en los documentos que se generen desde ahora (los ya generados no cambian). Si es otra persona, añádela como tutor nuevo.
-                      </p>
-                    )}
-                    <div className="grid gap-x-4 md:grid-cols-2">
-                      <div className="field">
-                        <label htmlFor={`tutor-${t.id_empresa_tutor}-nombre`}>Nombre</label>
-                        <input id={`tutor-${t.id_empresa_tutor}-nombre`} className="input" value={editForm.nombre} onChange={(e) => setField(setEditForm, "nombre", e.target.value)} maxLength={100} placeholder="Ej.: María López" aria-invalid={editErrors.nombre ? "true" : undefined} />
-                      <FieldError message={editErrors.nombre} />
-              </div>
-                      <div className="field">
-                        <label htmlFor={`tutor-${t.id_empresa_tutor}-dni`}>DNI / NIE</label>
-                        <input id={`tutor-${t.id_empresa_tutor}-dni`} className="input" value={editForm.dni} onChange={(e) => setField(setEditForm, "dni", e.target.value.toUpperCase())} maxLength={15} placeholder="Ej.: 12345678Z" aria-invalid={editErrors.dni ? "true" : undefined} />
-                      <FieldError message={editErrors.dni} />
-              </div>
-                      <div className="field">
-                        <label htmlFor={`tutor-${t.id_empresa_tutor}-email`}>Email</label>
-                        <input id={`tutor-${t.id_empresa_tutor}-email`} className="input" type="email" value={editForm.email} onChange={(e) => setField(setEditForm, "email", e.target.value)} maxLength={100} placeholder="Ej.: maria@empresa.com" aria-invalid={editErrors.email ? "true" : undefined} />
-                      <FieldError message={editErrors.email} />
-              </div>
-                      <div className="field">
-                        <label htmlFor={`tutor-${t.id_empresa_tutor}-telefono`}>Teléfono</label>
-                        <input id={`tutor-${t.id_empresa_tutor}-telefono`} className="input" value={editForm.telefono} onChange={(e) => setField(setEditForm, "telefono", e.target.value)} maxLength={20} placeholder="Ej.: 976 123 456" aria-invalid={editErrors.telefono ? "true" : undefined} />
-                      <FieldError message={editErrors.telefono} />
-              </div>
-                      <div className="field md:col-span-2">
-                        <label htmlFor={`tutor-${t.id_empresa_tutor}-cargo`}>Cargo</label>
-                        <input id={`tutor-${t.id_empresa_tutor}-cargo`} className="input" value={editForm.cargo} onChange={(e) => setField(setEditForm, "cargo", e.target.value)} maxLength={100} placeholder="Ej.: Responsable de formación" aria-invalid={editErrors.cargo ? "true" : undefined} />
-                      <FieldError message={editErrors.cargo} />
-              </div>
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingId(null)}>
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-primary btn-sm`}
-                        onClick={handleUpdate}
-                        disabled={submitting}
-                      >
-                        {submitting ? "Guardando…" : "Guardar"}
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <ul className="m-0 mt-4 list-none space-y-1.5 p-0 text-sm text-charcoal-800">
+                  {[
+                    [PiEnvelopeSimpleBold, "Email", t.email, "Sin email"],
+                    [PiPhoneBold, "Teléfono", t.telefono, "Sin teléfono"],
+                    [PiIdentificationCardBold, "DNI/NIE", t.dni, "Sin DNI"],
+                  ].map(([Icon, etiqueta, valor, vacio]) => (
+                    <li key={etiqueta} className="flex min-w-0 items-center gap-2.5">
+                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400" />
+                      <span className="sr-only">{etiqueta}: </span>
+                      <span className={`min-w-0 truncate ${valor ? "" : "text-muted"}`} title={valor || undefined}>{valor || vacio}</span>
+                    </li>
+                  ))}
+                </ul>
                 </div>
 
-                {!isEditing && ((enCurso > 0 && porQueNo !== t.id_empresa_tutor) || esCoordinador) && (
+                {((enCurso > 0 && porQueNo !== t.id_empresa_tutor) || esCoordinador) && (
                   <div className="space-y-0.5 border-t border-surface-200 bg-surface-50 px-5 py-2.5 text-xs leading-5 text-muted">
                     {enCurso > 0 && porQueNo !== t.id_empresa_tutor && (
                       <p className="m-0 font-medium text-charcoal-700">
@@ -470,6 +380,21 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
             );
           })}
         </div>
+      )}
+
+      {dialogo && (
+        <TutorDialog
+          tutor={dialogo === "nuevo" ? null : dialogo}
+          tutores={tutores}
+          url={dialogo === "nuevo" ? base : `/tutores/${dialogo.id_empresa_tutor}`}
+          metodo={dialogo === "nuevo" ? postJSON : patchJSON}
+          onClose={() => setDialogo(null)}
+          onGuardado={async (mensaje) => {
+            setDialogo(null);
+            toast.success(mensaje);
+            await load();
+          }}
+        />
       )}
     </div>
   );
