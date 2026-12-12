@@ -150,9 +150,9 @@ export function ToastProvider({ children }) {
       error: (message) => push("error", message),
       warning: (message) => push("warning", message),
       info: (message) => push("info", message),
-      // A toast with «Deshacer» (8 s, paused while the pointer is over it).
+      // A success toast with «Deshacer» (8 s, paused while the pointer is over it).
       conDeshacer: (message, { onDeshacer, onFin, duracion = 8000 }) =>
-        push("info", message, { accion: { label: "Deshacer", onClick: onDeshacer }, onFin, duracion }),
+        push("success", message, { accion: { label: "Deshacer", onClick: onDeshacer }, onFin, duracion }),
     }),
     [push],
   );

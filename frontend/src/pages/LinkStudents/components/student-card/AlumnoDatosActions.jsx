@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { esConflicto, getJSON, mensajeConflicto, postJSON, putJSON } from "../../../../utils/api.js";
 import AlumnoEditForm, { ALUMNO_SECTIONS, datosToAlumnoForm, payload as alumnoPayload } from "../../../StudentMain/AlumnoEditForm.jsx";
 import { avisoDatosCambiados, fusionarConActual } from "../../../../utils/edicion.js";
-import CambioDiff from "../../../CompanyView/CambioDiff.jsx";
+import CambioPendiente from "../../../../components/CambioPendiente.jsx";
 import EditDialog, { countChanges } from "../../../../components/forms/EditDialog.jsx";
 import MotivoDialog from "../../../../components/ui/MotivoDialog.jsx";
 import InlineNotice from "../../../../components/ui/InlineNotice.jsx";
@@ -25,8 +25,6 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
   const [inicial, setInicial] = useState(null);
   const [errores, setErrores] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [motivo, setMotivo] = useState("");
-  const [motivoError, setMotivoError] = useState("");
   const [conflict, setConflict] = useState(null);
   // A rejection waiting behind its «Deshacer» toast.
   const rechazoEnEspera = useEsperando(cambio?.pending ? `cambio-alumno:${cambio.pending.id_cambio}` : null);
@@ -155,28 +153,20 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
   };
 
   // Sent once the «Deshacer» toast ends (utils/diferido.js).
-  const rechazar = () => {
+  const rechazar = (motivo) => {
     if (!pending) return;
-    if (!motivo.trim()) {
-      setMotivoError("Indica el motivo del rechazo.");
-      return;
-    }
-    setMotivoError("");
-    const enviada = rechazoConDeshacer(toast, {
+    rechazoConDeshacer(toast, {
       clave: `cambio-alumno:${pending.id_cambio}`,
       url: `/solicitudes/alumno/${id}/cambios/${pending.id_cambio}/rechazar`,
-      motivo: motivo.trim(),
+      motivo,
       que: `Petición de cambio de ${r.nombre}`,
       deshecho: "Rechazo deshecho: la petición de cambio sigue pendiente.",
-      hecho: "Petición de cambio rechazada.",
       onHecho: async () => {
-        setMotivo("");
         setConflict(null);
         onUpdated?.();
         await loadCambio();
       },
     });
-    if (enviada) setMotivo("");
   };
 
   // Sent after the «Deshacer» toast ends (utils/cancelarReserva.js).
@@ -197,72 +187,17 @@ const AlumnoDatosActions = ({ r, onUpdated, editSignal = 0, onEditHandled, onEdi
   return (
     <div className="space-y-4">
       {mostrarPendiente && pending && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3">
-          <p className="text-sm font-semibold text-amber-900">El alumno ha pedido corregir sus datos</p>
-          <p className="text-xs text-amber-800">Actual → Solicitado</p>
-          <CambioDiff diff={pending.diff} />
-
-          {conflict && (
-            <div className="rounded-md border border-red-200 bg-white p-3 space-y-2">
-              <p className="text-sm font-semibold text-red-800">{conflict.error}</p>
-              <p className="text-xs text-muted">
-                Alguien del centro ha cambiado estos datos desde que el alumno envió la petición. Si apruebas, se
-                aplicarán los valores solicitados sobre los datos actuales.
-              </p>
-              <ul className="text-xs text-charcoal-700 list-disc pl-4">
-                {(conflict.conflictos || []).map((c) => (
-                  <li key={c.field}>
-                    {c.label}: original «{c.original}» → ahora «{c.actual}» (solicita «{c.solicitado}»)
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
-                disabled={submitting}
-                onClick={() => aprobar(true)}
-              >
-                Aplicar igualmente
-              </button>
-            </div>
-          )}
-
-          {rechazoEnEspera && <p className="m-0 text-sm text-muted">{rechazoEnEspera}</p>}
-          <div hidden={Boolean(rechazoEnEspera)} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={submitting}
-              onClick={() => aprobar(false)}
-            >
-              Aprobar
-            </button>
-            <div className="flex-1">
-              <label htmlFor={`motivo-cambio-alumno-${id}`} className="text-xs font-semibold text-muted">
-                Motivo del rechazo
-              </label>
-              <input
-                id={`motivo-cambio-alumno-${id}`}
-                className="input mt-1"
-                value={motivo}
-                onChange={(e) => {
-                  setMotivo(e.target.value);
-                  if (motivoError) setMotivoError("");
-                }}
-                placeholder="Obligatorio para rechazar"
-              />
-              <InlineNotice tone="error" className="mt-2">{motivoError}</InlineNotice>
-            </div>
-            <button
-              type="button"
-              className="btn btn-danger btn-sm"
-              disabled={submitting}
-              onClick={rechazar}
-            >
-              Rechazar
-            </button>
-          </div>
-        </div>
+        <CambioPendiente
+          titulo="El alumno ha pedido corregir sus datos"
+          diff={pending.diff}
+          conflicto={conflict}
+          explicacion="Alguien del centro ha cambiado estos datos desde que el alumno envió la petición. Si apruebas, se aplicarán los valores solicitados sobre los datos actuales."
+          enEspera={rechazoEnEspera}
+          submitting={submitting}
+          onAprobar={aprobar}
+          onRechazar={rechazar}
+          rechazoDescripcion={`El alumno recibirá el motivo por correo y sus datos seguirán como están.`}
+        />
       )}
 
       <EditDialog

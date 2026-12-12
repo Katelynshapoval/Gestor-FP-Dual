@@ -98,7 +98,6 @@ export default function EstadoSolicitudEmpresa({ empresa, onUpdated }) {
             motivo,
             que: `Solicitud de ${nombre}`,
             deshecho: "Rechazo deshecho: la solicitud sigue pendiente de revisión.",
-            hecho: "Solicitud rechazada.",
             onHecho: refresh,
           });
           setDialog(null);

@@ -125,7 +125,7 @@ const CENTRO = [
     ruta: "/alumnos",
     destino: '[data-tour="lista"]',
     titulo: "Alumnos",
-    texto: "Cada solicitud con sus documentos. Valida el CV y el Anexo DGA y después la solicitud. Validar o rechazar se puede deshacer durante unos segundos.",
+    texto: "Cada solicitud con sus documentos. Valida el CV y el Anexo DGA y después la solicitud. Validar o rechazar se puede deshacer desde el aviso que aparece.",
   },
   {
     ruta: "/empresas",

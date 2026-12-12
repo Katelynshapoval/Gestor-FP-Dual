@@ -1,34 +1,35 @@
 import { esConflicto, mensajeConflicto, postJSON } from "./api.js";
 import { enviarConDeshacer } from "./diferido.js";
 
-// Phase F. Validating or rejecting a document waits behind a «Deshacer» toast
+// Phase F. Validating or rejecting a document shows a success toast with
+// «Deshacer» at once
 // (diferido.js): the request, and the emails it sends (the company validated
 // by its convenio, the rejection notice), go only once the toast has ended.
 
 export const claveDocumento = (idDocumento) => (idDocumento ? `doc:${idDocumento}` : null);
 
-export function validarConDeshacer(toast, { idDocumento, nombre = "El documento", hecho = "Documento validado.", onHecho = null }) {
+const documento = (nombre) => (nombre ? `Documento «${nombre}»` : "Documento");
+
+export function validarConDeshacer(toast, { idDocumento, nombre = null, onHecho = null }) {
   return enviarConDeshacer(toast, {
     clave: claveDocumento(idDocumento),
     url: `/documentos/${idDocumento}/validar`,
-    aviso: `${nombre}: se valida en unos segundos.`,
-    etiqueta: "Se valida en unos segundos…",
+    hecho: `${documento(nombre)} validado correctamente.`,
+    etiqueta: "Validado.",
     deshecho: "Validación deshecha: el documento sigue pendiente de validar.",
-    hecho,
     fallo: "No se pudo validar el documento.",
     onHecho,
   });
 }
 
-export function rechazarConDeshacer(toast, { idDocumento, nombre = "El documento", motivo, hecho = "Documento rechazado.", onHecho = null }) {
+export function rechazarConDeshacer(toast, { idDocumento, nombre = null, motivo, hecho = null, onHecho = null }) {
   return enviarConDeshacer(toast, {
     clave: claveDocumento(idDocumento),
     url: `/documentos/${idDocumento}/rechazar`,
     body: { motivo },
-    aviso: `${nombre}: se rechaza en unos segundos.`,
-    etiqueta: "Se rechaza en unos segundos…",
+    hecho: hecho || `${documento(nombre)} rechazado correctamente.`,
+    etiqueta: "Rechazado.",
     deshecho: "Rechazo deshecho: el documento sigue pendiente de validar.",
-    hecho,
     fallo: "No se pudo rechazar el documento.",
     onHecho,
   });

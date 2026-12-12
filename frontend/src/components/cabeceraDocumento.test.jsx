@@ -156,18 +156,18 @@ describe("document card", () => {
     renderPagina(<DocumentoItem doc={doc({ id_documento: 5, puede_subir: false, puede_revisar: true })} onRefresh={vi.fn()} />);
     // Validating waits behind «Deshacer»: nothing is sent and the buttons give way meanwhile.
     fireEvent.click(screen.getByRole("button", { name: "Validar" }));
-    expect(screen.getByText("Se valida en unos segundos…")).toBeInTheDocument();
+    expect(screen.getByText("Validado.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Validar" })).toBeNull();
     expect(llamadas).toHaveLength(0);
-    await terminarAviso("Calendario: se valida en unos segundos.");
-    expect(await screen.findByText("Documento validado.")).toBeInTheDocument();
+    await terminarAviso("Documento «Calendario» validado correctamente.");
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     fireEvent.click(await screen.findByRole("button", { name: "Rechazar" }));
     const dialogo = await screen.findByRole("dialog");
     fireEvent.change(within(dialogo).getByRole("textbox"), { target: { value: "Ilegible" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: /Rechazar/ }));
     expect(llamadas.some((l) => l.path.endsWith("/rechazar"))).toBe(false);
-    await terminarAviso("Calendario: se rechaza en unos segundos.");
-    expect(await screen.findByText("Documento rechazado.")).toBeInTheDocument();
+    await terminarAviso("Documento «Calendario» rechazado correctamente.");
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     expect(llamadas.find((l) => l.path.endsWith("/rechazar")).body).toEqual({ motivo: "Ilegible" });
   });
 

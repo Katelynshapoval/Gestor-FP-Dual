@@ -156,8 +156,8 @@ describe("staff", () => {
     fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "  CV ilegible " } });
     fireEvent.click(enviar);
     expect(llamadas.some((l) => l.method === "POST")).toBe(false);
-    await terminarAviso("Solicitud de Alumno 1: se rechaza en unos segundos.");
-    expect(await screen.findByText("Solicitud rechazada.")).toBeInTheDocument();
+    await terminarAviso("Solicitud de Alumno 1 rechazada correctamente.");
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     expect(llamadas.find((l) => l.method === "POST").body).toEqual({ motivo: "CV ilegible" });
   });
 
@@ -320,10 +320,10 @@ describe("company", () => {
     fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "Ya no" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
     // Held back behind «Deshacer»: sent when the toast ends.
-    await screen.findByText("Reserva de Alumno 2: se cancela en unos segundos.");
+    await screen.findByText("Reserva de Alumno 2 cancelada correctamente.");
     expect(llamadas.some((l) => l.path === "/reservas/44/cancelar")).toBe(false);
-    await terminarAviso("Reserva de Alumno 2: se cancela en unos segundos.");
-    expect(await screen.findByText("Reserva cancelada.")).toBeInTheDocument();
+    await terminarAviso("Reserva de Alumno 2 cancelada correctamente.");
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     expect(llamadas.find((l) => l.path === "/reservas/44/cancelar").body).toEqual({ motivo: "Ya no" });
   });
 
@@ -340,7 +340,7 @@ describe("company", () => {
     const dialogo = await screen.findByRole("dialog");
     fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "x" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
-    const aviso = (await screen.findByText("Reserva de Alumno 2: se cancela en unos segundos.")).closest(".toast");
+    const aviso = (await screen.findByText("Reserva de Alumno 2 cancelada correctamente.")).closest(".toast");
     fireEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
     expect(await screen.findByText("Cancelación deshecha: la reserva sigue como estaba.")).toBeInTheDocument();
     expect(llamadas.some((l) => l.path === "/reservas/44/cancelar")).toBe(false);
@@ -349,7 +349,7 @@ describe("company", () => {
     const otro = await screen.findByRole("dialog");
     fireEvent.change(within(otro).getByLabelText(/Motivo de la cancelación/), { target: { value: "x" } });
     fireEvent.click(within(otro).getByRole("button", { name: "Cancelar reserva" }));
-    await terminarAviso("Reserva de Alumno 2: se cancela en unos segundos.");
+    await terminarAviso("Reserva de Alumno 2 cancelada correctamente.");
     expect(await screen.findByText("Solo puede cancelar una reserva pendiente propia.")).toBeInTheDocument();
   });
 });

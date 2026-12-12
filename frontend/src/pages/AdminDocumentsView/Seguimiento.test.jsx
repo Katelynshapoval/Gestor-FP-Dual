@@ -71,8 +71,8 @@ test("validate and sign act on that document and reload the list", async () => {
   });
   renderPagina(<Seguimiento />);
   fireEvent.click(await screen.findByRole("button", { name: "Validar" }));
-  await terminarAviso(/se valida en unos segundos/);
-  expect(await screen.findByText("Documento validado correctamente.")).toBeInTheDocument();
+  await terminarAviso(/validado correctamente/);
+  await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
   // Signing goes through the dialog: the centre's image, one confirmation.
   fireEvent.click(await screen.findByRole("button", { name: "Firmar" }));
   const dialogo = await screen.findByRole("dialog", { name: "Firmar Anexo II" });
@@ -95,8 +95,8 @@ test("rejecting needs a reason, which is sent", async () => {
   const dialogo = await screen.findByRole("dialog", { name: "Rechazar CV" });
   fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "Falta la firma" } });
   fireEvent.click(within(dialogo).getByRole("button", { name: "Rechazar documento" }));
-  await terminarAviso("CV: se rechaza en unos segundos.");
-  expect(await screen.findByText("Documento rechazado.")).toBeInTheDocument();
+  await terminarAviso("Documento «CV» rechazado correctamente.");
+  await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
   expect(llamadas.find((l) => l.path.endsWith("/rechazar")).body).toEqual({ motivo: "Falta la firma" });
 });
 
@@ -137,7 +137,7 @@ test("a failed action shows the server's message", async () => {
   });
   renderPagina(<Seguimiento />);
   fireEvent.click(await screen.findByRole("button", { name: "Validar" }));
-  await terminarAviso(/se valida en unos segundos/);
+  await terminarAviso(/validado correctamente/);
   expect(await screen.findByText("Faltan firmas.")).toBeInTheDocument();
 });
 

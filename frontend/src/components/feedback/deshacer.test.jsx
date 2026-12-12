@@ -78,12 +78,12 @@ describe("cancelling a reservation", () => {
     renderPagina(<Boton etiqueta="cancelar" hacer={cancelar} />);
     fireEvent.click(screen.getByRole("button", { name: "cancelar" }));
     fireEvent.click(screen.getByRole("button", { name: "cancelar" }));
-    expect(await screen.findByText("Ya está en marcha: espera unos segundos.")).toBeInTheDocument();
+    expect(await screen.findByText("Ya está hecho. Si quieres revertirlo, pulsa «Deshacer» en el aviso.")).toBeInTheDocument();
     expect(llamadas).toHaveLength(0);
-    await terminarAviso("Reserva de Ana: se cancela en unos segundos.");
-    expect(await screen.findByText("Reserva cancelada correctamente.")).toBeInTheDocument();
+    await terminarAviso("Reserva de Ana cancelada correctamente.");
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     expect(llamadas.map((l) => [l.path, l.body])).toEqual([["/reservas/5/cancelar-admin", { motivo: "Renuncia" }]]);
-    expect(onHecho).toHaveBeenCalled();
+    await waitFor(() => expect(onHecho).toHaveBeenCalled());
   });
 
   test("when the page closes while waiting, it is sent with keepalive", () => {
@@ -104,8 +104,8 @@ describe("validating or rejecting a document", () => {
     renderPagina(<Boton etiqueta="validar" hacer={(t) => validarConDeshacer(t, { idDocumento: 50, nombre: "Anexo II", onHecho })} />);
     fireEvent.click(screen.getByRole("button", { name: "validar" }));
     expect(llamadas).toHaveLength(0);
-    await terminarAviso("Anexo II: se valida en unos segundos.");
-    expect(await screen.findByText("Documento validado correctamente.")).toBeInTheDocument();
+    await terminarAviso("Documento «Anexo II» validado correctamente.");
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     expect(llamadas.map((l) => l.path)).toEqual(["/documentos/50/validar"]);
     await waitFor(() => expect(onHecho).toHaveBeenCalled());
   });
@@ -114,7 +114,7 @@ describe("validating or rejecting a document", () => {
     const { llamadas } = simularApi({});
     renderPagina(<Boton etiqueta="rechazar" hacer={(t) => rechazarConDeshacer(t, { idDocumento: 50, nombre: "CV", motivo: "Ilegible" })} />);
     fireEvent.click(screen.getByRole("button", { name: "rechazar" }));
-    const aviso = screen.getByText("CV: se rechaza en unos segundos.").closest(".toast");
+    const aviso = screen.getByText("Documento «CV» rechazado correctamente.").closest(".toast");
     fireEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
     expect(await screen.findByText("Rechazo deshecho: el documento sigue pendiente de validar.")).toBeInTheDocument();
     window.dispatchEvent(new Event("pagehide"));
@@ -125,7 +125,7 @@ describe("validating or rejecting a document", () => {
     const { llamadas } = simularApi({ "POST /documentos/50/rechazar": { status: 409, body: { error: "Ya lo ha revisado otra persona." } } });
     renderPagina(<Boton etiqueta="rechazar" hacer={(t) => rechazarConDeshacer(t, { idDocumento: 50, nombre: "CV", motivo: "Ilegible" })} />);
     fireEvent.click(screen.getByRole("button", { name: "rechazar" }));
-    await terminarAviso("CV: se rechaza en unos segundos.");
+    await terminarAviso("Documento «CV» rechazado correctamente.");
     expect(await screen.findByText(/Ya lo ha revisado otra persona\. Hemos actualizado/)).toBeInTheDocument();
     expect(llamadas[0].body).toEqual({ motivo: "Ilegible" });
   });

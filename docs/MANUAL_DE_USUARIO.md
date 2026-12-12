@@ -817,7 +817,7 @@ Mientras falte algo, el estado del anexo en «Documentos de la reserva» indica 
 
 Pulsa **«Cancelar reserva»**, escribe el motivo y confirma. El centro puede cancelar reservas pendientes y confirmadas.
 
-Durante unos segundos aparece abajo el aviso «Reserva de …: se cancela en unos segundos» con el botón **«Deshacer»**. Mientras se ve, todavía no se ha cancelado nada ni se ha avisado a nadie: «Deshacer» la deja como estaba. Al desaparecer el aviso (o si lo cierras, o cierras la página) se cancela y se envían los correos.
+Aparece arriba el aviso «Reserva de … cancelada correctamente» con el botón **«Deshacer»**. Mientras se ve, «Deshacer» la deja como estaba y no se avisa a nadie. Los correos se envían cuando el aviso desaparece (o si lo cierras, o cierras la página).
 
 #### Deshacer una confirmación
 
@@ -857,7 +857,7 @@ Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«
 1. En **«Acción pendiente de»** elige **Centro** (o entra desde la tarjeta del Panel).
 2. Abre cada documento con **«Ver»**, compruébalo y pulsa **«Validar»** o **«Rechazar»**.
 
-**Validar y rechazar esperan unos segundos.** Vale para los documentos y también para rechazar una solicitud de alumno o de empresa o una petición de cambio de datos. Al pulsar «Validar» o confirmar un rechazo aparece abajo el aviso «…: se valida en unos segundos» (o «se rechaza») con el botón **«Deshacer»**, y en la fila se lee «Se valida en unos segundos…». Mientras se ve el aviso todavía no ha cambiado nada ni se ha enviado ningún correo: «Deshacer» lo deja como estaba. Al desaparecer (o si lo cierras, o cierras la página) se guarda y se envían los correos; si el servidor no lo admite (por ejemplo, porque faltan firmas), lo dice entonces.
+**Validar y rechazar se pueden deshacer.** Vale para los documentos y también para rechazar una solicitud de alumno o de empresa o una petición de cambio de datos. Al pulsar «Validar» o confirmar un rechazo aparece arriba el aviso «Documento «…» validado correctamente» (o «rechazado») con el botón **«Deshacer»**, y en la fila se lee «Validado.». Mientras se ve el aviso, «Deshacer» lo deja como estaba y no se envía ningún correo. Los correos salen cuando el aviso desaparece (o si lo cierras, o cierras la página); si el servidor no lo admite (por ejemplo, porque faltan firmas), aparece entonces un aviso que lo explica.
 
 **Si validaste por error** y el aviso ya no está, el documento validado tiene **«Retirar validación»**: vuelve a revisión con su archivo y sus firmas, y nadie tiene que subirlo ni firmarlo otra vez. No se puede retirar cuando algo ya depende de esa validación:
 

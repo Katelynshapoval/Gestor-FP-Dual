@@ -87,8 +87,8 @@ test("the convenio is reviewed from its viewer: validate, or reject with a reaso
   fireEvent.click(await screen.findByRole("button", { name: "Ver convenio" }));
   fireEvent.click(await screen.findByRole("button", { name: "Validar convenio" }));
   expect(llamadas.some((l) => l.path === "/documentos/70/validar")).toBe(false);
-  await terminarAviso("El convenio: se valida en unos segundos.");
-  expect(await screen.findByText("Convenio y empresa validados correctamente.")).toBeInTheDocument();
+  await terminarAviso("Documento «Convenio» validado correctamente.");
+  await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
   expect(llamadas.some((l) => l.path === "/documentos/70/validar")).toBe(true);
 
   fireEvent.click(await screen.findByRole("button", { name: "Ver convenio" }));
@@ -96,8 +96,8 @@ test("the convenio is reviewed from its viewer: validate, or reject with a reaso
   const dialogo = await screen.findByRole("dialog", { name: "Rechazar convenio" });
   fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "Falta la firma" } });
   fireEvent.click(within(dialogo).getByRole("button", { name: "Rechazar convenio" }));
-  await terminarAviso("El convenio: se rechaza en unos segundos.");
-  await screen.findByText("Convenio rechazado. La empresa debe subir uno nuevo.");
+  await terminarAviso("Convenio rechazado correctamente. La empresa debe subir uno nuevo.");
+  await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
   expect(llamadas.find((l) => l.path === "/documentos/70/rechazar").body).toEqual({ motivo: "Falta la firma" });
 });
 
@@ -126,19 +126,23 @@ test("change request: approving asks to confirm when the data changed meanwhile"
   expect(llamadas.filter((l) => l.path.endsWith("/aprobar")).map((l) => l.body.confirmar_conflicto)).toEqual([false, true]);
 });
 
-test("change request: rejecting needs a reason", async () => {
+test("change request: the reason is asked only when rejecting, and is required", async () => {
   const { llamadas } = api({ "GET /solicitudes/empresa/11/cambios": CAMBIO, "POST /solicitudes/empresa/11/cambios/4/rechazar": {} });
   renderPagina(<AdminCompanyView />);
   fireEvent.click(await screen.findByRole("button", { name: "Mostrar el detalle de Beta" }));
   await screen.findByText("La empresa ha solicitado cambios");
+  expect(screen.queryByLabelText("Motivo del rechazo")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
-  expect(await screen.findByText("Indica el motivo del rechazo.")).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Motivo del rechazo"), { target: { value: " Datos falsos " } });
-  fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
-  expect(await screen.findByText("Se rechaza en unos segundos…")).toBeInTheDocument();
+  const dialogo = await screen.findByRole("dialog");
+  // Blank or only spaces: the button stays off.
+  fireEvent.change(within(dialogo).getByLabelText("Motivo del rechazo"), { target: { value: "   " } });
+  expect(within(dialogo).getByRole("button", { name: "Rechazar cambios" })).toBeDisabled();
+  fireEvent.change(within(dialogo).getByLabelText("Motivo del rechazo"), { target: { value: " Datos falsos " } });
+  fireEvent.click(within(dialogo).getByRole("button", { name: "Rechazar cambios" }));
+  expect(await screen.findByText("Rechazada.")).toBeInTheDocument();
   expect(llamadas.some((l) => l.path.endsWith("/rechazar"))).toBe(false);
-  await terminarAviso(/se rechaza en unos segundos\./);
-  expect(await screen.findByText("Solicitud de cambio rechazada.")).toBeInTheDocument();
+  await terminarAviso(/rechazada correctamente\./);
+  await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
   expect(llamadas.find((l) => l.path.endsWith("/rechazar")).body).toEqual({ motivo: "Datos falsos" });
 });
 

@@ -4,7 +4,7 @@
 // still direct, raising or adding a ciclo sent to the centre as a request. And the staff state box of a company application
 // (EstadoSolicitudEmpresa): validate only with a validated convenio, reject
 // with a reason, reopen in the active convocatoria only.
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within, waitFor } from "@testing-library/react";
 import EspecialidadCuposEditor from "./EspecialidadCuposEditor.jsx";
 import EstadoSolicitudEmpresa from "../AdminCompanyView/components/EstadoSolicitudEmpresa.jsx";
 import { EspecialidadList } from "../AdminCompanyView/components/CompanyCard.jsx";
@@ -262,10 +262,10 @@ describe("EstadoSolicitudEmpresa", () => {
     expect(dialogo).toHaveTextContent("ACME");
     fireEvent.change(within(dialogo).getByLabelText(/Motivo del rechazo/), { target: { value: "Datos falsos" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Rechazar solicitud" }));
-    expect(screen.getByText("Se rechaza en unos segundos…")).toBeInTheDocument();
+    expect(screen.getByText("Rechazada.")).toBeInTheDocument();
     expect(llamadas).toHaveLength(0);
-    await terminarAviso("Solicitud de ACME: se rechaza en unos segundos.");
-    expect(await screen.findByText("Solicitud rechazada.")).toBeInTheDocument();
+    await terminarAviso("Solicitud de ACME rechazada correctamente.");
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     expect(llamadas[0].body).toEqual({ motivo: "Datos falsos" });
   });
 

@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from "react";
 import { enviarAlSalir, esConflicto, mensajeConflicto, postJSON } from "./api.js";
 
-// Actions with «Deshacer» (phase F). Nothing is sent at first: a toast says the
-// action will happen and offers «Deshacer». The request, and with it any email
-// it triggers, goes only when the toast ends: when its time is up, when it is
-// closed, or when the page closes (keepalive request). «Deshacer» simply never
-// sends it, so nobody is ever told about something that was taken back.
-// While it waits, the screen shows `etiqueta` in place of the action's buttons.
+// Actions with «Deshacer» (phase F). For the person it is done at once: a
+// success toast says so («CV validado correctamente.») and offers «Deshacer».
+// The request, and with it any email it triggers, goes only when the toast
+// ends: when its time is up, when it is closed, or when the page closes
+// (keepalive request). «Deshacer» simply never sends it, so nobody is ever
+// told about something that was taken back. While it waits, the screen shows
+// `etiqueta` in place of the action's buttons. A second toast appears only if
+// the request then fails.
 
 const enEspera = new Map(); // clave → etiqueta
 const avisos = new Set();
@@ -19,9 +21,9 @@ const suscribir = (fn) => {
 export const esperando = (clave) => (clave == null ? null : enEspera.get(clave) ?? null);
 export const useEsperando = (clave) => useSyncExternalStore(suscribir, () => esperando(clave));
 
-export function enviarConDeshacer(toast, { clave, url, body = {}, aviso, etiqueta, deshecho, hecho, fallo, onHecho = null, duracion = 8000 }) {
+export function enviarConDeshacer(toast, { clave, url, body = {}, hecho, etiqueta, deshecho, fallo, onHecho = null, duracion = 8000 }) {
   if (enEspera.has(clave)) {
-    toast.info("Ya está en marcha: espera unos segundos.");
+    toast.info("Ya está hecho. Si quieres revertirlo, pulsa «Deshacer» en el aviso.");
     return false;
   }
   enEspera.set(clave, etiqueta);
@@ -30,7 +32,7 @@ export function enviarConDeshacer(toast, { clave, url, body = {}, aviso, etiquet
     enEspera.delete(clave);
     avisar();
   };
-  toast.conDeshacer(aviso, {
+  toast.conDeshacer(hecho, {
     duracion,
     onDeshacer: () => {
       soltar();
@@ -43,8 +45,7 @@ export function enviarConDeshacer(toast, { clave, url, body = {}, aviso, etiquet
         return;
       }
       try {
-        const res = await postJSON(url, body);
-        toast.success(res?.message || hecho);
+        await postJSON(url, body);
       } catch (err) {
         if (esConflicto(err)) toast.warning(mensajeConflicto(err));
         else toast.error(err.message || fallo);
@@ -62,10 +63,9 @@ export function rechazoConDeshacer(toast, { clave, url, motivo, que, deshecho, h
     clave,
     url,
     body: { motivo },
-    aviso: `${que}: se rechaza en unos segundos.`,
-    etiqueta: "Se rechaza en unos segundos…",
+    hecho: hecho || `${que} rechazada correctamente.`,
+    etiqueta: "Rechazada.",
     deshecho,
-    hecho,
     fallo: "No se pudo rechazar.",
     onHecho,
   });

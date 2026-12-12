@@ -5,11 +5,10 @@ import CompanyEditForm, {
   COMPANY_SECTIONS,
   datosToForm,
 } from "../../CompanyView/CompanyEditForm.jsx";
-import CambioDiff from "../../CompanyView/CambioDiff.jsx";
 import { useToast } from "../../../components/feedback/ToastProvider.jsx";
-import InlineNotice from "../../../components/ui/InlineNotice.jsx";
 import { rechazoConDeshacer, useEsperando } from "../../../utils/diferido.js";
 import EditDialog, { countChanges } from "../../../components/forms/EditDialog.jsx";
+import CambioPendiente from "../../../components/CambioPendiente.jsx";
 
 const EmpresaDatosActions = ({
   empresa,
@@ -27,11 +26,9 @@ const EmpresaDatosActions = ({
   const [form, setForm] = useState(null);
   const [inicial, setInicial] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [motivo, setMotivo] = useState("");
   const [conflict, setConflict] = useState(null);
   // A rejection waiting behind its «Deshacer» toast.
   const rechazoEnEspera = useEsperando(cambio?.pending ? `cambio-empresa:${cambio.pending.id_cambio}` : null);
-  const [motivoError, setMotivoError] = useState("");
 
   const loadCambio = async () => {
     try {
@@ -51,7 +48,6 @@ const EmpresaDatosActions = ({
   const pending = cambio?.pending;
 
   const startEdit = async () => {
-    setMotivoError("");
     setConflict(null);
 
     try {
@@ -147,105 +143,36 @@ const EmpresaDatosActions = ({
   };
 
   // Sent once the «Deshacer» toast ends (utils/diferido.js).
-  const rechazar = () => {
+  const rechazar = (motivo) => {
     if (!pending) return;
-    if (!motivo.trim()) {
-      setMotivoError("Indica el motivo del rechazo.");
-      return;
-    }
-    setMotivoError("");
-    const enviada = rechazoConDeshacer(toast, {
+    rechazoConDeshacer(toast, {
       clave: `cambio-empresa:${pending.id_cambio}`,
       url: `/solicitudes/empresa/${id}/cambios/${pending.id_cambio}/rechazar`,
-      motivo: motivo.trim(),
+      motivo,
       que: `Petición de cambio de ${empresa.razonSocial || empresa.empresa || "la empresa"}`,
       deshecho: "Rechazo deshecho: la petición de cambio sigue pendiente.",
-      hecho: "Solicitud de cambio rechazada.",
       onHecho: async () => {
-        setMotivo("");
         setConflict(null);
         onUpdated?.();
         await loadCambio();
       },
     });
-    if (enviada) setMotivo("");
   };
 
   return (
     <div className="space-y-4">
       {mostrarPendiente && pending && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3">
-          <p className="text-sm font-semibold text-amber-900">
-            La empresa ha solicitado cambios
-          </p>
-          <p className="text-xs text-amber-800">Actual → Solicitado</p>
-          <CambioDiff diff={pending.diff} />
-
-          {conflict && (
-            <div className="rounded-md border border-red-200 bg-white p-3 space-y-2">
-              <p className="text-sm font-semibold text-red-800">
-                {conflict.error}
-              </p>
-              <p className="text-xs text-muted">
-                Los datos vigentes han cambiado desde que la empresa envió la
-                solicitud. Si apruebas, se aplicarán los valores solicitados
-                sobre los datos actuales.
-              </p>
-              <ul className="text-xs text-charcoal-700 list-disc pl-4">
-                {(conflict.conflictos || []).map((c) => (
-                  <li key={c.field}>
-                    {c.label}: original «{c.original || "—"}» → ahora «
-                    {c.actual || "—"}» (solicita «{c.solicitado || "—"}»)
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
-                disabled={submitting}
-                onClick={() => aprobar(true)}
-              >
-                Aplicar igualmente
-              </button>
-            </div>
-          )}
-
-          {rechazoEnEspera && <p className="m-0 text-sm text-muted">{rechazoEnEspera}</p>}
-          <div hidden={Boolean(rechazoEnEspera)} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={submitting}
-              onClick={() => aprobar(false)}
-            >
-              Aprobar
-            </button>
-            <div className="flex-1">
-              <label htmlFor={`motivo-cambio-${empresa.id_solicitud_empresa}`} className="text-xs font-semibold text-muted">
-                Motivo del rechazo
-              </label>
-              <input
-                id={`motivo-cambio-${empresa.id_solicitud_empresa}`}
-                className="input mt-1"
-                value={motivo}
-                onChange={(e) => {
-                  setMotivo(e.target.value);
-                  if (motivoError) setMotivoError("");
-                }}
-                placeholder="Obligatorio para rechazar"
-              />
-              <InlineNotice tone="error" className="mt-2">{motivoError}</InlineNotice>
-            </div>
-            <button
-              type="button"
-              className="btn btn-danger btn-sm"
-              disabled={submitting}
-              onClick={rechazar}
-            >
-              Rechazar
-            </button>
-          </div>
-        </div>
+        <CambioPendiente
+          titulo="La empresa ha solicitado cambios"
+          diff={pending.diff}
+          conflicto={conflict}
+          explicacion="Los datos vigentes han cambiado desde que la empresa envió la solicitud. Si apruebas, se aplicarán los valores solicitados sobre los datos actuales."
+          enEspera={rechazoEnEspera}
+          submitting={submitting}
+          onAprobar={aprobar}
+          onRechazar={rechazar}
+          rechazoDescripcion={`La empresa recibirá el motivo por correo y sus datos seguirán como están.`}
+        />
       )}
 
       <EditDialog

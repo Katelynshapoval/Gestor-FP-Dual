@@ -87,7 +87,7 @@ describe("staff", () => {
     });
     // Nothing goes until the «Deshacer» toast ends.
     expect(llamadas.filter((l) => l.path.endsWith("/rechazar"))).toHaveLength(0);
-    await act(() => terminarAviso("Solicitud de Ana: se rechaza en unos segundos."));
+    await act(() => terminarAviso("Solicitud de Ana rechazada correctamente."));
     await waitFor(() => expect(llamadas.filter((l) => l.path === "/solicitudes/alumno")).toHaveLength(3));
     await act(() => result.current.reopenSolicitud(3, ""));
     await act(() => result.current.adminReserve(3, 5));
@@ -179,7 +179,7 @@ describe("company", () => {
     // A refusal is thrown so the booking dialog keeps it on screen.
     await act(() => expect(result.current.reserveStudent(9, 5, 2)).rejects.toThrow("Tipo de contrato no válido."));
     await act(() => result.current.cancelReservation(8, "Ya no"));
-    await act(() => terminarAviso("La reserva: se cancela en unos segundos."));
+    await act(() => terminarAviso("Reserva cancelada correctamente."));
     await waitFor(() => expect(llamadas.some((l) => l.path === "/reservas/8/cancelar")).toBe(true));
     const posts = llamadas.filter((l) => l.method === "POST");
     expect(posts.map((p) => [p.path, p.body])).toEqual([
@@ -229,7 +229,7 @@ describe("someone else got there first (409)", () => {
     const { result } = montar();
     await waitFor(() => expect(result.current.status).toBe("ready"));
     await act(() => result.current.cancelReservation(8, "Ya no"));
-    await act(() => terminarAviso("La reserva: se cancela en unos segundos."));
+    await act(() => terminarAviso("Reserva cancelada correctamente."));
     expect(await screen.findByText(/El centro acaba de confirmar esta reserva\. Hemos actualizado/)).toBeInTheDocument();
     await waitFor(() => expect(llamadas.filter((l) => l.path === "/alumnos/disponibles").length).toBe(2));
   });

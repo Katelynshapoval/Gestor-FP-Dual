@@ -329,7 +329,7 @@ describe("panel", () => {
     const dialogo = await screen.findByRole("dialog", { name: "Cancelar reserva" });
     fireEvent.change(within(dialogo).getByLabelText(/Motivo de la cancelación/), { target: { value: "Renuncia" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
-    await terminarAviso(/se cancela en unos segundos/);
+    await terminarAviso(/cancelada correctamente/);
     expect(await screen.findByText(/El centro acaba de confirmar esta reserva\. Hemos actualizado/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cancelar reserva" })).toBeNull());
     await waitFor(() => expect(llamadas.filter((l) => l.path === "/reservas").length).toBe(2));
@@ -352,8 +352,8 @@ describe("panel", () => {
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar reserva" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cancelar reserva" })).toBeNull());
     expect(llamadas.some((l) => l.path === "/reservas/1/cancelar")).toBe(false);
-    await terminarAviso(/se cancela en unos segundos/);
-    expect(await screen.findByText("Reserva cancelada.")).toBeInTheDocument();
+    await terminarAviso(/cancelada correctamente/);
+    await waitFor(() => expect(llamadas.some((l) => l.method === "POST")).toBe(true));
     expect(llamadas.find((l) => l.path === "/reservas/1/cancelar").body).toEqual({ motivo: "Renuncia" });
   });
 

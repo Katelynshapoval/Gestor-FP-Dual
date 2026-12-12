@@ -111,14 +111,14 @@ const AdminCompanyView = () => {
   // Sent once the «Deshacer» toast ends, with the email that tells the company
   // it is validated (utils/diferido.js). Missing signatures come back then.
   const handleValidateConvenio = () => {
-    validarConDeshacer(toast, { idDocumento: viewingConvenio.id_documento_convenio, nombre: "El convenio", hecho: "Convenio validado.", onHecho: fetchCompanies });
+    validarConDeshacer(toast, { idDocumento: viewingConvenio.id_documento_convenio, nombre: "Convenio", onHecho: fetchCompanies });
     setViewingConvenio(null);
   };
 
   // WF-7: the convenio can be rejected from its viewer. The company application
   // itself is not changed (decision D6 is still open).
   const handleRejectConvenio = (motivo) => {
-    rechazarConDeshacer(toast, { idDocumento: viewingConvenio.id_documento_convenio, nombre: "El convenio", motivo, hecho: "Convenio rechazado. La empresa debe subir uno nuevo.", onHecho: fetchCompanies });
+    rechazarConDeshacer(toast, { idDocumento: viewingConvenio.id_documento_convenio, nombre: "Convenio", motivo, hecho: "Convenio rechazado correctamente. La empresa debe subir uno nuevo.", onHecho: fetchCompanies });
     setRejectingConvenio(false);
     setViewingConvenio(null);
   };
