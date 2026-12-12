@@ -167,6 +167,7 @@ function Foco({ recorrido, onSalir }) {
   const dialogo = useRef(null);
   const siguienteRef = useRef(null);
   const ultimoRect = useRef(null);
+  const hueco = useRef(null);
   const tituloId = useId();
   const textoId = useId();
   const quieto = reducirMovimiento();
@@ -178,18 +179,21 @@ function Foco({ recorrido, onSalir }) {
   // space is kept, so nothing shifts sideways.
   useEffect(() => {
     const html = document.documentElement;
-    // Room under the page, so an element at its very end can still be
-    // brought up to where the guide shows it.
     const antes = [html.style.overflow, html.style.scrollbarGutter];
     html.style.scrollbarGutter = "stable";
     html.style.overflow = "hidden";
-    const hueco = document.createElement("div");
-    hueco.setAttribute("aria-hidden", "true");
-    hueco.style.height = "70vh";
-    document.body.appendChild(hueco);
+    // Room under the page, only on the steps whose element would not fit
+    // otherwise (step 3 sizes it); 0 the rest of the time, so the page never
+    // shows an empty strip below its footer.
+    const div = document.createElement("div");
+    div.setAttribute("aria-hidden", "true");
+    div.style.height = "0px";
+    document.body.appendChild(div);
+    hueco.current = div;
     return () => {
       [html.style.overflow, html.style.scrollbarGutter] = antes;
-      hueco.remove();
+      div.remove();
+      hueco.current = null;
     };
   }, []);
 
@@ -308,15 +312,31 @@ function Foco({ recorrido, onSalir }) {
               destinoY = r.top - (arriba + Math.max(0, (sitio - bloque) / 2) + texto);
             }
             // Where the page can really go: the element may end up lower than
-            // planned (near the top of its page); then less of it fits.
-            const maxY = document.documentElement.scrollHeight - window.innerHeight;
-            const yFinal = limitar(window.scrollY + destinoY, 0, maxY);
+            // planned (near the end or the top of its page). Near the end it
+            // sits as low as the page allows if it and its text still fit;
+            // only otherwise is room added under the page, just enough.
+            const texto = (dialogo.current?.offsetHeight || (esMovil() ? 260 : 220)) + HUECO + SEPARACION;
+            const cabe = (top) => (esMovil()
+              ? top + alto <= window.innerHeight - (dialogo.current?.offsetHeight || 260) - HUECO - 8
+              : top - texto >= arriba - 1 && top + alto <= window.innerHeight - MARGEN);
+            const div = hueco.current;
+            const base = document.documentElement.scrollHeight - (div?.offsetHeight || 0);
+            const maxBase = Math.max(0, base - window.innerHeight);
+            const yIdeal = Math.max(0, window.scrollY + destinoY);
+            const extra = yIdeal > maxBase && !cabe(r.top - (maxBase - window.scrollY)) ? Math.ceil(yIdeal - maxBase) : 0;
+            if (div) {
+              // Never shorter than where the page is now while it glides
+              // there, so it does not jump; trimmed once it has arrived.
+              const ahora = Math.max(0, Math.ceil(window.scrollY + window.innerHeight - base));
+              div.style.height = `${Math.max(extra, ahora)}px`;
+              if (ahora > extra) setTimeout(() => { if (hueco.current === div) div.style.height = `${extra}px`; }, quieto ? 0 : 1500);
+            }
+            const yFinal = limitar(yIdeal, 0, maxBase + extra);
             const topFinal = r.top - (yFinal - window.scrollY);
             if (esMovil()) {
               const pie = window.innerHeight - (dialogo.current?.offsetHeight || 260) - HUECO - 8;
               alto = Math.min(alto, alturaQueCabe(el, pie - topFinal));
             } else {
-              const texto = (dialogo.current?.offsetHeight || 220) + HUECO + SEPARACION;
               // No room for the text above: it goes below, under the part shown.
               if (topFinal - texto < arriba - 1) alto = Math.min(alto, alturaQueCabe(el, window.innerHeight - MARGEN - texto - topFinal));
             }
@@ -597,13 +617,13 @@ function Foco({ recorrido, onSalir }) {
 
         <div className={`flex items-center justify-between gap-2 ${amplio ? "ml-auto" : "px-5 pb-4 pt-2"}`}>
           <p className={`m-0 hidden items-center gap-1 text-xs text-muted ${amplio ? "" : "sm:flex"}`} aria-hidden="true">
-            <kbd className="rounded border border-surface-200 bg-surface-50 px-1 font-sans">
-              <PiArrowLeftBold className="inline h-3 w-3" />
+            <kbd className="inline-flex h-5 w-5 items-center justify-center rounded border border-surface-200 bg-surface-50 font-sans leading-none">
+              <PiArrowLeftBold className="h-3 w-3" />
             </kbd>
-            <kbd className="rounded border border-surface-200 bg-surface-50 px-1 font-sans">
-              <PiArrowRightBold className="inline h-3 w-3" />
+            <kbd className="inline-flex h-5 w-5 items-center justify-center rounded border border-surface-200 bg-surface-50 font-sans leading-none">
+              <PiArrowRightBold className="h-3 w-3" />
             </kbd>
-            para moverte
+            <span className="ml-0.5 leading-5">para moverte</span>
           </p>
           <div className="ml-auto flex gap-2">
             {i > 0 && (

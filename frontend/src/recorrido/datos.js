@@ -68,7 +68,8 @@ function doc({ clave, nombre, ambito, estado, alumno, empresa, reserva, firmas =
     motivo: null,
     accion_pendiente: null,
     accion_pendiente_de: accionDe,
-    requiere_accion_actual: false,
+    // As the API derives it: the viewer's turn when they can sign or upload.
+    requiere_accion_actual: Boolean(extra.puede_firmar || extra.puede_subir),
     falta_plantilla: false,
     responsable: ambito === "EMPRESA" ? "EMPRESA" : ambito === "ALUMNO" ? "ALUMNO" : "CENTRO",
     responsable_label: ambito === "EMPRESA" ? "Empresa" : ambito === "ALUMNO" ? "Alumno" : "Centro",
