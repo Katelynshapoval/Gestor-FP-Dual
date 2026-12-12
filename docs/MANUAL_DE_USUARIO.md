@@ -725,6 +725,8 @@ Los mismos tutores que la empresa ve en su portal ([Tutores](#empresa-tutores)),
 - No puede haber dos tutores con el mismo email en una empresa. Si ya existe (aunque esté desactivado), el aviso lo dice: reactívalo o edítalo.
 - Al editar un tutor con reservas, el cambio se ve en todas ellas, también en las de otros cursos, y en los documentos que se generen desde entonces. Si es otra persona, añádela como tutor nuevo.
 - El **coordinador principal** también es tutor. Se puede desactivar como tutor, pero sus datos se cambian en «Información» con el lápiz, que conserva los datos de los cursos anteriores.
+- Para que **otro tutor pase a ser el coordinador principal**, pulsa «Hacer coordinador principal» en su tarjeta: el cambio es inmediato. Necesita estar activo y tener email y DNI/NIE. El anterior sigue como tutor normal (ya se puede editar o desactivar) y la cuenta de la empresa pasa a mostrar el nombre del nuevo; se entra igual, con el CIF. Los cursos anteriores conservan el coordinador que tenían. Si la empresa lo había pedido, su petición queda resuelta.
+- Cuando es la **empresa** quien lo pide, aparece en sus cambios pendientes como «Coordinador principal: actual → nuevo» y se aplica al aprobarlos.
 
 #### Pestaña «Cuenta» de la empresa
 
@@ -1145,7 +1147,7 @@ Si el centro la rechaza, verás **«Solicitud de cambios rechazada»** con el mo
 
 - El **CIF no se puede cambiar**: es el identificador de acceso.
 - Solo se pueden pedir cambios sobre la convocatoria activa.
-- Para cambiar al **coordinador principal** se usa también «Editar datos».
+- Para corregir los datos del **coordinador principal** se usa también «Editar datos». Para que **otra persona** sea el coordinador principal, hacedla tutor y pulsad «Hacer coordinador principal» en «Tutores».
 
 <a id="empresa-plazas"></a>
 
@@ -1184,6 +1186,8 @@ En la pestaña **«Tutores»** gestionáis a las personas que tutelan a los alum
 - No puede haber dos tutores con el mismo email.
 
 El **coordinador principal** aparece marcado y no se edita aquí: sus datos se cambian con «Editar datos» en «Datos de la empresa», y el centro revisa el cambio. El acceso al portal sigue siendo con el CIF.
+
+Para que **otro tutor sea el coordinador principal**, pulsa «Hacer coordinador principal» en su tarjeta (tiene que estar activo y tener email y DNI/NIE). La petición va al centro junto con vuestros otros cambios pendientes; mientras la revisa, la tarjeta muestra «Coordinador principal: pendiente del centro». Cuando la aprueba, esa persona recibe los avisos del portal y su nombre aparece en la cuenta; el anterior sigue como tutor normal y ya podéis editarlo o desactivarlo.
 
 ![Pestaña Tutores con la lista de tutores y el botón Añadir tutor](manual/imagenes/portal-empresa-tutores.png)
 _Pestaña «Tutores»._

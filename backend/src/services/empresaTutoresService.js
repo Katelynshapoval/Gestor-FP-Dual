@@ -6,6 +6,14 @@ const {
   normalizeDni,
 } = require('../helpers/dbHelpers');
 const { recordEvent } = require('./auditLog');
+const coordinadorEmpresa = require('./coordinadorEmpresa');
+const cambiosEmpresa = require('./solicitudEmpresaCambiosService');
+
+// The company's principal coordinator now: the one of its latest application.
+// After a change, the previous one is an ordinary tutor (earlier years keep
+// pointing at them).
+const COORDINADOR_ACTUAL = (alias) => `(SELECT se_cur.id_coordinador_empresa FROM dual_solicitudes_empresa se_cur
+      WHERE se_cur.id_empresa = ${alias}.id_empresa ORDER BY se_cur.id_solicitud_empresa DESC LIMIT 1)`;
 
 function parseId(value) {
   const n = parseInt(value, 10);
@@ -60,11 +68,12 @@ function tutorSelectSql(whereSql) {
       c.email,
       c.telefono,
       c.cargo,
+      (t.id_contacto <=> ${COORDINADOR_ACTUAL('t')}) AS es_coordinador,
       EXISTS (
-        SELECT 1 FROM dual_solicitudes_empresa se_coord
-         WHERE se_coord.id_empresa = t.id_empresa
-           AND se_coord.id_coordinador_empresa = t.id_contacto
-      ) AS es_coordinador,
+        SELECT 1 FROM dual_empresa_cambios ec
+         WHERE ec.id_empresa = t.id_empresa AND ec.estado = 'PENDIENTE'
+           AND CAST(JSON_UNQUOTE(JSON_EXTRACT(ec.payload, '$.proposed.coordinador.id_empresa_tutor')) AS UNSIGNED) = t.id_empresa_tutor
+      ) AS coordinador_pendiente,
       (SELECT COUNT(*) ${RESERVAS_EN_CURSO_JOINS}
         WHERE ${RESERVAS_EN_CURSO_WHERE}
           AND r_ac.id_empresa_tutor = t.id_empresa_tutor) AS reservas_en_curso,
@@ -186,7 +195,8 @@ async function isCoordinadorDeEmpresa(conn, idContacto, idEmpresa) {
   const [rows] = await conn.query(
     `SELECT 1 AS es
        FROM dual_solicitudes_empresa
-      WHERE id_empresa = ? AND id_coordinador_empresa = ?
+      WHERE id_solicitud_empresa = (SELECT MAX(id_solicitud_empresa) FROM dual_solicitudes_empresa WHERE id_empresa = ?)
+        AND id_coordinador_empresa = ?
       LIMIT 1`,
     [idEmpresa, idContacto]
   );
@@ -678,3 +688,51 @@ exports.assignToReserva = async function (req, res) {
   }
 };
 
+
+// POST /tutores/:id/coordinador — one of the company's tutors as principal
+// coordinator. Staff change it at once; a company's request goes to the
+// centre with its other pending changes (coordinadorEmpresa.js).
+exports.hacerCoordinador = async function (req, res) {
+  const idTutor = parseId(req.params.id);
+  if (!idTutor) return res.status(400).json({ error: 'Identificador de tutor no válido.' });
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query(
+      'SELECT id_empresa_tutor, id_empresa FROM dual_empresa_tutores WHERE id_empresa_tutor = ?',
+      [idTutor]
+    );
+    const tutor = rows[0];
+    if (!tutor) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Tutor no encontrado.' });
+    }
+    const { error } = await resolveOwnedEmpresaId(req, tutor.id_empresa);
+    if (error) {
+      await conn.rollback();
+      return res.status(error.status).json({ error: error.message });
+    }
+    const sol = await coordinadorEmpresa.solicitudActiva(conn, tutor.id_empresa);
+
+    if (req.user.rol === 'EMPRESA') {
+      const nombre = await cambiosEmpresa.pedirCoordinador(conn, sol.id_solicitud_empresa, tutor.id_empresa, idTutor, req.user);
+      await conn.commit();
+      return res.status(202).json({
+        message: `Petición enviada al centro. Cuando la apruebe, ${nombre} será el coordinador principal.`,
+        pendiente: true,
+      });
+    }
+
+    const nombre = await coordinadorEmpresa.aplicar(conn, sol.id_solicitud_empresa, idTutor, req.user);
+    await cambiosEmpresa.quitarCoordinadorPendiente(conn, sol.id_solicitud_empresa);
+    await conn.commit();
+    return res.json({ message: `${nombre} es ahora el coordinador principal.`, pendiente: false });
+  } catch (err) {
+    await conn.rollback();
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    return sendSqlError(res, err);
+  } finally {
+    conn.release();
+  }
+};

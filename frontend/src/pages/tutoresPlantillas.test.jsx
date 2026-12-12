@@ -92,6 +92,42 @@ describe("tutors", () => {
     expect(llamadas.find((l) => l.method === "PATCH").body).toEqual({ nombre: "Pepe", dni: "12345678Z", email: "p@acme.test", telefono: "611222333", cargo: "Jefe de taller" });
   });
 
+  test("a company asks the centre to make a tutor principal coordinator; while it waits, the badge shows and nobody else can be asked", async () => {
+    let lista = TUTORES;
+    const { llamadas } = simularApi({
+      "GET /tutores/empresa": () => lista,
+      "POST /tutores/2/coordinador": () => {
+        lista = TUTORES.map((t) => (t.id_empresa_tutor === 2 ? { ...t, coordinador_pendiente: 1 } : t));
+        return { status: 202, body: { message: "Petición enviada al centro. Cuando la apruebe, Pepe será el coordinador principal.", pendiente: true } };
+      },
+    });
+    renderPagina(<TutoresEmpresa />);
+    expect(screen.queryByRole("button", { name: "Hacer a Luis coordinador principal" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Hacer a Pepe coordinador principal" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo).toHaveTextContent("El centro tiene que aprobarlo");
+    expect(dialogo).toHaveTextContent("Luis seguirá como tutor.");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Enviar al centro" }));
+    expect(await screen.findByText(/Cuando la apruebe, Pepe será el coordinador principal/)).toBeInTheDocument();
+    expect(llamadas.some((l) => l.method === "POST" && l.path === "/tutores/2/coordinador")).toBe(true);
+    expect(await screen.findByText("Coordinador principal: pendiente del centro")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /coordinador principal$/ })).toBeNull();
+  });
+
+  test("staff make a tutor principal coordinator at once", async () => {
+    const { llamadas } = simularApi({
+      "GET /tutores/empresa/100": TUTORES,
+      "POST /tutores/2/coordinador": { message: "Pepe es ahora el coordinador principal.", pendiente: false },
+    });
+    renderPagina(<TutoresEmpresa idEmpresa={100} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Hacer a Pepe coordinador principal" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo).toHaveTextContent("Desde ahora recibirá los avisos");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Hacer coordinador principal" }));
+    expect(await screen.findByText("Pepe es ahora el coordinador principal.")).toBeInTheDocument();
+    expect(llamadas.filter((l) => l.path === "/tutores/empresa/100").length).toBe(2);
+  });
+
   test("deactivating asks first", async () => {
     const { llamadas } = simularApi({ "GET /tutores/empresa": TUTORES, "POST /tutores/2/desactivar": {} });
     renderPagina(<TutoresEmpresa />);

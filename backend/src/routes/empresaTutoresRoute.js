@@ -52,6 +52,14 @@ router.post(
   asyncHandler(svc.activate)
 );
 
+// Principal coordinator: staff change it, a company asks for it (approved by the centre)
+router.post(
+  '/tutores/:id/coordinador',
+  requireAuth,
+  requireRole('ADMINISTRADOR', 'COORDINADOR', 'EMPRESA'),
+  asyncHandler(svc.hacerCoordinador)
+);
+
 // Assign / clear tutor on a reservation
 router.patch(
   '/reservas/:id/tutor',

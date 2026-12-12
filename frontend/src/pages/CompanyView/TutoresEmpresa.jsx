@@ -186,6 +186,32 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
     }
   };
 
+  // Staff change the principal coordinator at once; a company asks and the
+  // centre approves it with its other pending changes.
+  const handleCoordinador = async (t, actual) => {
+    const sigue = actual ? ` ${actual} seguirá como tutor.` : "";
+    const accepted = await confirm({
+      title: `¿Hacer a ${t.nombre} coordinador principal?`,
+      message: staff
+        ? `Desde ahora recibirá los avisos del portal y su nombre aparecerá en la cuenta de la empresa.${sigue}`
+        : `El centro tiene que aprobarlo. Cuando lo apruebe, recibirá los avisos del portal y su nombre aparecerá en la cuenta de la empresa.${sigue}`,
+      confirmLabel: staff ? "Hacer coordinador principal" : "Enviar al centro",
+      tone: "primary",
+    });
+    if (!accepted) return;
+    setSubmitting(true);
+    try {
+      const data = await postJSON(`/tutores/${t.id_empresa_tutor}/coordinador`, {});
+      toast.success(data?.message || (staff ? "Coordinador principal cambiado." : "Petición enviada al centro."));
+      await load();
+    } catch (err) {
+      toast.error(err.message || "No se pudo cambiar el coordinador principal.");
+      await load();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleActivate = async (t) => {
     if (submitting) return;
     setSubmitting(true);
@@ -201,6 +227,8 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
   };
 
   const activos = tutores.filter((t) => Number(t.activo) === 1).length;
+  const coordinadorActual = tutores.find((t) => Number(t.es_coordinador) === 1)?.nombre || "";
+  const hayPeticion = tutores.some((t) => Number(t.coordinador_pendiente) === 1);
 
   if (loading) {
     return (
@@ -228,7 +256,7 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
           <div className="min-w-0 flex-1">
             <h2 className="form-section-title mb-1">Tutores</h2>
             <p className="text-sm text-muted">
-              {activos} en activo, {tutores.length} en total. El acceso al portal sigue siendo el CIF; los datos del coordinador principal están en «Datos de la empresa».
+              {activos} en activo, {tutores.length} en total. El acceso al portal sigue siendo el CIF. Para cambiar de coordinador principal, pulsa «Hacer coordinador principal» en otro tutor: el centro lo aprueba.
             </p>
           </div>
           <button type="button" className="btn btn-primary shrink-0" onClick={() => setDialogo("nuevo")}>
@@ -258,6 +286,9 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
             const puedeEditar = !esCoordinador;
             const puedeActivar = !esCoordinador || staff;
             const enCurso = Number(t.reservas_en_curso) || 0;
+            const pendiente = Number(t.coordinador_pendiente) === 1;
+            // Only one request at a time: while one waits, the others wait too.
+            const puedeAscender = activo && !esCoordinador && !pendiente && !(hayPeticion && !staff);
 
             return (
               <article
@@ -267,65 +298,94 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                 }`}
               >
                 <div className="flex-1 p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className={`truncate text-base font-semibold ${activo ? "text-charcoal-950" : "text-muted"}`} title={t.nombre || undefined}>
-                      {t.nombre}
-                    </p>
-                    {t.cargo && <p className="m-0 mt-0.5 truncate text-sm text-muted" title={t.cargo}>{t.cargo}</p>}
-                    {(esCoordinador || !activo) && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {esCoordinador && (
-                          <span className="inline-flex rounded-full border border-charcoal-200 bg-charcoal-50 px-2 py-0.5 text-xs text-charcoal-800">
-                            Coordinador principal
-                          </span>
-                        )}
-                        {!activo && (
-                          <span className="inline-flex rounded-full border border-surface-300 bg-white px-2 py-0.5 text-xs text-muted">
-                            Inactivo
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  {(puedeEditar || puedeActivar) && (
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      {puedeEditar && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => setDialogo(t)}
-                          aria-label={`Editar a ${t.nombre}`}
-                        >
-                          Editar
-                        </button>
+                <div className="min-w-0">
+                  <p className={`truncate text-base font-semibold ${activo ? "text-charcoal-950" : "text-muted"}`} title={t.nombre || undefined}>
+                    {t.nombre}
+                  </p>
+                  {t.cargo && <p className="m-0 mt-0.5 truncate text-sm text-muted" title={t.cargo}>{t.cargo}</p>}
+                  {(esCoordinador || !activo || pendiente) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {esCoordinador && (
+                        <span className="inline-flex rounded-full border border-charcoal-200 bg-charcoal-50 px-2 py-0.5 text-xs text-charcoal-800">
+                          Coordinador principal
+                        </span>
                       )}
-                      {puedeActivar && activo && (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          // With students this course it cannot go yet: the click
-                          // says why right here instead of a silent grey button.
-                          onClick={() => (enCurso > 0 ? setPorQueNo(t.id_empresa_tutor) : handleDeactivate(t))}
-                          disabled={submitting}
-                          aria-describedby={porQueNo === t.id_empresa_tutor ? `tutor-${t.id_empresa_tutor}-no` : undefined}
-                        >
-                          Desactivar
-                        </button>
+                      {pendiente && (
+                        <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-800">
+                          Coordinador principal: pendiente del centro
+                        </span>
                       )}
-                      {puedeActivar && !activo && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleActivate(t)}
-                          disabled={submitting}
-                        >
-                          Reactivar
-                        </button>
+                      {!activo && (
+                        <span className="inline-flex rounded-full border border-surface-300 bg-white px-2 py-0.5 text-xs text-muted">
+                          Inactivo
+                        </span>
                       )}
                     </div>
                   )}
                 </div>
+
+                <ul className="m-0 mt-4 list-none space-y-1.5 p-0 text-sm text-charcoal-800">
+                  {[
+                    [PiEnvelopeSimpleBold, "Email", t.email, "Sin email"],
+                    [PiPhoneBold, "Teléfono", t.telefono, "Sin teléfono"],
+                    [PiIdentificationCardBold, "DNI/NIE", t.dni, "Sin DNI"],
+                  ].map(([Icon, etiqueta, valor, vacio]) => (
+                    <li key={etiqueta} className="flex min-w-0 items-center gap-2.5">
+                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400" />
+                      <span className="sr-only">{etiqueta}: </span>
+                      <span className={`min-w-0 truncate ${valor ? "" : "text-muted"}`} title={valor || undefined}>{valor || vacio}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {(puedeEditar || puedeActivar || puedeAscender) && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {puedeEditar && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setDialogo(t)}
+                        aria-label={`Editar a ${t.nombre}`}
+                      >
+                        Editar
+                      </button>
+                    )}
+                    {puedeActivar && activo && (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        // With students this course it cannot go yet: the click
+                        // says why right here instead of a silent grey button.
+                        onClick={() => (enCurso > 0 ? setPorQueNo(t.id_empresa_tutor) : handleDeactivate(t))}
+                        disabled={submitting}
+                        aria-describedby={porQueNo === t.id_empresa_tutor ? `tutor-${t.id_empresa_tutor}-no` : undefined}
+                      >
+                        Desactivar
+                      </button>
+                    )}
+                    {puedeActivar && !activo && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => handleActivate(t)}
+                        disabled={submitting}
+                      >
+                        Reactivar
+                      </button>
+                    )}
+                    {puedeAscender && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => handleCoordinador(t, coordinadorActual)}
+                        disabled={submitting}
+                        aria-label={`Hacer a ${t.nombre} coordinador principal`}
+                      >
+                        Hacer coordinador principal
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {activo && enCurso > 0 && porQueNo === t.id_empresa_tutor && (
                   <div
@@ -343,20 +403,6 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                     </button>
                   </div>
                 )}
-
-                <ul className="m-0 mt-4 list-none space-y-1.5 p-0 text-sm text-charcoal-800">
-                  {[
-                    [PiEnvelopeSimpleBold, "Email", t.email, "Sin email"],
-                    [PiPhoneBold, "Teléfono", t.telefono, "Sin teléfono"],
-                    [PiIdentificationCardBold, "DNI/NIE", t.dni, "Sin DNI"],
-                  ].map(([Icon, etiqueta, valor, vacio]) => (
-                    <li key={etiqueta} className="flex min-w-0 items-center gap-2.5">
-                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-charcoal-400" />
-                      <span className="sr-only">{etiqueta}: </span>
-                      <span className={`min-w-0 truncate ${valor ? "" : "text-muted"}`} title={valor || undefined}>{valor || vacio}</span>
-                    </li>
-                  ))}
-                </ul>
                 </div>
 
                 {((enCurso > 0 && porQueNo !== t.id_empresa_tutor) || esCoordinador) && (

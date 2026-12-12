@@ -14,13 +14,23 @@ const ampliacion = require("./solicitudEmpresaAmpliacion");
 const conveniosEmpresa = require("./conveniosEmpresa");
 const { HttpError } = require("../db/transaction");
 const { generarConvenio } = require("./solicitudEmpresaComun");
+const coordinadorEmpresa = require("./coordinadorEmpresa");
 
 // proposed = the company's data fields + `ciclos` (more places / new ciclos,
-// see solicitudEmpresaAmpliacion.js). The data part goes through empresaDatos.
+// see solicitudEmpresaAmpliacion.js) + `coordinador` (one of its tutors as
+// principal coordinator, coordinadorEmpresa.js). The data part goes through
+// empresaDatos.
 const separar = (proposed = {}) => {
-  const { ciclos, ...datos } = proposed;
-  return { ciclos: Array.isArray(ciclos) && ciclos.length ? ciclos : null, datos };
+  const { ciclos, coordinador, ...datos } = proposed || {};
+  return {
+    ciclos: Array.isArray(ciclos) && ciclos.length ? ciclos : null,
+    coordinador: coordinador?.id_empresa_tutor ? coordinador : null,
+    datos,
+  };
 };
+
+// What a request keeps besides its data when the data part is rewritten.
+const extras = ({ ciclos, coordinador }) => ({ ...(ciclos ? { ciclos } : {}), ...(coordinador ? { coordinador } : {}) });
 
 async function transportLabelMap(conn) {
   const [rows] = await conn.query(
@@ -43,7 +53,7 @@ async function transportLabelMap(conn) {
 function presentCambio(row, actualSnap, labels) {
   const payload = empresaDatos.parsePayload(row.payload) || {};
   const proposed = payload.proposed || {};
-  const { ciclos, datos } = separar(proposed);
+  const { ciclos, coordinador, datos } = separar(proposed);
 
   return {
     id_cambio: row.id_cambio,
@@ -54,7 +64,11 @@ function presentCambio(row, actualSnap, labels) {
     motivo: row.motivo,
     proposed,
     snapshot: payload.snapshot || {},
-    diff: [...empresaDatos.buildDiff(actualSnap, datos, labels), ...ampliacion.filasDiff(ciclos)],
+    diff: [
+      ...empresaDatos.buildDiff(actualSnap, datos, labels),
+      ...ampliacion.filasDiff(ciclos),
+      ...coordinadorEmpresa.filaDiff(coordinador, actualSnap?.nombreCoordinador),
+    ],
   };
 }
 
@@ -260,11 +274,12 @@ exports.upsertCambio = async function (req, res) {
       [id, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
     );
 
-    // A request for more places sent earlier stays in the pending change.
-    const ciclosPendientes = pend[0] ? separar(empresaDatos.parsePayload(pend[0].payload)?.proposed).ciclos : null;
+    // A request for more places or a new coordinator sent earlier stays in
+    // the pending change.
+    const pendientes = pend[0] ? extras(separar(empresaDatos.parsePayload(pend[0].payload)?.proposed)) : {};
 
     const payload = JSON.stringify({
-      proposed: ciclosPendientes ? { ...proposed, ciclos: ciclosPendientes } : proposed,
+      proposed: { ...proposed, ...pendientes },
       snapshot,
     });
 
@@ -371,7 +386,7 @@ exports.aprobarCambio = async function (req, res) {
 
     const payload = empresaDatos.parsePayload(cambio.payload) || {};
 
-    const { ciclos, datos: proposed } = separar(payload.proposed);
+    const { ciclos, coordinador, datos: proposed } = separar(payload.proposed);
     const snapshot = payload.snapshot || {};
 
     const live = await empresaDatos.loadEmpresaDatos(conn, id);
@@ -410,6 +425,9 @@ exports.aprobarCambio = async function (req, res) {
     // More places / new ciclos the company asked for; a new ciclo opens the
     // convenio renewal, announced after commit.
     const renovacion = await ampliacion.aplicarPeticion(conn, id, ciclos, req.user);
+
+    // A new principal coordinator, after the data (which may edit the old one).
+    if (coordinador) await coordinadorEmpresa.aplicar(conn, id, coordinador.id_empresa_tutor, req.user);
 
     await conn.query(
       `UPDATE dual_empresa_cambios
@@ -536,8 +554,8 @@ exports.pedirAmpliacion = async function (req, res) {
       [id, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
     );
     const previo = pend[0] ? empresaDatos.parsePayload(pend[0].payload) || {} : {};
-    const { datos: datosPedidos } = separar(previo.proposed);
-    const proposed = peticion.length ? { ...datosPedidos, ciclos: peticion } : datosPedidos;
+    const { datos: datosPedidos, coordinador: coordinadorPedido } = separar(previo.proposed);
+    const proposed = { ...datosPedidos, ...extras({ ciclos: peticion.length ? peticion : null, coordinador: coordinadorPedido }) };
     const vacio = !Object.keys(proposed).length;
 
     let idCambio = pend[0]?.id_cambio || null;
@@ -574,4 +592,56 @@ exports.pedirAmpliacion = async function (req, res) {
   } finally {
     conn.release();
   }
+};
+
+// A company asks for one of its tutors as principal coordinator, inside the
+// caller's transaction: added to its pending request (one per application),
+// so the centre approves it with the rest. Returns the tutor's name.
+exports.pedirCoordinador = async function (conn, idSolicitud, idEmpresa, idEmpresaTutor, user) {
+  const { tutor } = await coordinadorEmpresa.candidato(conn, idSolicitud, idEmpresaTutor);
+  const [pend] = await conn.query(
+    `SELECT id_cambio, payload FROM dual_empresa_cambios
+      WHERE id_solicitud_empresa = ? AND estado = ? FOR UPDATE`,
+    [idSolicitud, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
+  );
+  const previo = pend[0] ? empresaDatos.parsePayload(pend[0].payload) || {} : {};
+  if (Number(previo.proposed?.coordinador?.id_empresa_tutor) === Number(idEmpresaTutor)) {
+    throw new HttpError(409, `Ya habéis pedido que ${tutor.nombre} sea el coordinador principal; el centro lo está revisando.`);
+  }
+  const coordinador = { id_empresa_tutor: Number(idEmpresaTutor), nombre: tutor.nombre };
+  const proposed = { ...(previo.proposed || {}), coordinador };
+  if (pend[0]) {
+    await conn.query(
+      "UPDATE dual_empresa_cambios SET payload = ?, fecha_solicitud = NOW(), motivo = NULL WHERE id_cambio = ?",
+      [JSON.stringify({ proposed, snapshot: previo.snapshot || {} }), pend[0].id_cambio],
+    );
+  } else {
+    const live = await empresaDatos.loadEmpresaDatos(conn, idSolicitud);
+    await conn.query(
+      `INSERT INTO dual_empresa_cambios (id_solicitud_empresa, id_empresa, id_usuario_solicitante, payload, estado)
+       VALUES (?, ?, ?, ?, ?)`,
+      [idSolicitud, idEmpresa, user.id, JSON.stringify({ proposed, snapshot: empresaDatos.pickSnapshot(live) }), empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
+    );
+  }
+  return tutor.nombre;
+};
+
+// Staff changed the coordinator themselves: a company request for it is
+// settled. The rest of that request stays pending; an empty one goes.
+exports.quitarCoordinadorPendiente = async function (conn, idSolicitud) {
+  const [pend] = await conn.query(
+    `SELECT id_cambio, payload FROM dual_empresa_cambios
+      WHERE id_solicitud_empresa = ? AND estado = ? FOR UPDATE`,
+    [idSolicitud, empresaDatos.ESTADOS_CAMBIO.PENDIENTE],
+  );
+  if (!pend[0]) return;
+  const previo = empresaDatos.parsePayload(pend[0].payload) || {};
+  if (!previo.proposed?.coordinador) return;
+  const { coordinador: _quitado, ...resto } = previo.proposed;
+  void _quitado;
+  if (!Object.keys(resto).length) {
+    await conn.query("DELETE FROM dual_empresa_cambios WHERE id_cambio = ? AND estado = ?", [pend[0].id_cambio, empresaDatos.ESTADOS_CAMBIO.PENDIENTE]);
+    return;
+  }
+  await conn.query("UPDATE dual_empresa_cambios SET payload = ? WHERE id_cambio = ?", [JSON.stringify({ ...previo, proposed: resto }), pend[0].id_cambio]);
 };
