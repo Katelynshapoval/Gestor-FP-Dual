@@ -59,7 +59,7 @@ test('rule: only a current, validated document; never under a confirmed reservat
   assert.equal(reglas.validacionRetirable(conv, CONVENIO, { validoEmpresa: true, reservasActivas: 0 }), null);
 });
 
-test('an annex goes back to review, audited; signatures and file untouched, nobody emailed', async () => {
+test('an annex goes back to review, audited; signatures and file untouched; its uploader is told (033)', async () => {
   const res = await llamar(conDoc(ANEXO));
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(res.body.empresa_a_pendiente, false);
@@ -70,7 +70,7 @@ test('an annex goes back to review, audited; signatures and file untouched, nobo
   assert.equal(w.length, 2);
   assert.ok(!pool.calls.some((c) => c.sql.includes('dual_documento_firmas')));
   assert.ok(pool.calls.some((c) => c.sql === 'COMMIT'));
-  assert.equal(avisos.length, 0);
+  assert.deepEqual(avisos, [['documentoARevision', 50]]);
 });
 
 test('the convenio that validated the company: the company back to pending, the renewal reopened', async () => {
@@ -93,7 +93,8 @@ test('a convenio validated after the company was already validated leaves the co
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.empresa_a_pendiente, false);
   assert.ok(!escrituras().some((c) => c.sql.startsWith('UPDATE dual_solicitudes_empresa')));
-  assert.equal(avisos.length, 0);
+  // Only the document goes back: the company hears that, not «application to review».
+  assert.deepEqual(avisos.map((a) => a[0]), ['documentoARevision']);
 });
 
 test('refused, nothing written: the company already has reservations; a confirmed reservation needed the annex', async () => {

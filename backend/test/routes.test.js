@@ -139,6 +139,7 @@ const ESPERADO = [
   'GET /correos :: AUTH ROLE:ADMINISTRADOR',
   'GET /envios-correo :: AUTH ROLE:ADMINISTRADOR',
   'GET /envios-correo/salud :: AUTH ROLE:ADMINISTRADOR',
+  'GET /envios-correo/:id :: AUTH ROLE:ADMINISTRADOR',
   'POST /envios-correo/:id/reenviar :: AUTH ROLE:ADMINISTRADOR',
   'GET /correos/:clave :: AUTH ROLE:ADMINISTRADOR',
   'PUT /correos/:clave :: AUTH ROLE:ADMINISTRADOR',

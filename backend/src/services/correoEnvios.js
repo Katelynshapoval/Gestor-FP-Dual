@@ -120,6 +120,41 @@ async function marcarError(id, err, { intentos = 0, reintentable = true, asunto 
   return estado;
 }
 
+// What the email looked like (033): { asunto, html, adjuntos }. Kept apart
+// from the state update, so a database without the column still records the
+// send (the copy is simply missing).
+let sinContenido = false;
+async function guardarContenido(id, correo) {
+  if (!id || !correo || sinContenido) return;
+  const contenido = {
+    asunto: correo.asunto || '',
+    html: correo.html || '',
+    adjuntos: (correo.attachments || []).map((a) => a.filename).filter(Boolean),
+  };
+  try {
+    await pool.query('UPDATE dual_correo_envios SET contenido = ? WHERE id_envio = ?', [JSON.stringify(contenido), id]);
+  } catch (err) {
+    if (err?.code === 'ER_BAD_FIELD_ERROR') {
+      sinContenido = true;
+      console.warn('[envíos] Falta la columna dual_correo_envios.contenido (migración 033): no se guarda el contenido de los correos.');
+      return;
+    }
+    avisarUnaVez(err);
+  }
+}
+
+// The stored copy of one email, or null when there is none (an email from
+// before 033, or one that is never kept).
+async function contenidoDe(id) {
+  try {
+    const [[fila]] = await pool.query('SELECT contenido FROM dual_correo_envios WHERE id_envio = ?', [id]);
+    return leerJson(fila?.contenido);
+  } catch (err) {
+    if (err?.code === 'ER_BAD_FIELD_ERROR') return null;
+    throw err;
+  }
+}
+
 const marcarOmitido = (id, motivo) => actualizar(
   id, `estado = 'OMITIDO', error = ?, siguiente_intento = NULL`, [recortar(motivo, 500)],
 );
@@ -232,7 +267,7 @@ async function listar({ estado, clave, desde, hasta, q, pagina } = {}) {
 
 async function obtener(id) {
   const [[fila]] = await pool.query(
-    `SELECT id_envio, clave_plantilla, destinatario, estado, reenviable, valores, documentos
+    `SELECT id_envio, clave_plantilla, destinatario, asunto, estado, reenviable, valores, documentos, creado_en, enviado_en
        FROM dual_correo_envios WHERE id_envio = ?`,
     [id],
   );
@@ -285,6 +320,8 @@ module.exports = {
   marcarEnviado,
   marcarError,
   marcarOmitido,
+  guardarContenido,
+  contenidoDe,
   vencidos,
   reclamar,
   purgar,

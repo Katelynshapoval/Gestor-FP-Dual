@@ -71,7 +71,9 @@ function reset(opciones) {
 }
 
 const insert = () => escrito.find((e) => e.sql.startsWith('INSERT'));
-const updates = () => escrito.filter((e) => e.sql.startsWith('UPDATE'));
+// State updates (the stored copy of the email, 033, is checked on its own).
+const updates = () => escrito.filter((e) => e.sql.startsWith('UPDATE') && !e.sql.includes('SET contenido'));
+const copias = () => escrito.filter((e) => e.sql.includes('SET contenido'));
 
 test('errors: an address the server refuses is final; no connection or a refused login is retried', () => {
   const envios = load('src/services/correoEnvios');
@@ -105,6 +107,12 @@ test('a sent email is recorded with its subject, values, documents and the serve
   const [up] = updates();
   assert.match(up.sql, /estado = 'ENVIADO'/);
   assert.deepEqual(up.params, [sent[0].subject, '<id-1@test>', siguienteId]);
+  // 033: the email as it went out, for Configuración › Envíos.
+  const [copia] = copias();
+  const contenido = JSON.parse(copia.params[0]);
+  assert.equal(contenido.asunto, sent[0].subject);
+  assert.equal(contenido.html, sent[0].html);
+  assert.ok(Array.isArray(contenido.adjuntos));
 });
 
 test('a temporary error leaves it PENDIENTE for a retry in 1 minute; a refused address fails at once', async () => {
@@ -250,4 +258,41 @@ test('if the record cannot be written (031 not applied) the email still goes', a
   const n = load('src/services/notificaciones');
   assert.equal(await n.solicitudAlumno(3, 'VALIDADO'), true);
   assert.equal(sent.length, 1);
+});
+
+// ── Seeing an email (033) ───────────────────────────────────────────────────
+
+test('viewing an email: the stored copy as it went out', async () => {
+  const contenido = JSON.stringify({ asunto: 'Validada', html: '<p>Hola Ana</p>', adjuntos: ['Convenio.pdf'] });
+  reset({ envios: [{ id_envio: 7, clave_plantilla: 'solicitud_alumno_validada', destinatario: 'ana@example.test', asunto: 'Validada', estado: 'ENVIADO', reenviable: 1, valores: '{"alumno":"Ana"}', contenido }] });
+  const n = load('src/services/notificaciones');
+  const v = await n.vistaEnvio(7);
+  assert.deepEqual([v.asunto, v.html, v.adjuntos, v.aproximado], ['Validada', '<p>Hola Ana</p>', ['Convenio.pdf'], false]);
+});
+
+test('viewing an email from before 033: composed again with the current text, and it says so', async () => {
+  reset({ envios: [{ id_envio: 8, clave_plantilla: 'solicitud_alumno_validada', destinatario: 'ana@example.test', asunto: 'Validada', estado: 'ENVIADO', reenviable: 1, valores: '{"alumno":"Ana","convocatoria":"2026/2027","ciclo":"DAM"}', contenido: null }] });
+  const n = load('src/services/notificaciones');
+  const v = await n.vistaEnvio(8);
+  assert.equal(v.aproximado, true);
+  assert.match(v.html, /Ana/);
+  assert.match(v.aviso, /texto actual de la plantilla/);
+});
+
+test('viewing a password reset email: never kept, never shown; an unknown id is null', async () => {
+  reset({ envios: [{ id_envio: 9, clave_plantilla: 'restablecer_contrasena', destinatario: 'ana@example.test', estado: 'ENVIADO', reenviable: 0, valores: null, contenido: null }] });
+  const n = load('src/services/notificaciones');
+  const v = await n.vistaEnvio(9);
+  assert.equal(v.html, null);
+  assert.match(v.aviso, /enlace personal/);
+  assert.equal(await n.vistaEnvio(404), null);
+});
+
+test('a password reset email is sent without storing its content', async () => {
+  reset();
+  const n = load('src/services/notificaciones');
+  await n.restablecerContrasena('ana@example.test', 'Ana', 'https://x.test/reset?token=secreto');
+  assert.equal(sent.length, 1);
+  assert.equal(copias().length, 0, 'the reset link is never written to the database');
+  assert.ok(!JSON.stringify(escrito).includes('secreto'));
 });

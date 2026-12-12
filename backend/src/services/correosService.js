@@ -541,6 +541,15 @@ exports.envios = async function (req, res) {
   return res.json(await envios.listar(req.query || {}));
 };
 
+// GET /envios-correo/:id — one email as it went out (033).
+exports.verEnvio = async function (req, res) {
+  const id = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id < 1) return res.status(404).json({ error: 'Ese envío no existe.' });
+  const vista = await require('./notificaciones').vistaEnvio(id);
+  if (!vista) return res.status(404).json({ error: 'Ese envío no existe.' });
+  return res.json(vista);
+};
+
 exports.saludEnvios = async function (_req, res) {
   return res.json(await require('./notificaciones').saludEnvios());
 };

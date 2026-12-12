@@ -864,7 +864,9 @@ Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«
 - un documento obligatorio de una reserva **ya confirmada**;
 - el documento que validó la solicitud de la empresa, si la empresa **ya tiene reservas**.
 
-En el primer caso, deshaz antes la confirmación de la reserva (ver «Deshacer una confirmación»). Si al retirar la validación del convenio la empresa vuelve a estar pendiente, la tarjeta lo muestra, la empresa recibe un correo avisando de que su solicitud vuelve a revisión y la renovación del convenio, si la había, se vuelve a abrir.
+En el primer caso, deshaz antes la confirmación de la reserva (ver «Deshacer una confirmación»).
+
+Retirar una validación **siempre avisa por correo** a quien subió el documento: al alumno si es de su solicitud, y a la empresa si es suyo o de una reserva. Si al retirar la validación del convenio la empresa vuelve a estar pendiente, la tarjeta lo muestra, la empresa recibe en su lugar el correo de que su solicitud vuelve a revisión y la renovación del convenio, si la había, se vuelve a abrir. Los textos de estos correos se cambian en **Configuración › Correos**, como los demás.
 
 ![Seguimiento filtrado por Estado Pendiente de validar, con un CV y los botones Ver, Rechazar y Validar](manual/imagenes/documentos-pendientes-validar.png)
 _Un documento pendiente de validar, con sus acciones._
@@ -1002,6 +1004,8 @@ Pestaña **Configuración › Envíos**. Lista cada correo automático que ha en
 | Simulado | El servidor está en modo de registro (pruebas): el correo no sale. |
 
 Se puede filtrar por **destinatario**, **estado**, **correo** y **fechas**.
+
+**«Ver correo»** abre el correo tal como le llegó a la persona: asunto, fecha, adjuntos y el texto completo. Los correos enviados antes de esta versión se muestran con el texto actual de la plantilla (la ventana lo indica), porque entonces no se guardaba una copia. El de restablecer la contraseña nunca se guarda, porque su enlace es personal.
 
 Para mandar otra vez uno **fallido**, pulsa **«Reenviar»**. Se compone de nuevo con el texto actual del correo y los documentos de ahora. Si la dirección estaba mal escrita, corrígela en la ventana antes de pulsar **«Reenviar»**: solo cambia ese envío, no los datos del alumno o la empresa. El reenvío aparece como una fila nueva; la fallida queda marcada «ya se reenvió».
 

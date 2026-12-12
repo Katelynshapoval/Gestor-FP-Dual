@@ -14,6 +14,7 @@ router.get('/correos', ...admin, asyncHandler(svc.list));
 // Migration 031: record of sent emails.
 router.get('/envios-correo', ...admin, asyncHandler(svc.envios));
 router.get('/envios-correo/salud', ...admin, asyncHandler(svc.saludEnvios));
+router.get('/envios-correo/:id', ...admin, asyncHandler(svc.verEnvio));
 router.post('/envios-correo/:id/reenviar', ...admin, asyncHandler(svc.reenviar));
 router.get('/correos/:clave', ...admin, asyncHandler(svc.get));
 router.put('/correos/:clave', ...admin, asyncHandler(svc.update));

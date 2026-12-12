@@ -1,4 +1,4 @@
-// Email templates for tests, read from the rows migrations 022 and 023 insert,
+// Email templates for tests, read from the rows migrations 022 and 023 (and later ones) insert,
 // so the tests always use exactly the texts the database starts with.
 //
 //   correoSeed()                → { plantillas, variables, historial, adjuntos } (fresh copies;
@@ -13,6 +13,7 @@ const FILE_023 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '023
 const FILE_024 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '024_correo_adjuntos_documentos.sql');
 const FILE_026 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '026_convenio_por_empresa.sql');
 const FILE_032 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '032_deshacer.sql');
+const FILE_033 = path.join(__dirname, '..', '..', '..', 'db', 'migrations', '033_correo_revision_y_contenido.sql');
 
 // Parses `INSERT INTO `t` (cols) VALUES (...), (...) AS nueva ...;` as written by
 // the migration: single-quoted strings ('' and \\ \n escapes), integers, NULL.
@@ -73,6 +74,7 @@ const TEXT_023 = fs.readFileSync(FILE_023, 'utf8').replace(/\r\n/g, '\n');
 const TEXT_024 = fs.readFileSync(FILE_024, 'utf8').replace(/\r\n/g, '\n');
 const TEXT_026 = fs.readFileSync(FILE_026, 'utf8').replace(/\r\n/g, '\n');
 const TEXT_032 = fs.readFileSync(FILE_032, 'utf8').replace(/\r\n/g, '\n');
+const TEXT_033 = fs.readFileSync(FILE_033, 'utf8').replace(/\r\n/g, '\n');
 
 // `SET @name = '…';` of a migration, unescaped as parseInsert does.
 function setValue(sqlText, name) {
@@ -141,15 +143,18 @@ function construir() {
   base.plantillas.find((p) => p.clave === 'solicitud_empresa_recibida').cuerpo = recibida;
   base.historial.find((h) => h.clave_plantilla === 'solicitud_empresa_recibida' && h.version === 1).cuerpo = recibida;
 
-  // 032: company back to review, confirmation undone (no attachments).
-  for (const p of parseInsert(TEXT_032, 'dual_correo_plantillas')) {
-    base.plantillas.push({ ...p, version: 1 });
-    base.historial.push({
-      clave_plantilla: p.clave, version: 1, asunto: p.asunto, cuerpo: p.cuerpo, activa: p.activa,
-      lleva_adjuntos: p.lleva_adjuntos, adjuntos: null,
-    });
+  // 032: company back to review, confirmation undone; 033: a document back to
+  // review (no attachments).
+  for (const texto of [TEXT_032, TEXT_033]) {
+    for (const p of parseInsert(texto, 'dual_correo_plantillas')) {
+      base.plantillas.push({ ...p, version: 1 });
+      base.historial.push({
+        clave_plantilla: p.clave, version: 1, asunto: p.asunto, cuerpo: p.cuerpo, activa: p.activa,
+        lleva_adjuntos: p.lleva_adjuntos, adjuntos: null,
+      });
+    }
+    base.variables.push(...parseInsert(texto, 'dual_correo_variables'));
   }
-  base.variables.push(...parseInsert(TEXT_032, 'dual_correo_variables'));
   return base;
 }
 

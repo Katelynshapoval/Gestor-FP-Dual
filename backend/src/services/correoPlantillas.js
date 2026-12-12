@@ -39,6 +39,10 @@ const CONTRATO = {
   documento_rechazado_alumno: [...ALUMNO_SOL, 'documento', 'motivo'],
   documento_rechazado_empresa: [...EMPRESA_SOL, 'documento', 'motivo'],
   documento_rechazado_reserva: [...RESERVA, 'documento', 'motivo'],
+  // Migration 033: a withdrawn validation put the document back to review.
+  documento_a_revision_alumno: [...ALUMNO_SOL, 'ciclo', 'documento'],
+  documento_a_revision_empresa: [...EMPRESA_SOL, 'documento'],
+  documento_a_revision_reserva: [...RESERVA, 'documento'],
   reserva_creada_alumno: RESERVA,
   reserva_creada_empresa: RESERVA,
   reserva_cancelada_alumno: RESERVA,

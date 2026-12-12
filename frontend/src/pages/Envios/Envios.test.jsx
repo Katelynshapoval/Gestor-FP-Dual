@@ -106,3 +106,40 @@ test("time and summary texts", () => {
   expect(haceCuanto("2026-12-07T10:00:00", ahora)).toBe("hace 3 días");
   expect(resumenSalud({ ultimo_envio: null, fallidos_24h: 0, reintentando: 0 })).toBe("Todavía no se ha enviado ningún correo · 0 fallos en 24 h");
 });
+
+test("«Ver correo» opens the email as it went out, in a frame without scripts", async () => {
+  simularApi({
+    "GET /envios-correo": LISTA,
+    "GET /envios-correo/salud": SALUD,
+    "GET /correos": { correos: [] },
+    "GET /envios-correo/:id": {
+      id_envio: 1, destinatario: "ana@example.test", estado: "ENVIADO", creado_en: "2026-12-10T08:00:00",
+      enviado_en: "2026-12-10T08:00:01", asunto: "Tu solicitud está validada",
+      html: "<p>Hola Ana</p>", adjuntos: ["Convenio.pdf"], aproximado: false,
+    },
+  });
+  renderPagina(<Envios />, { ruta: "/configuracion/envios" });
+  const filas = await screen.findAllByRole("listitem");
+  fireEvent.click(within(filas[2]).getByRole("button", { name: "Ver correo" }));
+  const dialogo = await screen.findByRole("dialog", { name: "Solicitud de alumno validada" });
+  expect(await within(dialogo).findByText("Tu solicitud está validada")).toBeInTheDocument();
+  expect(within(dialogo).getByText("Convenio.pdf")).toBeInTheDocument();
+  const frame = within(dialogo).getByTitle(/Contenido del correo/);
+  expect(frame.getAttribute("sandbox")).not.toMatch(/allow-scripts/);
+  expect(frame.getAttribute("srcdoc")).toContain("<p>Hola Ana</p>");
+});
+
+test("a password reset email cannot be shown, and says why", async () => {
+  simularApi({
+    "GET /envios-correo": LISTA,
+    "GET /envios-correo/salud": SALUD,
+    "GET /correos": { correos: [] },
+    "GET /envios-correo/:id": { id_envio: 4, html: null, adjuntos: [], aviso: "Este correo no se guarda porque lleva un enlace personal para cambiar la contraseña." },
+  });
+  renderPagina(<Envios />, { ruta: "/configuracion/envios" });
+  const filas = await screen.findAllByRole("listitem");
+  fireEvent.click(within(filas[3]).getByRole("button", { name: "Ver correo" }));
+  const dialogo = await screen.findByRole("dialog");
+  expect(await within(dialogo).findByText(/enlace personal para cambiar la contraseña/)).toBeInTheDocument();
+  expect(within(dialogo).queryByTitle(/Contenido del correo/)).toBeNull();
+});

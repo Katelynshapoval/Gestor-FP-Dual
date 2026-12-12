@@ -11,6 +11,9 @@
 //                                           and every active administrator
 //   Document rejected                       whoever uploads it again (student
 //                                           or company coordinator)
+//   Document validation withdrawn (033)     whoever uploaded it; the company
+//                                           application email instead when the
+//                                           application went back to pending
 //   Reservation created                     student; also the company when the
 //                                           centre made it (staff, reassignment)
 //   Reservation cancelled                   student; also the company when the
@@ -101,7 +104,10 @@ async function enviar(clave, to, valores, documentos = null, { reenviable = true
 }
 
 // One delivery attempt of a composed email; records the outcome.
+// The composed email is kept (033) so Configuración › Envíos can show it,
+// except for emails that are never kept (the password reset link).
 async function intentar(id, clave, to, correo, { intentos, reintentable }) {
+  if (reintentable) await envios.guardarContenido(id, correo);
   try {
     const info = await transporter.sendMail({
       to,
@@ -161,6 +167,37 @@ async function reenviar(idEnvio, { idUsuario = null, destinatario = null } = {})
   const to = destinatario || f.destinatario;
   const ok = await enviar(f.clave_plantilla, to, f.valores || {}, f.documentos ? documentosDe(f.documentos) : null, { idOrigen: f.id_envio, idUsuario });
   return { ok };
+}
+
+// One email as Configuración › Envíos shows it (033): the stored copy, or for
+// an older row the same values composed with the current text (`aproximado`).
+// The password reset email is never kept: only why it cannot be shown.
+async function vistaEnvio(idEnvio) {
+  const f = await envios.obtener(idEnvio);
+  if (!f) return null;
+  const base = {
+    id_envio: f.id_envio, destinatario: f.destinatario, estado: f.estado,
+    creado_en: f.creado_en, enviado_en: f.enviado_en, asunto: f.asunto,
+  };
+  if (!f.reenviable) {
+    return { ...base, html: null, adjuntos: [], aviso: 'Este correo no se guarda porque lleva un enlace personal para cambiar la contraseña.' };
+  }
+  const guardado = await envios.contenidoDe(idEnvio);
+  if (guardado?.html) return { ...base, asunto: guardado.asunto || f.asunto, html: guardado.html, adjuntos: guardado.adjuntos || [], aproximado: false };
+  try {
+    const correo = await plantillas.componer(f.clave_plantilla, { enlace_portal: enlacePortal(), ...(f.valores || {}) });
+    if (!correo) return { ...base, html: null, adjuntos: [], aviso: 'Este correo está desactivado y no se puede mostrar.' };
+    return {
+      ...base,
+      asunto: f.asunto || correo.asunto,
+      html: correo.html,
+      adjuntos: [],
+      aproximado: true,
+      aviso: 'Este correo es anterior a que se guardara su copia: se muestra con el texto actual de la plantilla y sin los adjuntos.',
+    };
+  } catch {
+    return { ...base, html: null, adjuntos: [], aviso: 'No se puede mostrar: la plantilla de este correo falta o no es válida.' };
+  }
 }
 
 // Last connection check of the mail server, kept for the health summary.
@@ -501,6 +538,30 @@ const reservaDesconfirmada = safe('reserva_desconfirmada', async (idReserva, mot
   return true;
 });
 
+// Migration 033: a withdrawn validation put a document back to review. Its
+// uploader hears it (the same people as for a rejection).
+const documentoARevision = safe('documento_a_revision', async (idDocumento) => {
+  const doc = await datosDocumento(idDocumento);
+  if (!doc) return false;
+  const documento = defByClave(doc.clave)?.nombre || doc.clave;
+  if (doc.id_solicitud_alumno) {
+    const d = await datosSolicitudAlumno(doc.id_solicitud_alumno);
+    if (!d) return false;
+    return enviar('documento_a_revision_alumno', d.email, { ...valoresAlumno(d), documento });
+  }
+  if (doc.id_solicitud_empresa) {
+    const d = await datosSolicitudEmpresa(doc.id_solicitud_empresa);
+    if (!d) return false;
+    return enviar('documento_a_revision_empresa', d.email, { ...valoresEmpresa(d), documento });
+  }
+  if (doc.id_reserva) {
+    const r = await datosReserva(doc.id_reserva);
+    if (!r) return false;
+    return enviar('documento_a_revision_reserva', r.email_empresa, { ...valoresReserva(r), documento });
+  }
+  return false;
+});
+
 // Phase F (032): a withdrawn validation put the company application back to
 // pending; `documento` is the document whose validation was withdrawn.
 const solicitudEmpresaARevision = safe('solicitud_empresa_a_revision', async (idSolicitud, documento) => {
@@ -530,6 +591,7 @@ module.exports = {
   iniciarEnvios,
   procesarPendientes,
   reenviar,
+  vistaEnvio,
   comprobarServidor,
   saludEnvios,
   restablecerContrasena,
@@ -543,6 +605,7 @@ module.exports = {
   convenioRenovarEmpresa,
   convenioRenovarCentro,
   documentoRechazado,
+  documentoARevision,
   reservaCreada,
   reservaCancelada,
   reservaConfirmada,

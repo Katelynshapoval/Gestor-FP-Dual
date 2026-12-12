@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useState } from "react";
-import { PiArrowClockwiseBold, PiPaperPlaneTiltBold } from "react-icons/pi";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { PiArrowClockwiseBold, PiEnvelopeOpenBold, PiPaperPlaneTiltBold, PiPaperclipBold } from "react-icons/pi";
 import { getJSON, postJSON } from "../../utils/api.js";
 import { SeccionIntro } from "../Configuracion/Configuracion.jsx";
 import FilterBar, { FilterSelect, SearchField, countLabel } from "../../components/ui/FilterBar.jsx";
@@ -12,8 +12,8 @@ import { useToast } from "../../components/feedback/ToastProvider.jsx";
 import SaludCorreo from "./SaludCorreo.jsx";
 
 // Configuración › Envíos (migration 031): every automatic email, newest first,
-// with what happened to it. A failed one can be sent again, to a corrected
-// address if that was the problem.
+// with what happened to it. Each one can be opened as it went out (033). A
+// failed one can be sent again, to a corrected address if that was the problem.
 
 const ESTADO = {
   ENVIADO: { label: "Enviado", variant: "success" },
@@ -44,7 +44,7 @@ function Estado({ envio }) {
   return <StatusBadge variant={e.variant}>{e.label}</StatusBadge>;
 }
 
-function FilaEnvio({ envio, onReenviar }) {
+function FilaEnvio({ envio, onReenviar, onVer }) {
   const puede = envio.reenviable && (envio.estado === "FALLIDO" || envio.estado === "OMITIDO") && !envio.id_reenvio;
   return (
     <li className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-6">
@@ -71,12 +71,104 @@ function FilaEnvio({ envio, onReenviar }) {
           <p className="m-0 text-xs text-muted">No se puede reenviar: el enlace de contraseña es secreto. La persona puede pedir otro.</p>
         )}
       </div>
-      {puede && (
-        <button type="button" className="btn btn-secondary btn-sm shrink-0 self-start" onClick={() => onReenviar(envio)}>
-          <PiPaperPlaneTiltBold aria-hidden="true" /> Reenviar
+      <div className="flex shrink-0 flex-wrap gap-2 self-start">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onVer(envio)}>
+          <PiEnvelopeOpenBold aria-hidden="true" /> Ver correo
         </button>
-      )}
+        {puede && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onReenviar(envio)}>
+            <PiPaperPlaneTiltBold aria-hidden="true" /> Reenviar
+          </button>
+        )}
+      </div>
     </li>
+  );
+}
+
+// The email as the person received it: the same header as the template
+// preview (Correos.jsx), then the body in a frame without scripts.
+function DialogoVer({ envio, onClose }) {
+  const [vista, setVista] = useState({ status: "loading" });
+  const frameRef = useRef(null);
+  const [alto, setAlto] = useState(320);
+  const id = envio?.id_envio;
+
+  useEffect(() => {
+    if (!id) return undefined;
+    let activo = true;
+    setVista({ status: "loading" });
+    setAlto(320);
+    getJSON(`/envios-correo/${id}`)
+      .then((v) => activo && setVista({ status: "ready", ...v }))
+      .catch((err) => activo && setVista({ status: "error", error: err.message || "No se pudo abrir el correo." }));
+    return () => {
+      activo = false;
+    };
+  }, [id]);
+
+  const medir = () => {
+    const body = frameRef.current?.contentDocument?.body;
+    if (body) setAlto(Math.max(240, body.scrollHeight + 4));
+  };
+
+  const doc = vista.html
+    ? `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"></head><body style="margin:0;padding:24px;background:#fff">${vista.html}</body></html>`
+    : "";
+
+  return (
+    <Modal
+      open={Boolean(envio)}
+      onClose={onClose}
+      size="lg"
+      title={envio?.correo || "Correo enviado"}
+      footer={
+        <button type="button" className="btn btn-secondary" onClick={onClose}>
+          Cerrar
+        </button>
+      }
+    >
+      {vista.status === "loading" ? (
+        <p role="status" className="m-0 py-10 text-center text-sm text-muted">Abriendo el correo…</p>
+      ) : vista.status === "error" ? (
+        <InlineNotice>{vista.error}</InlineNotice>
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-surface-200">
+          <dl className="m-0 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-b border-surface-200 bg-surface-50 px-5 py-3.5 text-sm">
+            <dt className="text-muted">Para</dt>
+            <dd className="m-0 break-words text-charcoal-900">{vista.destinatario || "Sin dirección"}</dd>
+            <dt className="text-muted">Fecha</dt>
+            <dd className="m-0 tabular-nums text-charcoal-900">{fechaHora(vista.enviado_en || vista.creado_en)}</dd>
+            <dt className="text-muted">Asunto</dt>
+            <dd className="m-0 break-words font-semibold text-charcoal-950">{vista.asunto || "—"}</dd>
+            {vista.adjuntos?.length > 0 && (
+              <>
+                <dt className="text-muted">Adjuntos</dt>
+                <dd className="m-0 flex flex-wrap gap-1.5">
+                  {vista.adjuntos.map((nombre) => (
+                    <span key={nombre} className="inline-flex items-center gap-1 rounded border border-surface-200 bg-white px-2 py-0.5 text-xs text-charcoal-800">
+                      <PiPaperclipBold aria-hidden="true" className="h-3 w-3" />
+                      {nombre}
+                    </span>
+                  ))}
+                </dd>
+              </>
+            )}
+          </dl>
+          {vista.aviso && <p className="m-0 border-b border-surface-200 px-5 py-3 text-sm text-muted">{vista.aviso}</p>}
+          {doc && (
+            <iframe
+              ref={frameRef}
+              title={`Contenido del correo «${vista.asunto || ""}»`}
+              sandbox="allow-same-origin allow-popups"
+              srcDoc={doc}
+              onLoad={medir}
+              style={{ height: alto }}
+              className="block w-full border-0"
+            />
+          )}
+        </div>
+      )}
+    </Modal>
   );
 }
 
@@ -158,6 +250,7 @@ export default function Envios() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [reenviando, setReenviando] = useState(null);
+  const [viendo, setViendo] = useState(null);
 
   const consulta = new URLSearchParams(
     Object.entries(filters).filter(([k, v]) => v && !(k === "pagina" && v === "1")),
@@ -197,7 +290,7 @@ export default function Envios() {
   return (
     <div>
       <SeccionIntro>
-        Cada correo automático que envía el portal: a quién, cuándo y qué pasó. Si un envío falla por un problema pasajero se
+        Cada correo automático que envía el portal: a quién, cuándo, qué pasó y, con «Ver correo», cómo le llegó. Si un envío falla por un problema pasajero se
         reintenta solo (al minuto, a los 10 minutos y a la hora). Los que fallan del todo se pueden reenviar. Se guardan 12 meses.
       </SeccionIntro>
 
@@ -247,7 +340,7 @@ export default function Envios() {
             </div>
             <ul className="divide-y divide-surface-200 overflow-hidden rounded-lg border border-surface-200 bg-white shadow-card" aria-busy={status === "refreshing"}>
               {data.envios.map((e) => (
-                <FilaEnvio key={e.id_envio} envio={e} onReenviar={setReenviando} />
+                <FilaEnvio key={e.id_envio} envio={e} onReenviar={setReenviando} onVer={setViendo} />
               ))}
             </ul>
             {paginas > 1 && (
@@ -266,6 +359,8 @@ export default function Envios() {
           </>
         )}
       </div>
+
+      <DialogoVer envio={viendo} onClose={() => setViendo(null)} />
 
       <DialogoReenviar
         envio={reenviando}

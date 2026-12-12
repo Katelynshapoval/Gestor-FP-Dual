@@ -646,8 +646,10 @@ exports.retirarValidacion = async function (req, res) {
     }
 
     await conn.commit();
-    // 032: the company is told its application is back under review.
+    // 032: the company is told its application is back under review; 033:
+    // otherwise whoever uploaded the document hears it is back under review.
     if (ctx.validoEmpresa) notificar.solicitudEmpresaARevision(doc.id_solicitud_empresa, `«${def.nombre}»`);
+    else notificar.documentoARevision(id);
     return res.json({
       message: ctx.validoEmpresa
         ? `Validación retirada: ${def.nombre} vuelve a revisión y la empresa, a pendiente.`
