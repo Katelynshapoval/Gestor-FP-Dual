@@ -1,4 +1,4 @@
-const { normalizeCif, normalizeDni, cifValido } = require('../helpers/dbHelpers');
+const { normalizeCif, normalizeDni, cifValido, dniNieValido } = require('../helpers/dbHelpers');
 
 const ESTADOS_CAMBIO = Object.freeze({
   PENDIENTE: 'PENDIENTE',
@@ -336,11 +336,33 @@ async function loadEmpresaDatosRead(conn, idSolicitud) {
   };
 }
 
-function validateMerged(merged, { allowCif = false, cifChanging = false } = {}) {
+// The format of each kind of field, the same rules as the application form
+// (frontend AddCompanyRequest) and the edit form. Checked only on the fields
+// being changed: older rows saved before these rules must not block an
+// unrelated edit.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const limpiarTel = (v) => String(v ?? '').replace(/[\s.\-()/]/g, '');
+function problemaFormato(key, value) {
+  const v = String(value ?? '').trim();
+  if (!v) return null;
+  const label = FIELD_DEFS[key]?.label || key;
+  if (key.startsWith('email') && !EMAIL_RE.test(v)) return `${label}: no es un email válido.`;
+  if (key.startsWith('telefono') && !/^\+?[0-9]{9,15}$/.test(limpiarTel(v))) return `${label}: escribe un teléfono válido (al menos 9 cifras).`;
+  if (key.startsWith('cp') && !/^[0-9]{5}$/.test(v)) return `${label}: escribe las 5 cifras del código postal.`;
+  if (key.startsWith('dni') && !dniNieValido(v)) return `${label}: no es un DNI/NIE válido.`;
+  if (key === 'web' && !/^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(v)) return `${label}: escribe una dirección web válida (ej.: www.empresa.es).`;
+  return null;
+}
+
+function validateMerged(merged, { allowCif = false, cifChanging = false, changed = [] } = {}) {
   for (const key of REQUIRED_MERGED) {
     if (!String(merged[key] || '').trim()) {
       return `El campo "${FIELD_DEFS[key].label}" es obligatorio.`;
     }
+  }
+  for (const key of changed) {
+    const problema = problemaFormato(key, merged[key]);
+    if (problema) return problema;
   }
   if (allowCif && cifChanging) {
     if (!String(merged.cif || '').trim() || !cifValido(merged.cif)) {
@@ -411,7 +433,11 @@ async function applyEmpresaDatos(conn, ctx, proposed, { allowCif = false } = {})
   }
 
   const merged = { ...pickSnapshot(live), ...fields };
-  const invalid = validateMerged(merged, { allowCif, cifChanging: allowCif && Object.prototype.hasOwnProperty.call(fields, 'cif') });
+  const invalid = validateMerged(merged, {
+    allowCif,
+    cifChanging: allowCif && Object.prototype.hasOwnProperty.call(fields, 'cif'),
+    changed: Object.keys(fields),
+  });
   if (invalid) {
     const err = new Error(invalid);
     err.status = 400;

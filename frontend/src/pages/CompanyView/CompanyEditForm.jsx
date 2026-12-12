@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { PiBriefcaseBold, PiBuildingsBold, PiGavelBold, PiIdentificationCardBold, PiMapPinBold } from "react-icons/pi";
 import TransportSelector from "../AddCompanyRequest/TransportSelector.jsx";
-import { TextField } from "../../components/forms/StepForm.jsx";
+import { ErrorSummary, TextField } from "../../components/forms/StepForm.jsx";
+import { cifValido, dniNieValido, emailValido } from "../../utils/formatValidation.js";
 import {
   EditGrid,
   EditSection,
@@ -84,6 +85,54 @@ export function applyProposed(datos, proposed) {
   return form;
 }
 
+// Required on save, as on the server (backend/src/services/empresaDatos.js
+// REQUIRED_MERGED).
+const REQUIRED = [
+  "empresa", "domicilioLegal", "cpLegal", "provinciaLegal", "localidadLegal",
+  "dniRepresentante", "nombreRepresentante", "emailRepresentante", "telefonoRepresentante",
+  "dniCoordinador", "nombreCoordinador", "emailCoordinador", "telefonoCoordinador",
+  "descripcion_puesto",
+];
+const ORDER = Object.keys(emptyCompanyForm());
+// Names in the error list at the top (the same as the server's).
+const RESUMEN = {
+  empresa: "Razón social", cif: "CIF", telefonoEmpresa: "Teléfono de la empresa", emailEmpresa: "Email de la empresa", web: "Web",
+  domicilioLegal: "Dirección fiscal", cpLegal: "Código postal fiscal", provinciaLegal: "Provincia fiscal", localidadLegal: "Localidad fiscal",
+  telefonoLegal: "Teléfono fiscal", emailLegal: "Email fiscal",
+  domicilioTrabajo: "Dirección de trabajo", cpTrabajo: "Código postal de trabajo", provinciaTrabajo: "Provincia de trabajo",
+  localidadTrabajo: "Localidad de trabajo", telefonoTrabajo: "Teléfono de trabajo", emailTrabajo: "Email de trabajo",
+  dniRepresentante: "DNI del responsable legal", nombreRepresentante: "Nombre del responsable legal",
+  emailRepresentante: "Email del responsable legal", telefonoRepresentante: "Teléfono del responsable legal",
+  dniCoordinador: "DNI del coordinador", nombreCoordinador: "Nombre del coordinador", emailCoordinador: "Email del coordinador",
+  telefonoCoordinador: "Teléfono del coordinador", descripcion_puesto: "Descripción del puesto",
+};
+const limpiarTel = (v) => String(v ?? "").replace(/[\s.\-()/]/g, "");
+
+// What the form checks before sending. Formats are checked on the fields that
+// changed (the server does the same): an old value saved before these rules
+// never blocks an unrelated edit.
+export function erroresEmpresa(body, inicial = {}, { allowCif = false } = {}) {
+  const e = {};
+  const t = (k) => String(body[k] ?? "").trim();
+  for (const k of REQUIRED) if (!t(k)) e[k] = "Este campo es obligatorio.";
+  if (allowCif) {
+    const cif = t("cif").toUpperCase();
+    if (!cif) e.cif = "Este campo es obligatorio.";
+    else if (cif !== String(inicial.cif ?? "").trim().toUpperCase() && !cifValido(cif)) e.cif = "No es un CIF válido (letra, 7 cifras y control).";
+  }
+  for (const k of Object.keys(body)) {
+    if (e[k] || k === "transportes" || k === "cif") continue;
+    const v = t(k);
+    if (!v || v === String(inicial[k] ?? "").trim()) continue;
+    if (k.startsWith("email") && !emailValido(v)) e[k] = "Escribe un email válido, por ejemplo nombre@empresa.es.";
+    else if (k.startsWith("telefono") && !/^\+?[0-9]{9,15}$/.test(limpiarTel(v))) e[k] = "Escribe un teléfono válido (al menos 9 cifras).";
+    else if (k.startsWith("cp") && !/^[0-9]{5}$/.test(v)) e[k] = "Escribe las 5 cifras del código postal.";
+    else if (k.startsWith("dni") && !dniNieValido(v)) e[k] = "No es un DNI/NIE válido.";
+    else if (k === "web" && !/^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(v)) e[k] = "Escribe una dirección web válida, por ejemplo www.empresa.es.";
+  }
+  return e;
+}
+
 const addressesMatch = (values) =>
   values.domicilioTrabajo === values.domicilioLegal &&
   values.cpTrabajo === values.cpLegal &&
@@ -93,6 +142,8 @@ const addressesMatch = (values) =>
 const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transports = [], onSubmit }) => {
   const [sameWork, setSameWork] = useState(() => addressesMatch(values));
   const [errores, setErrores] = useState({});
+  // The values the form opened with: formats are checked only where they change.
+  const [inicial] = useState(values);
   const set = (key, value) => {
     onChange({ ...values, [key]: value });
     if (errores[key]) setErrores((e) => ({ ...e, [key]: undefined }));
@@ -130,12 +181,15 @@ const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transport
 
   const submit = (event) => {
     event.preventDefault();
-    const e = {};
-    if (!values.empresa.trim()) e.empresa = "Este campo es obligatorio.";
-    if (allowCif && !values.cif.trim()) e.cif = "Este campo es obligatorio.";
+    const body = payload();
+    const e = erroresEmpresa(body, inicial, { allowCif });
+    // With «mismo lugar» the work address is the fiscal one: show its errors there.
+    if (sameWork) {
+      for (const k of Object.keys(e)) if (k.endsWith("Trabajo")) delete e[k];
+    }
     setErrores(e);
-    if (Object.keys(e).length) focusFirstError(e, ["empresa", "cif"]);
-    else onSubmit(payload());
+    if (Object.keys(e).length) focusFirstError(e, ORDER);
+    else onSubmit(body);
   };
 
   const field = (name, label) => ({
@@ -144,6 +198,7 @@ const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transport
     value: values[name],
     onChange: set,
     error: errores[name],
+    required: REQUIRED.includes(name),
   });
 
   // Dirección · CP / Municipio · Localidad / Provincia · Teléfono / Email
@@ -177,6 +232,7 @@ const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transport
 
   return (
     <form id={formId} noValidate onSubmit={submit}>
+      <ErrorSummary errors={errores} labels={RESUMEN} accion="guardar" />
       <EditSection id="emp-empresa" icon={PiBuildingsBold} title="Empresa" description="Datos generales y de contacto.">
         <EditGrid>
           <TextField {...field("empresa", "Razón social")} required maxLength={100} className={W.full} />

@@ -238,6 +238,7 @@ exports.upsertCambio = async function (req, res) {
     },
     {
       allowCif: false,
+      changed: Object.keys(proposed),
     },
   );
 

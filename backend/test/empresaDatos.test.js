@@ -61,6 +61,20 @@ test('validateMerged: every required field, and a valid CIF when staff change it
   assert.match(ed.validateMerged({ ...COMPLETO, cif: 'B12345675' }, { allowCif: true, cifChanging: true }), /CIF/);
   assert.equal(ed.validateMerged(COMPLETO, { allowCif: true, cifChanging: true }), null);
 });
+test('validateMerged: emails, phones, postcodes, DNI and web of the changed fields must be well formed', () => {
+  const mal = [
+    ['emailCoordinador', 'asdf'], ['emailRepresentante', 'ana@empresa'], ['telefonoCoordinador', '12345'],
+    ['telefonoEmpresa', 'llamar por la tarde'], ['cpLegal', '5000'], ['dniCoordinador', '12345678A'], ['web', 'no es web'],
+  ];
+  for (const [campo, valor] of mal) {
+    assert.match(ed.validateMerged({ ...COMPLETO, [campo]: valor }, { changed: [campo] }) || '', /válid|5 cifras/, campo);
+    // An old value nobody is changing does not block the edit.
+    assert.equal(ed.validateMerged({ ...COMPLETO, [campo]: valor }, { changed: ['empresa'] }), null, campo);
+  }
+  const bien = [['telefonoCoordinador', '+34 976 30 63 00'], ['telefonoEmpresa', '+33 1 23 45 67 89'], ['web', 'https://www.empresa.es/contacto'], ['web', 'empresa.com'], ['emailEmpresa', '']];
+  for (const [campo, valor] of bien) assert.equal(ed.validateMerged({ ...COMPLETO, [campo]: valor }, { changed: [campo] }), null, campo);
+});
+
 
 test('detectConflicts: a field someone else changed since the request was made', () => {
   const original = { empresa: 'ACME', web: '', transportes: [1] };

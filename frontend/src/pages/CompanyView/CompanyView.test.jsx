@@ -9,7 +9,8 @@ const MIA = { id_solicitud_empresa: 10, convocatoria_activa: true, convocatoria:
 const DATOS = {
   id_solicitud_empresa: 10, empresa: "Talleres Ebro", razonSocial: "Talleres Ebro", cif: "B12345674", convocatoria: "2026/2027",
   convocatoria_activa: true, estado_validacion: "PENDIENTE", emailCoordinador: "l@ebro.test", nombreCoordinador: "Luis",
-  telefonoCoordinador: "600", descripcion_puesto: "Taller", domicilioLegal: "C/ Mayor 1", cpLegal: "50001",
+  telefonoCoordinador: "600", dniCoordinador: "X1234567L", dniRepresentante: "12345678Z", nombreRepresentante: "Marta",
+  emailRepresentante: "m@ebro.test", telefonoRepresentante: "976000000", descripcion_puesto: "Taller", domicilioLegal: "C/ Mayor 1", cpLegal: "50001",
   provinciaLegal: "Zaragoza", localidadLegal: "Zaragoza", municipioLegal: "Zaragoza", transportes: [],
   especialidades: [{ id_especialidad: 2, nombre: "Joyería", cantidad_alumnos: 2 }],
 };
@@ -140,4 +141,20 @@ test("the fiscal address reads as one line; the province only when it differs fr
   expect(direccionEnUnaLinea("Calle Cobalto 14", "50016", "Zaragoza", "Zaragoza")).toBe("Calle Cobalto 14, 50016 Zaragoza");
   expect(direccionEnUnaLinea("Av. Uno 1", null, "Utebo", "Zaragoza")).toBe("Av. Uno 1, Utebo (Zaragoza)");
   expect(direccionEnUnaLinea(null, null, null, null)).toBeNull();
+});
+
+test("company data: a mistyped email, phone, postcode or web is caught next to the field and listed at the top", async () => {
+  const { llamadas } = api({ "POST /solicitudes/empresa/10/cambios": { message: "Cambios enviados para revisión", cambio: {} } });
+  renderPagina(<CompanyView />);
+  await screen.findByRole("heading", { name: "Talleres Ebro" });
+  fireEvent.click(screen.getByRole("button", { name: "Editar datos" }));
+  const dialogo = await screen.findByRole("dialog");
+  fireEvent.change(within(dialogo).getByLabelText(/^Web/), { target: { value: "no es una web" } });
+  const [, emailCoord] = within(dialogo).getAllByLabelText(/^Email/).slice(-2);
+  fireEvent.change(emailCoord, { target: { value: "luis@ebro" } });
+  fireEvent.click(within(dialogo).getByRole("button", { name: "Enviar para revisión" }));
+  expect(await within(dialogo).findByText(/Revisa estos 2 campos antes de guardar/)).toBeInTheDocument();
+  expect(within(dialogo).getAllByText(/dirección web válida/).length).toBeGreaterThan(0);
+  expect(within(dialogo).getAllByText(/email válido/).length).toBeGreaterThan(0);
+  expect(llamadas.some((l) => l.method === "POST")).toBe(false);
 });
