@@ -4,38 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#111110">
 <title>Servicio no disponible · FP Dual Salesianos</title>
 <!-- Shown by Caddy (deploy/Caddyfile) when the app itself does not answer.
-     Self-contained: no script, no font or image from the (down) server. -->
+     Self-contained: no font or image from the (down) server. The same look as
+     the app's own error pages (components/estados/EstadoPagina.jsx). A small
+     script asks the server again every 15 s and reloads once it answers. -->
 <style>
   *{box-sizing:border-box}
+  html{background:#f6f6f4}
   html,body{margin:0;min-height:100%}
-  body{display:flex;flex-direction:column;min-height:100vh;background:#faf9f7;color:#1c1c1a;
-    font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
-  header{background:#1c1c1a;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px}
-  .marca{width:36px;height:36px;border-radius:6px;background:#d71920;flex:none}
-  header b{display:block;font-size:15px}
-  header span{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:600}
-  main{flex:1;width:100%;max-width:34rem;margin:0 auto;padding:4rem 1.25rem}
-  .codigo{margin:0 0 .75rem;font-size:4.5rem;font-weight:700;line-height:1;letter-spacing:-.04em;color:#d9d6d0}
-  h1{margin:0;font-size:1.75rem;line-height:1.15;letter-spacing:-.02em}
-  p{margin:.75rem 0 0;color:#45443f}
-  a.boton{display:inline-block;margin-top:1.75rem;padding:.7rem 1.1rem;border-radius:8px;background:#1c1c1a;color:#fff;
-    font-weight:600;font-size:.9375rem;text-decoration:none}
+  body{display:flex;flex-direction:column;min-height:100vh;color:#1c1c1a;
+    font:15px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+  header{background:#111110;color:#fff;height:64px;padding:0 20px;display:flex;flex-direction:column;justify-content:center}
+  header b{font-size:15px;line-height:1.2}
+  header span{font-size:12px;color:rgba(255,255,255,.65)}
+  main{flex:1;width:100%;max-width:36rem;margin:0 auto;padding:3.5rem 1.25rem 4rem}
+  .codigo{display:flex;position:relative;margin:0 0 1.5rem;padding-bottom:1rem;font-size:5rem;font-weight:700;line-height:.9;
+    letter-spacing:-.04em;color:#d1d1c8;font-variant-numeric:tabular-nums}
+  .codigo::after{content:"";position:absolute;left:0;bottom:0;width:2.5rem;height:3px;border-radius:2px;background:#e01f16;transform-origin:left}
+  h1{margin:0;font-size:1.75rem;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+  p{margin:.75rem 0 0;color:#45443f;max-width:65ch}
+  .estado{display:flex;align-items:center;gap:.5rem;margin-top:1.5rem;font-size:13px;color:#6b6b61}
+  .punto{width:8px;height:8px;border-radius:50%;background:#d97706;flex:none}
+  a.boton{display:inline-flex;align-items:center;min-height:44px;margin-top:1.5rem;padding:0 1.1rem;border-radius:8px;background:#1c1c1a;color:#fff;
+    font-weight:600;text-decoration:none;transition:background-color .15s}
+  a.boton:hover{background:#111110}
   a.boton:focus-visible{outline:3px solid rgba(28,28,26,.3);outline-offset:2px}
-  footer{padding:16px 20px;border-top:1px solid #e7e4df;font-size:13px;color:#6b6a64}
-  @media (min-width:768px){main{padding-top:6rem}.codigo{font-size:6rem}}
+  ::selection{background:#ffcfc9;color:#111110}
+  footer{padding:16px 20px;border-top:1px solid #e8e8e3;background:rgba(255,255,255,.7);font-size:12px;color:#6b6b61}
+  footer b{color:#2f2f2b}
+  @media (min-width:768px){main{padding-top:6rem}.codigo{font-size:7rem}}
+  @media (prefers-reduced-motion:no-preference){
+    .codigo span{animation:digito .7s cubic-bezier(.23,1,.32,1) backwards}
+    .codigo span:nth-child(2){animation-delay:70ms}
+    .codigo span:nth-child(3){animation-delay:140ms}
+    .codigo::after{animation:raya .6s cubic-bezier(.23,1,.32,1) .25s backwards}
+    .punto{animation:latido 2s ease-in-out infinite}
+  }
+  @keyframes digito{from{opacity:0;transform:translateY(.35em);filter:blur(6px)}}
+  @keyframes raya{from{transform:scaleX(0)}}
+  @keyframes latido{50%{opacity:.35}}
 </style>
 </head>
 <body>
-<header><div class="marca" aria-hidden="true"></div><div><b>Gestor FP Dual</b><span>Salesianos Zaragoza</span></div></header>
+<header><b>Salesianos Dual</b><span>Gestor FP Dual</span></header>
 <main>
-  <p class="codigo" aria-hidden="true">503</p>
-  <h1>El servicio no está disponible ahora mismo</h1>
+  <p class="codigo" aria-hidden="true"><span>5</span><span>0</span><span>3</span></p>
+  <h1>El portal no está disponible ahora mismo</h1>
   <p>Estamos reiniciando o actualizando la aplicación. Suele tardar unos minutos. Lo que ya habías enviado está guardado.</p>
   <p>Si sigue así más de media hora, avisa en secretaría del centro.</p>
-  <a class="boton" href="/">Volver a intentarlo</a>
+  <p class="estado" role="status"><span class="punto" aria-hidden="true"></span><span id="estado">Esta página se recargará sola cuando el portal vuelva.</span></p>
+  <a class="boton" href="">Volver a intentarlo</a>
 </main>
 <footer><b>Salesianos Zaragoza</b> · C/ María Auxiliadora, 13</footer>
+<script>
+  // Ask the server again every 15 s; once the app answers, load it.
+  (function () {
+    var estado = document.getElementById("estado");
+    function comprobar() {
+      fetch(location.href, { method: "HEAD", cache: "no-store", headers: { Accept: "text/html" } })
+        .then(function (r) {
+          if (r.ok) {
+            estado.textContent = "El portal ha vuelto. Cargando…";
+            location.reload();
+          } else setTimeout(comprobar, 15000);
+        })
+        .catch(function () { setTimeout(comprobar, 15000); });
+    }
+    setTimeout(comprobar, 15000);
+  })();
+</script>
 </body>
 </html>

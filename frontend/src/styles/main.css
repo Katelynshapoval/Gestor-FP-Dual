@@ -389,18 +389,35 @@ details[open]::details-content {
 /* Error and "something is not right" pages (components/estados). */
 .estado-pagina {
   width: 100%;
-  max-width: 34rem;
+  max-width: 36rem;
   margin: 0 auto;
-  padding: 4rem 1.25rem 4rem;
+  padding: 3.5rem 1.25rem 4rem;
   overflow-wrap: anywhere;
 }
+/* The code is the page's only picture: large, quiet, set in the text face,
+   with a short school-red rule under it. */
 .estado-pagina-codigo {
-  margin: 0 0 0.75rem;
-  font-size: 4.5rem;
+  display: flex;
+  margin: 0 0 1.5rem;
+  padding-bottom: 1rem;
+  position: relative;
+  font-size: 5rem;
   font-weight: 700;
-  line-height: 1;
+  line-height: 0.9;
   letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
   @apply text-surface-300;
+}
+.estado-pagina-codigo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 2.5rem;
+  height: 3px;
+  border-radius: 2px;
+  transform-origin: left;
+  @apply bg-brand-600;
 }
 .estado-pagina-titulo {
   margin: 0;
@@ -408,10 +425,12 @@ details[open]::details-content {
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  text-wrap: balance;
   @apply text-charcoal-950;
 }
 .estado-pagina-texto {
   margin-top: 0.75rem;
+  max-width: 65ch;
   @apply text-[0.9375rem] leading-6 text-charcoal-700;
 }
 .estado-pagina-texto a {
@@ -424,16 +443,66 @@ details[open]::details-content {
   margin-top: 1.75rem;
 }
 .estado-pagina-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   margin: 2rem 0 0;
   padding-top: 1rem;
   @apply border-t border-surface-200 text-xs text-muted;
+}
+.estado-pagina-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: 0.375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out);
+  @apply text-charcoal-800 hover:bg-surface-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25;
+}
+/* The one moment of motion: each character of the code rises into place,
+   then the red rule draws, then the text arrives. Already readable at once
+   (opacity starts at 0.0 only for the decorative code, never for the text). */
+@media (prefers-reduced-motion: no-preference) {
+  .estado-pagina-codigo span {
+    animation: estadoDigito 0.7s var(--ease-out) backwards;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+  .estado-pagina-codigo::after {
+    animation: estadoRaya 0.6s var(--ease-out) 0.25s backwards;
+  }
+  .estado-pagina-cuerpo {
+    animation: estadoCuerpo 0.5s var(--ease-out) 0.12s backwards;
+  }
+}
+@keyframes estadoDigito {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(6px);
+  }
+}
+@keyframes estadoRaya {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes estadoCuerpo {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
 }
 @media (min-width: 768px) {
   .estado-pagina {
     padding-top: 6rem;
   }
   .estado-pagina-codigo {
-    font-size: 6rem;
+    font-size: 7rem;
   }
 }
 
