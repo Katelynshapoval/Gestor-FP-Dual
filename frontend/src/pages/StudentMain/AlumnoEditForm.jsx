@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { PiAddressBookBold, PiCarBold, PiGraduationCapBold, PiUserBold } from "react-icons/pi";
 import { publicJSON } from "../../utils/api.js";
+import { dniNieValido, emailValido, esMenor, fechaNacimientoProblema, nSSValido, telefonoValido } from "../../utils/formatValidation.js";
 import { ErrorSummary, RadioField, SelectField, TextField } from "../../components/forms/StepForm.jsx";
 import { EditGrid, EditSection, LockedField, W, focusFirstError } from "../../components/forms/EditDialog.jsx";
 
@@ -74,10 +75,33 @@ export function payload(form) {
   return body;
 }
 
-function requiredErrors(form) {
+// What the form checks before sending: the same rules as the server
+// (backend/src/services/alumnoDatos.js) and the application form, so the
+// person sees the problem next to the field instead of after saving.
+export function erroresAlumno(form) {
   const errores = {};
-  for (const k of REQUIRED) if (!String(form[k]).trim()) errores[k] = "Este campo es obligatorio.";
+  const t = (k) => String(form[k] ?? "").trim();
+  for (const k of REQUIRED) if (!t(k)) errores[k] = "Este campo es obligatorio.";
   if (!form.id_especialidad) errores.id_especialidad = "Elige un ciclo.";
+  if (t("email") && !emailValido(t("email"))) errores.email = "Escribe un email válido, por ejemplo nombre@gmail.com.";
+  if (t("emailColegio") && !emailValido(t("emailColegio"))) errores.emailColegio = "Escribe un email válido.";
+  if (t("telalumno") && !telefonoValido(t("telalumno"))) errores.telalumno = "Escribe un teléfono de 9 cifras.";
+  if (t("telfamilia") && !telefonoValido(t("telfamilia"))) errores.telfamilia = "Escribe un teléfono de 9 cifras, o déjalo vacío.";
+  if (t("cp") && !/^[0-9]{5}$/.test(t("cp"))) errores.cp = "Escribe las 5 cifras del código postal.";
+  if (t("fechaNacimiento")) {
+    const problema = fechaNacimientoProblema(t("fechaNacimiento"));
+    if (problema) errores.fechaNacimiento = problema;
+  }
+  const ss = t("numeroSS").replace(/\s/g, "");
+  if (ss && !(/^[0-9]{12}$/.test(ss) && nSSValido(ss))) errores.numeroSS = "Debe tener 12 cifras y ser un número válido.";
+  if (esMenor(t("fechaNacimiento"))) {
+    if (!t("tutorLegal")) errores.tutorLegal = "Si eres menor de edad, indica tu tutor o tutora legal.";
+    const dt = t("dniTutorLegal").toUpperCase();
+    if (!dt) errores.dniTutorLegal = "Este campo es obligatorio.";
+    else if (!dniNieValido(dt)) errores.dniTutorLegal = "No es un DNI/NIE válido.";
+  } else if (t("dniTutorLegal") && !dniNieValido(t("dniTutorLegal"))) {
+    errores.dniTutorLegal = "No es un DNI/NIE válido.";
+  }
   return errores;
 }
 
@@ -96,6 +120,7 @@ const AlumnoEditForm = ({
   const [especialidades, setEspecialidades] = useState([]);
   const [faltan, setFaltan] = useState({});
   const errors = { ...faltan, ...errores };
+  const menor = esMenor(values.fechaNacimiento);
 
   useEffect(() => {
     let active = true;
@@ -137,7 +162,7 @@ const AlumnoEditForm = ({
 
   const submit = (event) => {
     event.preventDefault();
-    const e = requiredErrors(values);
+    const e = erroresAlumno(values);
     setFaltan(e);
     if (Object.keys(e).length) focusFirstError(e, ORDER);
     else onSubmit(payload(values));
@@ -177,13 +202,19 @@ const AlumnoEditForm = ({
             ]}
             className={W.half}
           />
-          <TextField {...field("tutorLegal")} maxLength={100} className={W.half} />
-          <TextField
-            {...field("dniTutorLegal")}
-            maxLength={15}
-            onChange={(n, v) => set(n, v.toUpperCase())}
-            className={W.half}
-          />
+          {/* Only for a minor: an adult signs alone, so there is nothing to ask. */}
+          {menor && (
+            <>
+              <TextField {...field("tutorLegal")} required maxLength={100} className={W.half} />
+              <TextField
+                {...field("dniTutorLegal")}
+                required
+                maxLength={15}
+                onChange={(n, v) => set(n, v.toUpperCase())}
+                className={W.half}
+              />
+            </>
+          )}
         </EditGrid>
       </EditSection>
 
@@ -191,7 +222,7 @@ const AlumnoEditForm = ({
         <EditGrid>
           <TextField {...field("email")} type="email" maxLength={100} className={W.half} />
           <TextField {...field("emailColegio")} type="email" maxLength={100} className={W.half} />
-          <TextField {...field("telalumno")} type="tel" inputMode="numeric" maxLength={9} className={W.half} />
+          <TextField {...field("telalumno")} type="tel" autoComplete="tel" maxLength={16} className={W.half} />
           <TextField {...field("telfamilia")} type="tel" maxLength={20} className={W.half} />
           <TextField {...field("domicilio")} maxLength={255} className={W.full} />
           <TextField {...field("cp")} inputMode="numeric" maxLength={5} className={W.half} />

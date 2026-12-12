@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "../../components/feedback/ToastProvider.jsx";
 import AlumnoDatosActions from "../LinkStudents/components/student-card/AlumnoDatosActions.jsx";
 import MisDatos from "./MisDatos.jsx";
+import { erroresAlumno } from "./AlumnoEditForm.jsx";
 import { getJSON, postJSON, publicJSON, putJSON } from "../../utils/api.js";
 
 vi.mock("../../utils/api.js", async (importOriginal) => ({
@@ -174,4 +175,48 @@ test("direct edit from a stale form: sends what it was opened with; a 409 reload
   fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
   await waitFor(() => expect(putJSON).toHaveBeenCalledTimes(2));
   expect(putJSON.mock.calls[1][1].esperado).toMatchObject({ cp: "50009", telalumno: "611111111" });
+});
+
+test("tutor legal: hidden for an adult, asked (and required) once the birth date makes the student a minor", async () => {
+  adminPanel();
+  await screen.findByRole("dialog");
+  expect(screen.queryByLabelText(/Tutor legal/)).toBeNull();
+  expect(screen.queryByLabelText(/DNI\/NIE del tutor legal/)).toBeNull();
+  const menor = new Date();
+  menor.setFullYear(menor.getFullYear() - 16);
+  fireEvent.change(screen.getByLabelText(/Fecha de nacimiento/), { target: { value: menor.toISOString().slice(0, 10) } });
+  expect(screen.getByLabelText(/^Tutor legal/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+  expect(await screen.findByText("Si eres menor de edad, indica tu tutor o tutora legal.")).toBeInTheDocument();
+  expect(putJSON).not.toHaveBeenCalled();
+});
+
+describe("format checks before saving (the same rules as the server)", () => {
+
+  const base = {
+    id_especialidad: "1", nombre: "Ana", fechaNacimiento: "2000-01-01", nacionalidad: "", sexo: "",
+    tutorLegal: "", dniTutorLegal: "", email: "ana@example.com", emailColegio: "", telalumno: "600000000",
+    telfamilia: "", domicilio: "C/ Mayor 1", cp: "50001", localidad: "Zaragoza", idiomasConocidos: "",
+    numeroSS: "", situacionLaboral: "", carnetDeConducir: "", tieneCoche: "",
+  };
+  test("a valid adult has no errors; the phone may be typed with +34 and spaces", () => {
+    expect(erroresAlumno(base)).toEqual({});
+    expect(erroresAlumno({ ...base, telalumno: "+34 600 00 00 00", email: "  ANA@Example.com " })).toEqual({});
+  });
+  test.each([
+    ["email", "ana@", /email válido/],
+    ["email", "ana example.com", /email válido/],
+    ["emailColegio", "x@y", /email válido/],
+    ["telalumno", "60000", /9 cifras/],
+    ["telfamilia", "abc", /9 cifras/],
+    ["cp", "5000", /5 cifras/],
+    ["cp", "50 001", /5 cifras/],
+    ["fechaNacimiento", "0200-01-01", /año/],
+    ["fechaNacimiento", "2100-01-01", /menos de 14/],
+    ["numeroSS", "1234", /12 cifras/],
+    ["dniTutorLegal", "12345678A", /DNI\/NIE válido/],
+    ["nombre", "   ", /obligatorio/],
+  ])("%s = %j is refused", (campo, valor, mensaje) => {
+    expect(erroresAlumno({ ...base, [campo]: valor })[campo]).toMatch(mensaje);
+  });
 });

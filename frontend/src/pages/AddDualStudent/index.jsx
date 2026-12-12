@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { dniNieValido, normalizarEmail, normalizarTelefono, nSSValido, problemaPdf, telefonoValido } from "../../utils/formatValidation.js";
+import { EMAIL_RE, dniNieValido, esMenor, fechaNacimientoProblema, normalizarEmail, normalizarTelefono, nSSValido, problemaPdf, telefonoValido } from "../../utils/formatValidation.js";
 import { postForm, publicJSON } from "../../utils/api.js";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
@@ -90,25 +90,6 @@ const LABELS = {
 };
 
 const COLEGIO_RE = /^[a-zA-Z0-9._%+-]+@zaragoza\.salesianos\.edu$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function esMenor(fecha) {
-  if (!fecha) return false;
-  const limite = new Date();
-  limite.setFullYear(limite.getFullYear() - 18);
-  return new Date(`${fecha}T12:00:00`) > limite;
-}
-
-// A typed year like 0200 or 2206 is a typo, not a birth date.
-function fechaNacimientoProblema(fecha) {
-  const d = new Date(`${fecha}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return "Escribe una fecha válida.";
-  const hoy = new Date();
-  const edad = (hoy - d) / (365.25 * 24 * 3600 * 1000);
-  if (edad < 14) return "Revisa la fecha: tendrías menos de 14 años.";
-  if (edad > 80) return "Revisa el año de la fecha de nacimiento.";
-  return null;
-}
 
 const req = (v, msg = "Este campo es obligatorio.") => (String(v ?? "").trim() ? null : msg);
 
@@ -232,7 +213,8 @@ function AddDualStudent() {
 
   return (
     <div className="page-container max-w-4xl">
-      <PageHeader
+      <PageHeader
+
         title="Presentar candidatura"
         subtitle="Inscríbete en el programa de FP Dual. Te llevará unos 10 minutos; ten a mano tu CV y el Anexo DGA en PDF."
       />

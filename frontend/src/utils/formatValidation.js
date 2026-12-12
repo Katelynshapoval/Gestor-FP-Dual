@@ -116,3 +116,26 @@ export const telefonoValido = (valor) => /^[0-9]{9}$/.test(normalizarTelefono(va
 
 // Emails are case-insensitive: compare and store them trimmed and in lower case.
 export const normalizarEmail = (valor) => String(valor ?? "").trim().toLowerCase();
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const emailValido = (valor) => EMAIL_RE.test(normalizarEmail(valor));
+
+// Under 18 today. A plain date is read at local noon (see utils/fechas.js).
+export function esMenor(fecha, hoy = new Date()) {
+  if (!fecha) return false;
+  const nacimiento = new Date(`${String(fecha).slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(nacimiento.getTime())) return false;
+  const limite = new Date(hoy);
+  limite.setFullYear(limite.getFullYear() - 18);
+  return nacimiento > limite;
+}
+
+// A typed year like 0200 or 2206 is a typo, not a birth date.
+export function fechaNacimientoProblema(fecha, hoy = new Date()) {
+  const d = new Date(`${fecha}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return "Escribe una fecha válida.";
+  const edad = (hoy - d) / (365.25 * 24 * 3600 * 1000);
+  if (edad < 14) return "Revisa la fecha: tendrías menos de 14 años.";
+  if (edad > 80) return "Revisa el año de la fecha de nacimiento.";
+  return null;
+}
