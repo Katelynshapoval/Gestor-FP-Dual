@@ -114,7 +114,8 @@ test('4. the student sees the booking in the portal', async ({ page }) => {
   await expect(page).toHaveURL(/\/studentMain/);
   await expect(page.getByText('Tienes una reserva pendiente de confirmación.')).toBeVisible();
   await page.getByRole('tab', { name: /Mis reservas/ }).click();
-  await expect(page.getByText(`${empresa.nombre} ha reservado tu candidatura.`, { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: empresa.nombre })).toBeVisible();
+  await expect(page.getByText('Te ha reservado. Será tu plaza cuando se completen los documentos y el centro la confirme.')).toBeVisible();
 });
 
 test('5. coordination opens the booking: Beca, so the Anexo III applies', async ({ page }) => {
