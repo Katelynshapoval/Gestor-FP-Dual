@@ -194,13 +194,13 @@ test('WF-12: the backend refuses an invalid CIF, DNI or short password before wr
   const svc = load('src/services/solicitudesEmpresaService');
   const base = {
     cif: 'B12345674', empresa: 'ACME', domicilioLegal: 'C/ A 1', cpLegal: '50001', provinciaLegal: 'Zaragoza', localidadLegal: 'Zaragoza',
-    dniRepresentante: '12345678Z', nombreRepresentante: 'R', emailRepresentante: 'r@a.es', telefonoRepresentante: '1',
-    dniCoordinador: '00000000T', nombreCoordinador: 'C', emailCoordinador: 'c@a.es', telefonoCoordinador: '2',
+    dniRepresentante: '12345678Z', nombreRepresentante: 'R', emailRepresentante: 'r@a.es', telefonoRepresentante: '600123456',
+    dniCoordinador: '00000000T', nombreCoordinador: 'C', emailCoordinador: 'c@a.es', telefonoCoordinador: '976 123 456',
     descripcion_puesto: 'x', especialidades: [{ idEspecialidad: 1, cantidadAlumnos: 1 }], passwordCoordinador: 'abcdefgh',
   };
   const { cifValido } = load('src/helpers/dbHelpers');
   assert.equal(cifValido(base.cif), true, 'fixture CIF is valid');
-  for (const [field, value, code] of [['cif', 'B12345670', 'CIF_INVALIDO'], ['dniRepresentante', '12345678A', 'DNI_INVALIDO'], ['dniCoordinador', 'X0000000A', 'DNI_INVALIDO'], ['passwordCoordinador', 'short', 'PASSWORD_CORTA']]) {
+  for (const [field, value, code] of [['cif', 'B12345670', 'CIF_INVALIDO'], ['dniRepresentante', '12345678A', 'DNI_INVALIDO'], ['dniCoordinador', 'X0000000A', 'DNI_INVALIDO'], ['passwordCoordinador', 'short', 'PASSWORD_CORTA'], ['telefonoCoordinador', '12345', 'DATOS_NO_VALIDOS'], ['telefonoEmpresa', '+44 7911 123456', 'DATOS_NO_VALIDOS']]) {
     reset(() => []);
     const res = mockRes();
     await svc.create(mockReq({ body: { ...base, [field]: value } }), res);

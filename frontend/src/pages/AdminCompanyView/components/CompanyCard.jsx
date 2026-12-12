@@ -27,6 +27,7 @@ import { useToast } from "../../../components/feedback/ToastProvider.jsx";
 import InlineNotice from "../../../components/ui/InlineNotice.jsx";
 import { tipoContratoLabel } from "../../../utils/labels.js";
 import LongText from "../../../components/ui/LongText.jsx";
+import { telefonoLegible } from "../../../utils/formatValidation.js";
 
 export const EspecialidadList = ({
   especialidades,
@@ -434,8 +435,8 @@ const CompanyCard = ({
   const razonSocial = empresa.empresa || empresa.razonSocial;
   const emailCoord = empresa.emailCoordinador;
   const nombreCoord = empresa.nombreCoordinador;
-  const telCoord = empresa.telefonoCoordinador;
-  const telEmpresa = empresa.telEmpresa;
+  const telCoord = telefonoLegible(empresa.telefonoCoordinador);
+  const telEmpresa = telefonoLegible(empresa.telEmpresa);
   const dirRazSocial = empresa.dirRazSocial;
   const municipio = empresa.municipio;
   const provincia = empresa.provincia;

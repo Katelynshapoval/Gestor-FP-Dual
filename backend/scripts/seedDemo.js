@@ -18,7 +18,23 @@
 //
 // Wipes every data table (applications, reservations, documents, accounts, companies,
 // students, specialities, audit events). Keeps the catalogues (roles, states, contract and
-// document types, transports), the convocatorias, templates and schema_migrations.
+// document types, transports), the convocatorias, templates, the centre's signature and
+// schema_migrations.
+//
+// What the set shows (so every screen has something to look at):
+//   companies   validated, convenio waiting for validation, rejected; optional documents
+//               (Anexo XIV to validate, Anexo G); an open convenio renewal and a
+//               resolved one; data-change requests pending, rejected and withdrawn; an
+//               inactive tutor
+//   students    validated, pending (one document missing), rejected, one on BAJA; two
+//               minors with a legal guardian; change requests pending, approved, rejected
+//   reservations confirmed, cancelled then confirmed, and pending at every step: no
+//               contract yet, contract chosen with no annex, annex waiting for the company,
+//               for the centre, for the student, for validation, and rejected. Contract
+//               types: Beca (Anexo III), alternancia and «Otro» with its description
+//               (Anexo II). Some confirmed ones have a Calendario.
+//   The review queue («Revisar uno a uno») has student documents, convenios, optional
+//   company documents and annexes in it.
 //
 // Logins (all accounts have must_change_password = 0):
 //   ADMINISTRADOR  DEMO_ADMIN_EMAIL (default admin.demo@fpdual.test)
@@ -168,7 +184,7 @@ async function main() {
       'dual_solicitudes_alumno', 'dual_solicitudes_empresa', 'dual_especialidades',
       'ge_contactos', 'ge_domicilios', 'ge_empresas', 'gf_alumnosfct',
       // migrations 020–027
-      'dual_alumno_cambios', 'dual_convenio_renovaciones', 'dual_firmas', 'dual_firma_sesiones'];
+      'dual_alumno_cambios', 'dual_convenio_renovaciones', 'dual_firma_sesiones'];
     // Accounts: all of them, or only those that are not staff (--conservar-personal).
     const borrarUsuarios = conservarPersonal
       ? "DELETE u FROM dual_usuarios u JOIN dual_roles r ON r.id_rol = u.id_rol WHERE r.nombre NOT IN ('ADMINISTRADOR', 'COORDINADOR')"
@@ -184,6 +200,8 @@ async function main() {
       for (const t of TABLAS.filter((x) => x !== 'dual_eventos')) await q('DELETE FROM `' + t + '`');
       await q(borrarUsuarios);
     }
+    // People's signatures go with their accounts; the centre's (Ajustes) stays.
+    await q("DELETE FROM dual_firmas WHERE titular <> 'CENTRO'");
     // What stays (email texts and attachments, templates) must not point to a deleted account.
     await q('UPDATE dual_correo_plantillas SET id_usuario_actualiza = NULL WHERE id_usuario_actualiza NOT IN (SELECT id_usuario FROM dual_usuarios)');
     await q('UPDATE dual_correo_plantillas_historial SET id_usuario = NULL WHERE id_usuario NOT IN (SELECT id_usuario FROM dual_usuarios)');
@@ -287,8 +305,11 @@ async function main() {
       );
       await q(`INSERT INTO dual_documento_firmas (id_documento, rol, estado, firmado_en, firmado_por, metodo) VALUES (?, 'EMPRESA', ?, ?, ?, 'SUBIDA_FIRMADA')`,
         [doc.insertId, e.e === 'R' ? 'SIN_FIRMAR' : 'FIRMADO', e.e === 'R' ? null : fecha, e.e === 'R' ? null : idUser]);
+      // The centre signs it too (027) before validating; the pending one waits only for validation.
+      await q(`INSERT INTO dual_documento_firmas (id_documento, rol, estado, firmado_en, firmado_por, metodo) VALUES (?, 'GESTOR', ?, ?, ?, ?)`,
+        [doc.insertId, e.e === 'R' ? 'SIN_FIRMAR' : 'FIRMADO', e.e === 'R' ? null : fecha, e.e === 'R' ? null : idAdmin, e.e === 'R' ? null : 'CONFIRMACION_APP']);
       if (e.e === 'V') await q('UPDATE dual_solicitudes_empresa SET id_estado_validacion = ? WHERE id_solicitud_empresa = ?', [est.VALIDADO, idSol]);
-      empresas.push({ ...e, cifValue, idSol, ofertas, tutores, idUser, validada: e.e === 'V' });
+      empresas.push({ ...e, cifValue, idEmpresa, idDom, idSol, ofertas, tutores, idUser, validada: e.e === 'V' });
       inc('empresas');
     }
 
@@ -305,21 +326,28 @@ async function main() {
         const dniValue = dni(between(18000000, 73999999));
         const [calle, cp, loc] = pick(BARRIOS);
         const full = `${nombre} ${ap1} ${ap2}`;
-        const nac = `${between(1999, 2005)}-${String(between(1, 12)).padStart(2, '0')}-${String(between(1, 28)).padStart(2, '0')}`;
+        // Two minors (born 2009): their legal guardian signs for them.
+        const menor = i === 1 || i === 20;
+        const nac = menor
+          ? `2009-${String(between(1, 12)).padStart(2, '0')}-${String(between(1, 28)).padStart(2, '0')}`
+          : `${between(1999, 2005)}-${String(between(1, 12)).padStart(2, '0')}-${String(between(1, 28)).padStart(2, '0')}`;
+        const tutorLegal = menor ? `${pick(mujer ? NOMBRES_H : NOMBRES_M)} ${ap1} ${pick(APELLIDOS)}` : null;
         const a = await q(
           `INSERT INTO gf_alumnosfct (nombre, dni, domicilio, cp, localidad, telalumno, telfamilia, email, especialidad, id_especialidad_dual, observaciones,
-             nacionalidad, fechaNacimiento, emailColegio, sexo, carnetDeConducir, tieneCoche, numeroSS, situacionLaboral, idiomasConocidos)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'Española', ?, ?, ?, ?, ?, ?, 'Estudiante', ?)`,
+             nacionalidad, fechaNacimiento, emailColegio, sexo, carnetDeConducir, tieneCoche, numeroSS, situacionLaboral, idiomasConocidos,
+             tutorLegal, dniTutorLegal)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'Española', ?, ?, ?, ?, ?, ?, 'Estudiante', ?, ?, ?)`,
           [full, dniValue, calle, cp, loc, `6${between(10, 99)} ${between(100, 999)} ${between(100, 999)}`, `976 ${between(100, 999)} ${between(100, 999)}`,
             `${norm(nombre)}.${norm(ap1)}${between(1, 99)}@example.com`, esp[key].codigo, esp[key].id, nac,
             `${norm(nombre)}.${norm(ap1)}@alumnos.salesianos.example.com`, mujer ? 'Mujer' : 'Hombre', rnd() < 0.7 ? 1 : 0, rnd() < 0.35 ? 1 : 0,
-            `50${between(10000000, 99999999)}${between(10, 99)}`, pick(['Inglés B1', 'Inglés B2', 'Inglés A2, Francés A1', 'Inglés B1, Francés A2'])],
+            `50${between(10000000, 99999999)}${between(10, 99)}`, pick(['Inglés B1', 'Inglés B2', 'Inglés A2, Francés A1', 'Inglés B1, Francés A2']),
+            tutorLegal, menor ? dni(between(18000000, 73999999)) : null],
         );
         const idAlumno = a.insertId;
         const idUser = await addUser(full, null, dniValue, 'ALUMNO', { idAlumno });
         // application state: ~74 % validated, ~17 % pending, ~9 % rejected
         const r = i % 12;
-        const estado = r === 11 ? 'RECHAZADO' : r % 6 === 2 ? 'PENDIENTE' : 'VALIDADO';
+        const estado = r === 11 ? 'RECHAZADO' : r % 6 === 2 && !menor ? 'PENDIENTE' : 'VALIDADO';
         const fecha = `2026-09-${String(between(3, 28)).padStart(2, '0')} ${between(9, 20)}:${String(between(0, 59)).padStart(2, '0')}:00`;
         const sol = await q(
           `INSERT INTO dual_solicitudes_alumno (id_alumno, id_convocatoria, id_especialidad, id_estado_validacion, fecha_solicitud, motivo)
@@ -341,74 +369,199 @@ async function main() {
           );
         }
         if (estado === 'VALIDADO') await q('UPDATE dual_solicitudes_alumno SET id_estado_validacion = ? WHERE id_solicitud_alumno = ?', [est.VALIDADO, sol.insertId]);
-        alumnos.push({ key, full, idAlumno, idUser, idSol: sol.insertId, estado, nBuenos: 0, reserva: null });
+        alumnos.push({ key, full, dniValue, idAlumno, idUser, idSol: sol.insertId, estado, menor, reserva: null });
         inc(`alumnos ${estado}`);
       }
     }
 
     // ------------------------------------------------------------ reservations
-    const contratos = [tc.BECA, tc.CONTRATO_DE_FORMACION_EN_ALTERNANCIA, tc.CONVENIO, tc.CONVENIO, tc.BECA];
+    // Contract types in turn: Beca → Anexo III; alternancia and «Otro», with its own
+    // description, → Anexo II.
+    const OTROS = ['Contrato en prácticas', 'Beca propia de la empresa', 'Programa de empleo juvenil del ayuntamiento'];
+    const contratos = [tc.BECA, tc.CONTRATO_DE_FORMACION_EN_ALTERNANCIA, tc.OTRO];
+    let nContrato = 0;
+    let nOtro = 0;
+    const siguienteContrato = () => {
+      const tipo = contratos[nContrato++ % contratos.length];
+      return { tipo, otro: tipo === tc.OTRO ? OTROS[nOtro++ % OTROS.length] : null };
+    };
+    // Pending reservations, each one step further on (in turn).
+    const PASOS = ['SIN_CONTRATO', 'SIN_ANEXO', 'FIRMA_EMPRESA', 'FIRMA_CENTRO', 'FIRMA_ALUMNO', 'POR_VALIDAR', 'RECHAZADO'];
+    let paso = 0;
+    let nConfirmadas = 0;
     const validados = alumnos.filter((a) => a.estado === 'VALIDADO');
     let n = 0;
     for (const a of validados) {
       const cands = empresas.filter((c) => c.validada && c.ofertas[a.key] && c.ofertas[a.key].usadas < c.ofertas[a.key].plazas);
       if (!cands.length) { inc('sin plaza disponible'); continue; }
-      const modo = n++ % 10; // 0-5 confirmada, 6-7 pendiente, 8 cancelada + confirmada, 9 sin reservar
+      const modo = n++ % 10; // 0-3 confirmada, 4 cancelada + confirmada, 5-8 pendiente, 9 sin reservar
       if (modo === 9) continue;
-      const make = async (c, estadoRes, tipo) => {
+      const make = async (c, contrato) => {
         const of = c.ofertas[a.key];
-        of.usadas += estadoRes === 'CANCELADA' ? 0 : 1;
+        of.usadas += 1;
         const tutor = pick([c.tutores.coord, c.tutores.tut]);
         const r = await q(
           'INSERT INTO dual_reservas (id_solicitud_alumno, id_solicitud_empresa_especialidad, id_estado_reserva) VALUES (?, ?, ?)',
           [a.idSol, of.id, eres.PENDIENTE],
         );
-        if (tipo || estadoRes !== 'CANCELADA') {
-          await q('UPDATE dual_reservas SET id_tipo_contrato = ?, id_empresa_tutor = ? WHERE id_reserva = ?', [tipo, estadoRes === 'CANCELADA' ? null : tutor, r.insertId]);
-        }
+        await q('UPDATE dual_reservas SET id_tipo_contrato = ?, tipo_contrato_otro = ?, id_empresa_tutor = ? WHERE id_reserva = ?',
+          [contrato?.tipo || null, contrato?.otro || null, tutor, r.insertId]);
         return { id: r.insertId, tutor };
       };
-      const annex = async (c, resId, tipo, aprobado, firmas) => {
-        const clave = tipo === tc.BECA ? 'ANEXO_III' : 'ANEXO_II';
-        const d = await q(
-          `INSERT INTO dual_documentos (id_reserva, id_tipo_documento, archivo, id_estado_validacion, estado_workflow, es_actual, id_usuario_origen, origen_documento, registrado_en)
-           VALUES (?, ?, ?, ?, 'SUBIDO', 1, ?, 'SUBIDA', '2026-10-15 12:00:00')`,
-          [resId, tipoDoc[clave], pdf(clave === 'ANEXO_III' ? 'Anexo III - Beca' : 'Anexo II - Contrato / convenio', [a.full, c.n, `Convocatoria ${conv.nombre}`]),
-            est[aprobado ? 'VALIDADO' : 'PENDIENTE'], c.idUser],
-        );
-        const quien = { EMPRESA: c.idUser, GESTOR: idAdmin, ALUMNO: a.idUser };
+      const quien = (c) => ({ EMPRESA: c.idUser, GESTOR: idAdmin, ALUMNO: a.idUser });
+      const firmar = async (c, idDoc, firmas) => {
         let k = 0;
         for (const rol of ['EMPRESA', 'GESTOR', 'ALUMNO']) {
           const firmado = k++ < firmas;
           await q(`INSERT INTO dual_documento_firmas (id_documento, rol, estado, firmado_en, firmado_por, metodo) VALUES (?, ?, ?, ?, ?, ?)`,
-            [d.insertId, rol, firmado ? 'FIRMADO' : 'SIN_FIRMAR', firmado ? '2026-10-16 10:30:00' : null, firmado ? quien[rol] : null, firmado ? (rol === 'EMPRESA' ? 'SUBIDA_FIRMADA' : 'CONFIRMACION_APP') : null]);
+            [idDoc, rol, firmado ? 'FIRMADO' : 'SIN_FIRMAR', firmado ? '2026-10-16 10:30:00' : null, firmado ? quien(c)[rol] : null,
+              firmado ? (rol === 'EMPRESA' ? 'SUBIDA_FIRMADA' : 'CONFIRMACION_APP') : null]);
         }
       };
+      const annex = async (c, resId, contrato, estado, firmas, motivo = null) => {
+        const clave = contrato.tipo === tc.BECA ? 'ANEXO_III' : 'ANEXO_II';
+        const nombreTipo = contrato.otro ? `Otro: ${contrato.otro}` : contrato.tipo === tc.BECA ? 'Beca' : 'Contrato de formacion en alternancia';
+        const d = await q(
+          `INSERT INTO dual_documentos (id_reserva, id_tipo_documento, archivo, id_estado_validacion, motivo, estado_workflow, es_actual, id_usuario_origen, origen_documento, registrado_en)
+           VALUES (?, ?, ?, ?, ?, 'SUBIDO', 1, ?, 'SUBIDA', '2026-10-15 12:00:00')`,
+          [resId, tipoDoc[clave], pdf(clave === 'ANEXO_III' ? 'Anexo III - Beca' : 'Anexo II - Contrato / convenio', [a.full, c.n, nombreTipo, `Convocatoria ${conv.nombre}`]),
+            est[estado], motivo, c.idUser],
+        );
+        await firmar(c, d.insertId, firmas);
+        inc(`anexos ${estado}`);
+      };
+      // No review for the Calendario (only signatures).
+      const calendario = async (c, resId) => {
+        const d = await q(
+          `INSERT INTO dual_documentos (id_reserva, id_tipo_documento, archivo, id_estado_validacion, estado_workflow, es_actual, id_usuario_origen, origen_documento, registrado_en)
+           VALUES (?, ?, ?, ?, 'SUBIDO', 1, ?, 'SUBIDA', '2026-10-20 09:00:00')`,
+          [resId, tipoDoc.CALENDARIO, pdf('Calendario de alternancia', [a.full, c.n, 'Lunes y martes en la empresa, de miercoles a viernes en el centro']), est.PENDIENTE, c.idUser],
+        );
+        await firmar(c, d.insertId, 3);
+        inc('calendarios');
+      };
       const c = pick(cands);
-      if (modo <= 5 || modo === 8) {
-        if (modo === 8) {
-          // primer intento cancelado en otra empresa (si la hay) y después confirmada
+      if (modo <= 4) {
+        if (modo === 4) {
+          // First try cancelled at another company (if there is one), then confirmed.
           const otras = cands.filter((x) => x !== c);
           if (otras.length) {
-            const old = await make(otras[0], 'PENDIENTE', null);
+            const old = await make(otras[0], null);
             await q('UPDATE dual_reservas SET id_estado_reserva = ?, motivo = ? WHERE id_reserva = ?',
               [eres.CANCELADA, 'La empresa prefirió otro perfil para este puesto.', old.id]);
             otras[0].ofertas[a.key].usadas -= 1;
             inc('reservas CANCELADA');
           }
         }
-        const tipo = pick(contratos);
-        const res = await make(c, 'PENDIENTE', tipo);
-        await annex(c, res.id, tipo, true, 3);
+        const contrato = siguienteContrato();
+        const res = await make(c, contrato);
+        await annex(c, res.id, contrato, 'VALIDADO', 3);
         await q('UPDATE dual_reservas SET id_estado_reserva = ? WHERE id_reserva = ?', [eres.CONFIRMADA, res.id]);
-        inc('reservas CONFIRMADA');
+        if (nConfirmadas % 3 === 0) await calendario(c, res.id);
+        nConfirmadas++;
+        inc(`reservas CONFIRMADA ${contrato.otro ? 'Otro' : contrato.tipo === tc.BECA ? 'Beca' : 'alternancia'}`);
         a.reserva = res.id;
       } else {
-        const tipo = modo === 6 ? pick(contratos) : null;
-        const res = await make(c, 'PENDIENTE', tipo);
-        if (tipo) await annex(c, res.id, tipo, false, 1);
-        inc('reservas PENDIENTE');
+        const p = PASOS[paso++ % PASOS.length];
+        const contrato = p === 'SIN_CONTRATO' ? null : siguienteContrato();
+        const res = await make(c, contrato);
+        if (p === 'FIRMA_EMPRESA') await annex(c, res.id, contrato, 'PENDIENTE', 0);
+        if (p === 'FIRMA_CENTRO') await annex(c, res.id, contrato, 'PENDIENTE', 1);
+        if (p === 'FIRMA_ALUMNO') await annex(c, res.id, contrato, 'PENDIENTE', 2);
+        if (p === 'POR_VALIDAR') await annex(c, res.id, contrato, 'PENDIENTE', 3);
+        if (p === 'RECHAZADO') await annex(c, res.id, contrato, 'RECHAZADO', 3, 'Falta la fecha de inicio en la cláusula segunda.');
+        inc(`reservas PENDIENTE ${p}`);
       }
+    }
+
+    // ------------------------------------------------------------ companies: the rest
+    const validadas = empresas.filter((c) => c.validada);
+    const subirEmpresa = async (c, clave, estado, extra = {}) => (await q(
+      `INSERT INTO dual_documentos (id_solicitud_empresa, id_tipo_documento, archivo, id_estado_validacion, estado_workflow, es_actual,
+         id_usuario_origen, origen_documento, registrado_en)
+       VALUES (?, ?, ?, ?, 'SUBIDO', ?, ?, 'SUBIDA', ?)`,
+      [c.idSol, tipoDoc[clave], pdf(extra.titulo || clave.replace('_', ' '), [c.n, `CIF ${c.cifValue}`, `Convocatoria ${conv.nombre}`]),
+        est[estado], extra.actual === false ? 0 : 1, c.idUser, extra.fecha || '2026-10-02 11:00:00'],
+    )).insertId;
+    // Optional documents: an Anexo XIV waiting for the centre, one validated, and an
+    // Anexo G (no review).
+    await subirEmpresa(validadas[0], 'ANEXO_XIV', 'PENDIENTE', { titulo: 'Anexo XIV - Plan de formacion' });
+    await subirEmpresa(validadas[2], 'ANEXO_XIV', 'VALIDADO', { titulo: 'Anexo XIV - Plan de formacion' });
+    await subirEmpresa(validadas[1], 'ANEXO_G', 'PENDIENTE', { titulo: 'Anexo G - Datos del puesto' });
+    inc('documentos opcionales de empresa', 3);
+
+    // Convenio renewals: one open (a new ciclo), one resolved (a new legal representative).
+    const convenioActual = async (c) => (await one(
+      'SELECT id_documento FROM dual_documentos WHERE id_solicitud_empresa = ? AND id_tipo_documento = ? AND es_actual = 1', [c.idSol, tipoDoc.CONVENIO])).id_documento;
+    {
+      const c = validadas[3];
+      await q(`INSERT INTO dual_convenio_renovaciones (id_solicitud_empresa, motivo, detalle, ciclos_antes, ciclos_ahora, id_documento_anterior, id_usuario, creado_en)
+               VALUES (?, 'CICLOS', ?, ?, ?, ?, ?, '2026-11-20 10:00:00')`,
+        [c.idSol, 'La empresa ofrece plazas en un ciclo nuevo: el convenio tiene que firmarse otra vez.',
+          'Desarrollo de Aplicaciones Multiplataforma', 'Desarrollo de Aplicaciones Multiplataforma, Sistemas de Telecomunicaciones e Informáticos',
+          await convenioActual(c), idAdmin]);
+      const d = validadas[4];
+      const anterior = await subirEmpresa(d, 'CONVENIO', 'VALIDADO', { titulo: 'Convenio de colaboracion FP Dual (anterior)', actual: false, fecha: '2026-09-04 09:00:00' });
+      await q(`INSERT INTO dual_convenio_renovaciones (id_solicitud_empresa, motivo, detalle, id_documento_anterior, id_documento_nuevo, id_usuario, creado_en, resuelta_en)
+               VALUES (?, 'MANUAL', ?, ?, ?, ?, '2026-09-20 12:00:00', '2026-09-28 13:00:00')`,
+        [d.idSol, 'Ha cambiado el responsable legal de la empresa.', anterior, await convenioActual(d), idAdmin]);
+      inc('renovaciones de convenio', 2);
+    }
+
+    // Company data-change requests: pending, rejected, withdrawn.
+    const cambioEmpresa = async (c, proposed, snapshot, estado, motivo = null) => q(
+      `INSERT INTO dual_empresa_cambios (id_solicitud_empresa, id_empresa, id_usuario_solicitante, payload, estado, fecha_solicitud, fecha_resolucion, id_usuario_resolutor, motivo)
+       VALUES (?, ?, ?, ?, ?, '2026-11-25 09:30:00', ?, ?, ?)`,
+      [c.idSol, c.idEmpresa, c.idUser, JSON.stringify({ proposed, snapshot }), estado,
+        estado === 'PENDIENTE' ? null : '2026-11-26 12:00:00', ['APROBADO', 'RECHAZADO'].includes(estado) ? idAdmin : null, motivo],
+    );
+    await cambioEmpresa(validadas[5], { web: 'www.nueva-web.example', telefonoEmpresa: '976 555 010' }, { web: validadas[5].web, telefonoEmpresa: validadas[5].tel }, 'PENDIENTE');
+    await cambioEmpresa(validadas[6], { empresa: `${validadas[6].n.replace(/ S\.[LA]\.$/, '')} Ingeniería S.L.` }, { empresa: validadas[6].n }, 'RECHAZADO',
+      'La razón social nueva no coincide con la del registro mercantil.');
+    await cambioEmpresa(validadas[7], { web: 'www.otra-web.example' }, { web: validadas[7].web }, 'RETIRADO');
+    inc('cambios de empresa', 3);
+
+    // A tutor who no longer takes students (inactive).
+    {
+      const c = validadas[0];
+      const idC = (await q(
+        `INSERT INTO ge_contactos (iddomicilio, dni, nombre, email, telefono, cargo, observaciones, especialidad) VALUES (?, ?, ?, ?, ?, ?, '', '')`,
+        [c.idDom, nextDni(), 'Esther Lafuente Boned', `esther.lafuente.boned@${norm(c.n.replace(/ S\.[LA]\.$/, '')).replace(/\./g, '')}.example.com`, '650 214 377', 'Antigua tutora'],
+      )).insertId;
+      await q('INSERT INTO dual_empresa_tutores (id_empresa, id_contacto, activo) VALUES (?, ?, 0)', [c.idEmpresa, idC]);
+      inc('tutores inactivos');
+    }
+
+    // ------------------------------------------------------------ students: the rest
+    // Data-change requests: pending, approved, rejected (three validated students).
+    const cambioAlumno = async (a, payload, estado, motivo = null) => {
+      const live = await one(`SELECT ${Object.keys(payload).join(', ')} FROM gf_alumnosfct WHERE idalumno = ?`, [a.idAlumno]);
+      await q(
+        `INSERT INTO dual_alumno_cambios (id_solicitud_alumno, id_usuario_solicitante, payload, snapshot, estado, fecha_solicitud, fecha_resolucion, id_usuario_resolutor, motivo)
+         VALUES (?, ?, ?, ?, ?, '2026-11-24 18:15:00', ?, ?, ?)`,
+        [a.idSol, a.idUser, JSON.stringify(payload), JSON.stringify(live), estado,
+          estado === 'PENDIENTE' ? null : '2026-11-25 10:00:00', estado === 'PENDIENTE' ? null : idAdmin, motivo],
+      );
+      if (estado === 'APROBADO') {
+        await q(`UPDATE gf_alumnosfct SET ${Object.keys(payload).map((k) => `${k} = ?`).join(', ')} WHERE idalumno = ?`, [...Object.values(payload), a.idAlumno]);
+      }
+    };
+    await cambioAlumno(validados[2], { domicilio: 'Calle Predicadores 40, 2.º A', cp: '50003', telalumno: '612480913' }, 'PENDIENTE');
+    await cambioAlumno(validados[5], { email: `${norm(validados[5].full.split(' ')[0])}.nuevo@example.com` }, 'APROBADO');
+    await cambioAlumno(validados[8], { domicilio: 'Avenida Goya 12, 5.º C' }, 'RECHAZADO', 'El domicilio nuevo no coincide con el del DNI: adjunta un justificante.');
+    inc('cambios de alumno', 3);
+
+    // One student left the ciclo (BAJA): the application keeps its documents, the account is off.
+    {
+      const a = alumnos.find((x) => x.estado === 'PENDIENTE');
+      await q('UPDATE dual_solicitudes_alumno SET id_estado_validacion = ? WHERE id_solicitud_alumno = ?', [est.BAJA, a.idSol]);
+      await q('UPDATE dual_usuarios SET activo = 0 WHERE id_usuario = ?', [a.idUser]);
+      await q(
+        `INSERT INTO dual_eventos (entidad, id_entidad, accion, estado_anterior, estado_nuevo, id_usuario, rol_usuario, motivo, detalle)
+         VALUES ('SOLICITUD_ALUMNO', ?, 'BAJA', 'PENDIENTE', 'BAJA', ?, 'ADMINISTRADOR', ?, ?)`,
+        [a.idSol, idAdmin, 'Ha dejado el ciclo para trabajar.', JSON.stringify({ cuentas_desactivadas: 1, reservas_canceladas: [] })],
+      );
+      inc('alumnos BAJA');
     }
 
     if (dry) { await conn.rollback(); console.log('Dry-run correcto: se ha revertido todo.'); }

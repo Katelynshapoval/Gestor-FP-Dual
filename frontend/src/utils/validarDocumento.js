@@ -10,7 +10,7 @@ export const claveDocumento = (idDocumento) => (idDocumento ? `doc:${idDocumento
 
 const documento = (nombre) => (nombre ? `Documento «${nombre}»` : "Documento");
 
-export function validarConDeshacer(toast, { idDocumento, nombre = null, onHecho = null }) {
+export function validarConDeshacer(toast, { idDocumento, nombre = null, onHecho = null, onDeshecho = null }) {
   return enviarConDeshacer(toast, {
     clave: claveDocumento(idDocumento),
     url: `/documentos/${idDocumento}/validar`,
@@ -19,10 +19,11 @@ export function validarConDeshacer(toast, { idDocumento, nombre = null, onHecho 
     deshecho: "Validación deshecha: el documento sigue pendiente de validar.",
     fallo: "No se pudo validar el documento.",
     onHecho,
+    onDeshecho,
   });
 }
 
-export function rechazarConDeshacer(toast, { idDocumento, nombre = null, motivo, hecho = null, onHecho = null }) {
+export function rechazarConDeshacer(toast, { idDocumento, nombre = null, motivo, hecho = null, onHecho = null, onDeshecho = null }) {
   return enviarConDeshacer(toast, {
     clave: claveDocumento(idDocumento),
     url: `/documentos/${idDocumento}/rechazar`,
@@ -32,6 +33,7 @@ export function rechazarConDeshacer(toast, { idDocumento, nombre = null, motivo,
     deshecho: "Rechazo deshecho: el documento sigue pendiente de validar.",
     fallo: "No se pudo rechazar el documento.",
     onHecho,
+    onDeshecho,
   });
 }
 

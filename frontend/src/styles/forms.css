@@ -211,6 +211,15 @@
     @apply py-2 text-sm;
   }
 
+  /* The fixed "+34" in front of a phone field (TextField type="tel"). */
+  .input-prefijo {
+    @apply pointer-events-none absolute inset-y-1.5 left-0 flex items-center border-r border-surface-200 px-3 text-base leading-6 text-muted;
+  }
+
+  .edit-grid .input-prefijo {
+    @apply text-sm;
+  }
+
   /* Sí / No as side-by-side buttons (RadioField variant="segmented") */
   .segmented {
     @apply inline-flex rounded-lg border border-surface-200 bg-surface-50 p-0.5;

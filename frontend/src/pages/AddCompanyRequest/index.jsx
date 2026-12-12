@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { cifValido, dniNieValido, normalizarEmail } from "../../utils/formatValidation.js";
+import { cifValido, dniNieValido, MENSAJE_TELEFONO, normalizarEmail, normalizarTelefono, telefonoValido } from "../../utils/formatValidation.js";
 import { getJSON, postJSON } from "../../utils/api.js";
 import SpecialitySelector from "./SpecialitySelector.jsx";
 import TransportSelector from "./TransportSelector.jsx";
@@ -91,11 +91,9 @@ const LABELS = {
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TEL_RE = /^\+?[0-9]{9,15}$/;
 const req = (v, msg = "Este campo es obligatorio.") => (String(v ?? "").trim() ? null : msg);
-const limpiarTel = (v) => String(v ?? "").replace(/[\s.\-()/]/g, "");
 const email = (v) => req(v) || (EMAIL_RE.test(v.trim()) ? null : "Escribe un email válido.");
-const tel = (v) => req(v) || (TEL_RE.test(limpiarTel(v)) ? null : "Escribe un teléfono válido (al menos 9 cifras).");
+const tel = (v) => req(v) || (telefonoValido(v) ? null : MENSAJE_TELEFONO);
 const dni = (v) => req(v) || (dniNieValido(v.trim().toUpperCase()) ? null : "No es un DNI/NIE válido.");
 const cp = (v) => req(v) || (/^[0-9]{5}$/.test(v.trim()) ? null : "Escribe las 5 cifras del código postal.");
 
@@ -105,7 +103,7 @@ function validateStep(id, v) {
     e.razonSocial = req(v.razonSocial);
     const c = v.cif.trim().toUpperCase();
     e.cif = req(c) || (/^[ABCDEFGHJNPQRSUVW][0-9]{7}[0-9A-J]$/.test(c) && cifValido(c) ? null : "No es un CIF válido (letra, 7 cifras y control).");
-    e.telEmpresa = v.telEmpresa.trim() && !TEL_RE.test(limpiarTel(v.telEmpresa)) ? "Escribe un teléfono válido." : null;
+    e.telEmpresa = v.telEmpresa.trim() && !telefonoValido(v.telEmpresa) ? MENSAJE_TELEFONO : null;
     e.dirRazSocial = req(v.dirRazSocial);
     e.municipio = req(v.municipio);
     e.provincia = req(v.provincia);
@@ -189,7 +187,7 @@ const AddCompanyRequest = () => {
       await postJSON("/solicitudes/empresa", {
         cif: v.cif.trim().toUpperCase(),
         empresa: v.razonSocial.trim(),
-        telefonoEmpresa: limpiarTel(v.telEmpresa),
+        telefonoEmpresa: normalizarTelefono(v.telEmpresa),
         domicilioLegal: v.dirRazSocial.trim(),
         cpLegal: v.cpRazSoc.trim(),
         provinciaLegal: v.provincia.trim(),
@@ -210,12 +208,12 @@ const AddCompanyRequest = () => {
         dniRepresentante: v.dniRl.trim().toUpperCase(),
         nombreRepresentante: v.responsableLegal.trim(),
         emailRepresentante: normalizarEmail(v.emailRepresentante),
-        telefonoRepresentante: limpiarTel(v.telefonoRepresentante),
+        telefonoRepresentante: normalizarTelefono(v.telefonoRepresentante),
         cargoRepresentante: v.cargo.trim(),
         dniCoordinador: v.dniCoordinador.trim().toUpperCase(),
         nombreCoordinador: v.nombreCoordinador.trim(),
         emailCoordinador: normalizarEmail(v.emailCoordinador),
-        telefonoCoordinador: limpiarTel(v.telefonoCoordinador),
+        telefonoCoordinador: normalizarTelefono(v.telefonoCoordinador),
         cargoCoordinador: "COORDINADOR DUAL",
         descripcion_puesto: v.descripcionPuesto.trim(),
         especialidades: Object.entries(v.especialidades).map(([id, n]) => ({
@@ -289,7 +287,7 @@ const AddCompanyRequest = () => {
                     placeholder="Ej.: B12345678"
                     onChange={(n, val) => set(n, val.toUpperCase().replace(/\s/g, ""))}
                   />
-                  <TextField {...field("telEmpresa")} placeholder="Ej.: 976 123 456" type="tel" maxLength={20} autoComplete="tel" />
+                  <TextField {...field("telEmpresa")} type="tel" />
                 </div>
                 <TextField {...field("dirRazSocial")} placeholder="Ej.: Calle Mayor, 12" required maxLength={255} autoComplete="street-address" />
                 <div className="grid gap-x-6 md:grid-cols-3">
@@ -312,7 +310,7 @@ const AddCompanyRequest = () => {
                   <TextField {...field("dniRl")} placeholder="Ej.: 12345678Z" required maxLength={10} onChange={(n, val) => set(n, val.toUpperCase())} />
                   <TextField {...field("cargo")} required maxLength={100} placeholder="Ej.: Administrador único" />
                   <TextField {...field("emailRepresentante")} placeholder="Ej.: nombre@empresa.com" type="email" required maxLength={100} />
-                  <TextField {...field("telefonoRepresentante")} placeholder="Ej.: 600 123 456" type="tel" required maxLength={20} />
+                  <TextField {...field("telefonoRepresentante")} type="tel" required />
                 </div>
               </>
             )}
@@ -335,7 +333,7 @@ const AddCompanyRequest = () => {
                     autoComplete="email"
                     hint="Aquí recibiréis el convenio y los avisos."
                   />
-                  <TextField {...field("telefonoCoordinador")} placeholder="Ej.: 600 123 456" type="tel" required maxLength={20} autoComplete="tel" />
+                  <TextField {...field("telefonoCoordinador")} type="tel" required />
                 </div>
               </>
             )}

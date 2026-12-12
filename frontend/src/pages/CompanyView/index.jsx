@@ -22,6 +22,8 @@ export function direccionEnUnaLinea(calle, cp, municipio, provincia) {
 import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 import { getJSON, postJSON } from "../../utils/api.js";
+import { MENSAJE_TELEFONO, normalizarTelefono, telefonoLegible, telefonoValido } from "../../utils/formatValidation.js";
+import { TextField } from "../../components/forms/StepForm.jsx";
 import MisReservas from "./MisReservas.jsx";
 import MisDocumentos from "./MisDocumentos.jsx";
 import SpecialitySelector from "../AddCompanyRequest/SpecialitySelector.jsx";
@@ -345,7 +347,7 @@ const MisDatos = ({
           <DataList>
             <ReadField label="Nombre" value={solicitud.nombreCoordinador || solicitud.coordinador_nombre} />
             <ReadField label="Correo" value={solicitud.emailCoordinador || solicitud.coordinador_email} copiar />
-            <ReadField label="Teléfono" value={solicitud.telefonoCoordinador || solicitud.coordinador_telefono} copiar />
+            <ReadField label="Teléfono" value={telefonoLegible(solicitud.telefonoCoordinador || solicitud.coordinador_telefono)} copiar />
           </DataList>
         </section>
 
@@ -354,7 +356,7 @@ const MisDatos = ({
           <DataList>
             <ReadField label="Razón social" value={solicitud.razonSocial || solicitud.empresa} />
             <ReadField label="CIF" value={solicitud.cif} copiar />
-            <ReadField label="Teléfono" value={solicitud.telEmpresa || solicitud.telefono} copiar />
+            <ReadField label="Teléfono" value={telefonoLegible(solicitud.telEmpresa || solicitud.telefono)} copiar />
             <ReadField
               label="Dirección fiscal"
               value={direccionEnUnaLinea(
@@ -555,13 +557,17 @@ const ReapplyForm = ({ solicitud, specialities, transports, onSuccess }) => {
       setFieldError("Indica al menos un alumno por ciclo.");
       return;
     }
+    if (telefonoCoordinador.trim() && !telefonoValido(telefonoCoordinador)) {
+      setFieldError(`Teléfono del coordinador: ${MENSAJE_TELEFONO.charAt(0).toLowerCase()}${MENSAJE_TELEFONO.slice(1)}`);
+      return;
+    }
     setSubmitting(true);
     setFieldError("");
     try {
       const data = await postJSON("/solicitudes/empresa/reapply", {
         nombreCoordinador,
         emailCoordinador,
-        telefonoCoordinador,
+        telefonoCoordinador: normalizarTelefono(telefonoCoordinador),
         descripcion_puesto: descripcionPuesto,
         especialidades: Object.entries(selectedEsps).map(([id, n]) => ({
           idEspecialidad: Number(id),
@@ -610,15 +616,14 @@ const ReapplyForm = ({ solicitud, specialities, transports, onSuccess }) => {
             onChange={(e) => setEmailCoordinador(e.target.value)}
           />
         </div>
-        <div className="field">
-          <label htmlFor="reapply-tel">Teléfono coordinador principal</label>
-          <input
-            id="reapply-tel"
-            className="input"
-            value={telefonoCoordinador}
-            onChange={(e) => setTelefonoCoordinador(e.target.value)}
-          />
-        </div>
+        <TextField
+          idPrefix="reapply"
+          name="tel"
+          label="Teléfono coordinador principal"
+          type="tel"
+          value={telefonoCoordinador}
+          onChange={(_, v) => setTelefonoCoordinador(v)}
+        />
       </div>
 
       <div className="field">

@@ -187,6 +187,7 @@ Al final del menú están **«Cambiar contraseña»** y **«Cerrar sesión»**. 
 
 - **En el ordenador**, el botón con las flechas («Contraer menú lateral» / «Expandir menú lateral») deja el menú solo con iconos. La aplicación recuerda tu elección.
 - **En el móvil**, el menú se abre con el botón de tres rayas («Abrir menú») y se cierra con la X o con la tecla Escape.
+- **Ventanas muy estrechas**: por debajo de 320 píxeles de ancho la página deja de estrecharse y se puede desplazar de lado. En los formularios por pasos, si los nombres de los pasos no caben, se ven solo los números y debajo «Paso 2 de 7: …».
 
 ![Panel del personal del centro con el menú lateral contraído y las tarjetas de tareas pendientes](manual/imagenes/panel.png)
 _Vista general para el personal del centro: menú lateral, cabecera con el usuario y el Panel._
@@ -297,6 +298,7 @@ _Un alumno con un Anexo II por firmar. La empresa y el centro ya han firmado; co
 - **Avisos**: tras cada acción aparece un mensaje breve (por ejemplo «Documento validado.»). Si algo falla, el aviso explica el motivo.
 - **Visor de documentos**: al pulsar «Ver documento» o «Ver» se abre el PDF dentro de la aplicación, con los botones **«Descargar»** y **«Nueva pestaña»**. En el móvil se recomienda abrirlo en una pestaña nueva.
 - **Datos sin enviar**: si sales de un formulario a medias, el navegador te avisa antes de cerrar la página.
+- **Teléfonos**: todos los campos de teléfono son iguales. Llevan delante el prefijo **+34**, que no hace falta escribir, y solo admiten cifras: el número se agrupa solo según escribes (`600 123 456`). Si pegas un número con **+34**, **0034**, espacios, puntos o guiones, se limpia solo. Se admiten números españoles de 9 cifras que empiecen por 6, 7, 8 o 9.
 - **Ventana de edición de datos**: es la misma para empresas y alumnos, la abra el centro o la propia empresa o alumno. Arriba, unos botones llevan a cada sección del formulario; debajo del título se indica si los cambios se aplican al momento («Edición directa · sin aprobación») o se envían al centro («Se envía al centro para revisión»). Abajo, **«Cancelar»**, el botón de guardar o enviar y cuántos campos has cambiado. Los campos que no se pueden cambiar aparecen bloqueados, con un candado: el DNI/NIE del alumno y, cuando edita la propia empresa, el CIF. Si cierras con cambios sin guardar, se pide confirmación («Descartar cambios»).
 - **Ventanas con un motivo o un formulario corto** (rechazar, cancelar, deshacer una confirmación, nuevo ciclo…): si has escrito algo y la cierras (con Esc, pulsando fuera, con la ✕ o con «Volver»), también se pregunta antes de descartarlo.
 
@@ -375,7 +377,7 @@ Mientras rellenas cualquiera de los dos formularios, lo que escribes se guarda *
    | --- | --- |
    | 1. Ciclo | **Email del centro** (el que termina en `@zaragoza.salesianos.edu`) y tu **ciclo**. |
    | 2. Datos personales | **DNI / NIE** (con letra, sin espacios ni guiones; será tu usuario; se comprueba que la letra es correcta), nombre y apellidos, fecha de nacimiento, nacionalidad y sexo. **Si eres menor de edad**, también el nombre y el DNI/NIE de tu tutor o tutora legal. |
-   | 3. Contacto y movilidad | Email personal, teléfono (9 cifras), domicilio, código postal, localidad, si tienes carnet de conducir y vehículo, idiomas y nivel, y el número de la Seguridad Social si ya lo tienes (es opcional). |
+   | 3. Contacto y movilidad | Email personal, teléfono (9 cifras; el +34 ya está puesto), domicilio, código postal, localidad, si tienes carnet de conducir y vehículo, idiomas y nivel, y el número de la Seguridad Social si ya lo tienes (es opcional). |
    | 4. Documentos | **Currículum (PDF)** y **Anexo DGA (PDF)**. |
    | 5. Firma | **Opcional.** Tu firma, dibujada con el dedo en el móvil o aquí mismo ([cómo](#firmar-documentos)). Con ella firmarás los documentos del programa con un clic. Si ahora no te viene bien, pulsa «Siguiente →»: se te pedirá la primera vez que tengas que firmar. |
    | 6. Cuenta | La **contraseña** con la que entrarás al portal (mínimo 8 caracteres), dos veces. **Si ya tienes cuenta de un curso anterior, escribe aquí tu contraseña actual** ([más información](#faq-alumno-existente)). |
@@ -855,6 +857,22 @@ _Seguimiento de documentos._
 Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«Esperando al alumno»** (azul). Debajo se ven el **Responsable** y el **Origen** (subido o generado y por quién). Los botones dependen del estado: **«Ver»**, **«Generar»**, **«Regenerar»**, **«Firmar»**, **«Validar»** y **«Rechazar»**. Si el documento pertenece a una reserva, **«Gestionar reserva»** abre su panel.
 
 **Tarea habitual: revisar lo que espera al centro**
+
+Cuando hay documentos esperando tu validación, encima de la lista aparece una franja amarilla: «N documentos esperan tu validación», con el botón **«Revisar uno a uno»**. Abre una ventana grande que los enseña **uno detrás de otro**, sin abrir cada uno por separado:
+
+- A la izquierda se ve el **PDF**; a la derecha, de quién es (alumno o empresa, ciclo, convocatoria), cuándo se subió y sus firmas. En el móvil, el PDF se abre con «Abrir PDF».
+- **«Validar»** lo valida y pasa al siguiente. **«Rechazar…»** abre el motivo, con motivos rápidos para no escribir siempre lo mismo («No se lee bien», «Falta una firma», «No es el documento que se pide», «Los datos no coinciden»); el motivo se puede completar a mano. **«Saltar por ahora»** lo deja para el final.
+- Las **flechas** de arriba (o las teclas ← →) van al anterior o al siguiente sin decidir nada. La barra de debajo del título marca en verde los validados, en rojo los rechazados y en gris los que faltan; pulsa un trozo para ir a ese documento.
+- **Teclas**: **V** valida, **R** abre el rechazo, **Ctrl + Intro** envía el rechazo. Si has pulsado dentro del PDF, haz clic en el lado derecho antes de usar las teclas.
+- Cada decisión se puede **deshacer** desde su aviso, como en la lista (ver abajo).
+- Al terminar, un resumen dice cuántos has validado, cuántos has rechazado y cuántos quedan sin decidir, con **«Revisar los que quedan»** si te has saltado alguno.
+
+La ventana respeta los filtros de la lista: si has filtrado por ciclo o por empresa, solo revisa esos.
+
+![Ventana Revisar documentos: el PDF a la izquierda y, a la derecha, los datos del documento y el motivo del rechazo con los motivos rápidos](manual/imagenes/documentos-revisar-uno-a-uno.png)
+_«Revisar uno a uno»: el documento, sus datos y el rechazo con motivos rápidos. Arriba, las flechas y la barra de avance._
+
+También puedes hacerlo fila a fila:
 
 1. En **«Acción pendiente de»** elige **Centro** (o entra desde la tarjeta del Panel).
 2. Abre cada documento con **«Ver»**, compruébalo y pulsa **«Validar»** o **«Rechazar»**.

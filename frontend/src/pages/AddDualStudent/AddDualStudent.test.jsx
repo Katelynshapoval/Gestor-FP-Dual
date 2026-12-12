@@ -195,7 +195,7 @@ test("draft: kept on this device without files or password; continue where it wa
   siguiente();
   await screen.findByRole("heading", { name: "Contacto y movilidad" });
   escribir("Teléfono", "600123456");
-  await waitFor(() => expect(borrador()?.valores?.telefono).toBe("600123456"));
+  await waitFor(() => expect(borrador()?.valores?.telefono).toBe("600 123 456"));
   const guardado = borrador();
   expect(guardado.paso).toBe(2);
   expect(guardado.valores.dni).toBe("12345678Z");
@@ -208,7 +208,7 @@ test("draft: kept on this device without files or password; continue where it wa
   expect(await screen.findByText(/Tienes una solicitud a medias/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Continuar donde lo dejé" }));
   expect(await screen.findByRole("heading", { name: "Contacto y movilidad" })).toBeInTheDocument();
-  expect(screen.getByLabelText(/^Teléfono/)).toHaveValue("600123456");
+  expect(screen.getByLabelText(/^Teléfono/)).toHaveValue("600 123 456");
   expect(screen.queryByText(/Tienes una solicitud a medias/)).toBeNull();
 
   // «Empezar de cero» deletes it.

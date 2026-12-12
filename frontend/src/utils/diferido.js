@@ -21,7 +21,7 @@ const suscribir = (fn) => {
 export const esperando = (clave) => (clave == null ? null : enEspera.get(clave) ?? null);
 export const useEsperando = (clave) => useSyncExternalStore(suscribir, () => esperando(clave));
 
-export function enviarConDeshacer(toast, { clave, url, body = {}, hecho, etiqueta, deshecho, fallo, onHecho = null, duracion = 8000 }) {
+export function enviarConDeshacer(toast, { clave, url, body = {}, hecho, etiqueta, deshecho, fallo, onHecho = null, onDeshecho = null, duracion = 8000 }) {
   if (enEspera.has(clave)) {
     toast.info("Ya está hecho. Si quieres revertirlo, pulsa «Deshacer» en el aviso.");
     return false;
@@ -37,6 +37,7 @@ export function enviarConDeshacer(toast, { clave, url, body = {}, hecho, etiquet
     onDeshacer: () => {
       soltar();
       toast.success(deshecho);
+      if (onDeshecho) onDeshecho();
     },
     onFin: async ({ alSalir }) => {
       if (alSalir) {

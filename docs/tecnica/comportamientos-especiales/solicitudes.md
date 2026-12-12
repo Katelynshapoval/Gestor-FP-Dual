@@ -20,6 +20,12 @@
 - **Comportamiento** (SEC-001): el backend normaliza el DNI (trim + mayúsculas) y comprueba su formato y letra con `dniNieValido` → 400 «No es un DNI/NIE válido.». El NSS y la exigencia de tutor legal para menores se validan solo en el formulario (`formatValidation.js`, `AddDualStudent`).
 - **Referencia**: `solicitudesAlumnoService.create`, [`helpers/dbHelpers.js`](../../../backend/src/helpers/dbHelpers.js).
 
+### Teléfonos (alumno, empresa, tutores)
+- **Contexto**: todos los campos de teléfono: `telalumno` y `telfamilia` del alumno, los `telefono*` de la empresa y sus contactos, el tutor y el coordinador de una nueva convocatoria.
+- **Comportamiento**: el backend normaliza antes de validar con `normalizarTelefono`: quita todo lo que no es cifra y un prefijo `0034`, o `34` cuando quedan más de 9 cifras. El resultado debe cumplir `^[6789][0-9]{8}$` (número español de 9 cifras) → si no, 400 con «Escribe un teléfono de 9 cifras que empiece por 6, 7, 8 o 9.». Se guardan solo las cifras. Los datos de años anteriores, guardados con espacios, siguen siendo válidos y no se reescriben; una edición de empresa que no cambia el teléfono no lo vuelve a validar.
+- **Pantalla**: el componente `TelefonoInput` (campo `type="tel"` de `TextField`) muestra el prefijo fijo «+34», solo admite cifras (máximo 9), agrupa de tres en tres al escribir y limpia lo pegado. Los teléfonos se muestran agrupados con `telefonoLegible`.
+- **Referencia**: [`helpers/telefono.js`](../../../backend/src/helpers/telefono.js), [`utils/formatValidation.js`](../../../frontend/src/utils/formatValidation.js).
+
 ### Petición de corrección y edición del centro a la vez
 - **Condición**: el alumno pide corregir un campo y, antes de que Administración la apruebe, alguien del centro cambia ese mismo campo.
 - **Comportamiento**: al aprobar, 409 `CONFLICTO` con cada campo (original, actual y solicitado). «Aplicar igualmente» aprueba con `confirmar_conflicto: true` y sobrescribe el valor actual.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { PiAddressBookBold, PiCarBold, PiGraduationCapBold, PiUserBold } from "react-icons/pi";
 import { publicJSON } from "../../utils/api.js";
-import { dniNieValido, emailValido, esMenor, fechaNacimientoProblema, nSSValido, telefonoValido } from "../../utils/formatValidation.js";
+import { dniNieValido, emailValido, esMenor, fechaNacimientoProblema, MENSAJE_TELEFONO, normalizarTelefono, nSSValido, telefonoValido } from "../../utils/formatValidation.js";
 import { ErrorSummary, RadioField, SelectField, TextField } from "../../components/forms/StepForm.jsx";
 import { EditGrid, EditSection, LockedField, W, focusFirstError } from "../../components/forms/EditDialog.jsx";
 
@@ -70,6 +70,8 @@ export function applyPropuesta(datos, propuesta) {
 export function payload(form) {
   const body = {};
   for (const k of TEXT_FIELDS) body[k] = form[k].trim();
+  // Phones travel as their 9 digits, whatever way they were typed.
+  for (const k of ["telalumno", "telfamilia"]) if (body[k]) body[k] = normalizarTelefono(body[k]);
   for (const k of BOOL_FIELDS) body[k] = form[k] === "" ? null : form[k] === "true";
   if (form.id_especialidad) body.id_especialidad = Number(form.id_especialidad);
   return body;
@@ -85,8 +87,8 @@ export function erroresAlumno(form) {
   if (!form.id_especialidad) errores.id_especialidad = "Elige un ciclo.";
   if (t("email") && !emailValido(t("email"))) errores.email = "Escribe un email válido, por ejemplo nombre@gmail.com.";
   if (t("emailColegio") && !emailValido(t("emailColegio"))) errores.emailColegio = "Escribe un email válido.";
-  if (t("telalumno") && !telefonoValido(t("telalumno"))) errores.telalumno = "Escribe un teléfono de 9 cifras.";
-  if (t("telfamilia") && !telefonoValido(t("telfamilia"))) errores.telfamilia = "Escribe un teléfono de 9 cifras, o déjalo vacío.";
+  if (t("telalumno") && !telefonoValido(t("telalumno"))) errores.telalumno = MENSAJE_TELEFONO;
+  if (t("telfamilia") && !telefonoValido(t("telfamilia"))) errores.telfamilia = `${MENSAJE_TELEFONO} O déjalo vacío.`;
   if (t("cp") && !/^[0-9]{5}$/.test(t("cp"))) errores.cp = "Escribe las 5 cifras del código postal.";
   if (t("fechaNacimiento")) {
     const problema = fechaNacimientoProblema(t("fechaNacimiento"));
@@ -222,8 +224,8 @@ const AlumnoEditForm = ({
         <EditGrid>
           <TextField {...field("email")} type="email" maxLength={100} className={W.half} />
           <TextField {...field("emailColegio")} type="email" maxLength={100} className={W.half} />
-          <TextField {...field("telalumno")} type="tel" autoComplete="tel" maxLength={16} className={W.half} />
-          <TextField {...field("telfamilia")} type="tel" maxLength={20} className={W.half} />
+          <TextField {...field("telalumno")} type="tel" className={W.half} />
+          <TextField {...field("telfamilia")} type="tel" className={W.half} />
           <TextField {...field("domicilio")} maxLength={255} className={W.full} />
           <TextField {...field("cp")} inputMode="numeric" maxLength={5} className={W.half} />
           <TextField {...field("localidad")} maxLength={100} className={W.half} />

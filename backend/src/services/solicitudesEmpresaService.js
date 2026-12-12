@@ -10,6 +10,9 @@ const { missingCompanyValidation } = require("./documentosWorkflow");
 const conveniosEmpresa = require("./conveniosEmpresa");
 const notificar = require("./notificaciones");
 const { revisarTextos } = require("../helpers/formInput");
+const { MENSAJE_TELEFONO, normalizarTelefono, telefonoValido } = require("../helpers/telefono");
+
+const TELEFONOS_ALTA = ["telefonoEmpresa", "telefonoLegal", "telefonoTrabajo", "telefonoRepresentante", "telefonoCoordinador"];
 const {
   getActiveConvocatoria,
   sendSqlError,
@@ -70,6 +73,16 @@ const EMPRESA_YA_REGISTRADA =
 
 // POST /solicitudes/empresa — public: create company application
 exports.create = async function (req, res) {
+  // Phones are saved as their 9 digits; one that is filled in must be Spanish.
+  for (const k of TELEFONOS_ALTA) {
+    const v = req.body?.[k];
+    if (typeof v !== "string" || !v.trim()) continue;
+    if (!telefonoValido(v)) {
+      const label = TEXTOS_ALTA_EMPRESA[k]?.label || k;
+      return res.status(400).json({ error: `${label}: ${MENSAJE_TELEFONO.charAt(0).toLowerCase()}${MENSAJE_TELEFONO.slice(1)}`, code: "DATOS_NO_VALIDOS" });
+    }
+    req.body[k] = normalizarTelefono(v);
+  }
   const {
     // Company
     cif,
@@ -1030,6 +1043,15 @@ exports.reapply = async function (req, res) {
     return res
       .status(409)
       .json({ error: "No hay ninguna convocatoria activa.", code: "SIN_CONVOCATORIA" });
+  }
+
+  // A new coordinator phone is saved as its 9 digits, and must be Spanish.
+  const telNuevo = req.body?.telefonoCoordinador;
+  if (typeof telNuevo === "string" && telNuevo.trim()) {
+    if (!telefonoValido(telNuevo)) {
+      return res.status(400).json({ error: `Teléfono coordinador: ${MENSAJE_TELEFONO.charAt(0).toLowerCase()}${MENSAJE_TELEFONO.slice(1)}`, code: "DATOS_NO_VALIDOS" });
+    }
+    req.body.telefonoCoordinador = normalizarTelefono(telNuevo);
   }
 
   const {

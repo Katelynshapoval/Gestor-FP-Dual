@@ -38,7 +38,11 @@ test('page: items needing action first, newest convocatoria first, then by activ
   // 3 and 2 tie (action needed, same convocatoria, no date): stable order by document key, CONVENIO < CV.
   assert.deepEqual(page.items.map((i) => i.id_documento), [3, 2, 4, 1]);
   assert.deepEqual(page.pagination, { page: 1, pageSize: 10, totalItems: 4, totalPages: 1 });
-  assert.deepEqual(page.summary, { total: 4, pendientes: 3, accionCentro: 1 });
+  assert.deepEqual(page.summary, { total: 4, pendientes: 3, accionCentro: 1, porRevisar: 0 });
+  // «Revisar uno a uno»: those this reviewer can validate, whatever the state filter.
+  const revisables = ITEMS.map((i) => ({ ...i, puede_revisar: i.estado_operativo === 'PENDIENTE_VALIDACION' }));
+  assert.equal(q.buildStaffPage(revisables, { estado: 'VALIDADO' }).summary.porRevisar, 1);
+  assert.equal(q.buildStaffPage(revisables, { search: 'ana' }).summary.porRevisar, 0);
   const fechas = q.buildStaffPage([
     item({ id_documento: 7, fecha: '2026-01-01' }), item({ id_documento: 8, fecha: '2026-03-01' }), item({ id_documento: 9, fecha: 'no-fecha' }),
   ], {});

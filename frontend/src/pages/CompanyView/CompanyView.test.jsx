@@ -98,11 +98,11 @@ test("re-applying in a new convocatoria: needs a ciclo, sends the chosen ones, e
   expect(await screen.findByText("Selecciona al menos un ciclo.")).toBeInTheDocument();
 
   fireEvent.click(screen.getByLabelText(/Desarrollo web/));
-  fireEvent.change(screen.getByLabelText("Teléfono coordinador principal"), { target: { value: "611" } });
+  fireEvent.change(screen.getByLabelText("Teléfono coordinador principal"), { target: { value: "+34 611 222 333" } });
   fireEvent.click(enviar);
   expect(await screen.findByText("Ya existe una solicitud para la convocatoria activa.")).toBeInTheDocument();
   const body = llamadas.find((l) => l.path.endsWith("/reapply")).body;
-  expect(body).toMatchObject({ telefonoCoordinador: "611", especialidades: [{ idEspecialidad: 3, cantidadAlumnos: 1 }] });
+  expect(body).toMatchObject({ telefonoCoordinador: "611222333", especialidades: [{ idEspecialidad: 3, cantidadAlumnos: 1 }] });
 
   respuesta = { status: 409, body: { error: "x", code: "SIN_CONVOCATORIA" } };
   fireEvent.click(enviar);

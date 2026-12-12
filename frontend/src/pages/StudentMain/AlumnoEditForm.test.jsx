@@ -167,7 +167,7 @@ test("direct edit from a stale form: sends what it was opened with; a 409 reload
 
   expect(await screen.findByText(/Otra persona ha cambiado estos datos.*Campos: Código postal\./)).toBeInTheDocument();
   // The dialog stays open: the other admin's phone is shown, this user's postcode kept.
-  await waitFor(() => expect(screen.getAllByRole("textbox").find((el) => el.name === "telalumno" || el.id.endsWith("telalumno"))).toHaveValue("611111111"));
+  await waitFor(() => expect(screen.getAllByRole("textbox").find((el) => el.name === "telalumno" || el.id.endsWith("telalumno"))).toHaveValue("611 111 111"));
   expect(screen.getByLabelText(/Código postal/)).toHaveValue("50002");
 
   // Saving again compares with the values just loaded.

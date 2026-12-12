@@ -1,4 +1,5 @@
 const { normalizeCif, normalizeDni, cifValido, dniNieValido } = require('../helpers/dbHelpers');
+const { MENSAJE_TELEFONO, telefonoValido, normalizarTelefono } = require('../helpers/telefono');
 
 const ESTADOS_CAMBIO = Object.freeze({
   PENDIENTE: 'PENDIENTE',
@@ -76,6 +77,9 @@ function normalizeValue(key, value) {
   if (key === 'cif') return normalizeCif(value);
   if (key.startsWith('dni')) return normalizeDni(value);
   if (value == null) return '';
+  // A phone as its 9 digits; text that has none stays as typed, so the format
+  // check below can say what is wrong with it.
+  if (key.startsWith('telefono') && normalizarTelefono(value)) return normalizarTelefono(value);
   return String(value).trim();
 }
 
@@ -343,13 +347,12 @@ async function loadEmpresaDatosRead(conn, idSolicitud) {
 // being changed: older rows saved before these rules must not block an
 // unrelated edit.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const limpiarTel = (v) => String(v ?? '').replace(/[\s.\-()/]/g, '');
 function problemaFormato(key, value) {
   const v = String(value ?? '').trim();
   if (!v) return null;
   const label = FIELD_DEFS[key]?.label || key;
   if (key.startsWith('email') && !EMAIL_RE.test(v)) return `${label}: no es un email válido.`;
-  if (key.startsWith('telefono') && !/^\+?[0-9]{9,15}$/.test(limpiarTel(v))) return `${label}: escribe un teléfono válido (al menos 9 cifras).`;
+  if (key.startsWith('telefono') && !telefonoValido(v)) return `${label}: ${MENSAJE_TELEFONO.charAt(0).toLowerCase()}${MENSAJE_TELEFONO.slice(1)}`;
   if (key.startsWith('cp') && !/^[0-9]{5}$/.test(v)) return `${label}: escribe las 5 cifras del código postal.`;
   if (key.startsWith('dni') && !dniNieValido(v)) return `${label}: no es un DNI/NIE válido.`;
   if (key === 'web' && !/^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(v)) return `${label}: escribe una dirección web válida (ej.: www.empresa.es).`;

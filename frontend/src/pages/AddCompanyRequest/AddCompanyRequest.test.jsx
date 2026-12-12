@@ -71,7 +71,7 @@ test("each step is checked before moving on, with field-level messages", async (
   siguiente();
   expect(errores()).toMatch(/No es un CIF válido/);
   expect(errores()).toMatch(/5 cifras del código postal/);
-  expect(errores()).toMatch(/teléfono válido/);
+  expect(errores()).toMatch(/9 cifras que empiece por 6, 7, 8 o 9/);
   expect(screen.getByLabelText(/^CIF/)).toHaveValue("B12345675", "uppercased and without spaces as typed");
 
   escribir("CIF", "B12345674");

@@ -17,7 +17,7 @@
 5. Ordena: primero los que necesitan acción; luego convocatoria más reciente; luego actividad más reciente (`registrado_en`); desempate estable.
 6. Pagina con `pageSize` ∈ {10, 20, 50} (por defecto 10); una página fuera de rango se ajusta a la última.
 
-**Respuesta**: `{ items, pagination, summary: { total, pendientes, accionCentro }, filtros: { convocatorias, documentos, alumnos, empresas, especialidades, estados (con recuento), contextos, acciones } }`. Las opciones de filtro se calculan sobre la convocatoria elegida.
+**Respuesta**: `{ items, pagination, summary: { total, pendientes, accionCentro, porRevisar }, filtros: { convocatorias, documentos, alumnos, empresas, especialidades, estados (con recuento), contextos, acciones } }`. Las opciones de filtro se calculan sobre la convocatoria elegida. `porRevisar` cuenta los documentos con `puede_revisar` (pendientes de validar, con archivo y sin firmas pendientes) para quien pregunta: la pantalla lo usa para la franja «Revisar uno a uno», que pide la cola con `estado=PENDIENTE_VALIDACION&pageSize=50` página a página y los mismos filtros de la lista.
 
 **Coste**: proporcional a todos los años acumulados; no hay filtro en SQL (ver [limitaciones](../limitaciones.md#2-rendimiento)).
 

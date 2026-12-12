@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PiBriefcaseBold, PiBuildingsBold, PiGavelBold, PiIdentificationCardBold, PiMapPinBold } from "react-icons/pi";
 import TransportSelector from "../AddCompanyRequest/TransportSelector.jsx";
 import { ErrorSummary, TextField } from "../../components/forms/StepForm.jsx";
-import { cifValido, dniNieValido, emailValido } from "../../utils/formatValidation.js";
+import { cifValido, dniNieValido, emailValido, MENSAJE_TELEFONO, normalizarTelefono, telefonoValido } from "../../utils/formatValidation.js";
 import {
   EditGrid,
   EditSection,
@@ -106,7 +106,6 @@ const RESUMEN = {
   dniCoordinador: "DNI del coordinador", nombreCoordinador: "Nombre del coordinador", emailCoordinador: "Email del coordinador",
   telefonoCoordinador: "Teléfono del coordinador", descripcion_puesto: "Descripción del puesto",
 };
-const limpiarTel = (v) => String(v ?? "").replace(/[\s.\-()/]/g, "");
 
 // What the form checks before sending. Formats are checked on the fields that
 // changed (the server does the same): an old value saved before these rules
@@ -124,8 +123,9 @@ export function erroresEmpresa(body, inicial = {}, { allowCif = false } = {}) {
     if (e[k] || k === "transportes" || k === "cif") continue;
     const v = t(k);
     if (!v || v === String(inicial[k] ?? "").trim()) continue;
+    if (k.startsWith("telefono") && normalizarTelefono(v) === normalizarTelefono(inicial[k])) continue;
     if (k.startsWith("email") && !emailValido(v)) e[k] = "Escribe un email válido, por ejemplo nombre@empresa.es.";
-    else if (k.startsWith("telefono") && !/^\+?[0-9]{9,15}$/.test(limpiarTel(v))) e[k] = "Escribe un teléfono válido (al menos 9 cifras).";
+    else if (k.startsWith("telefono") && !telefonoValido(v)) e[k] = MENSAJE_TELEFONO;
     else if (k.startsWith("cp") && !/^[0-9]{5}$/.test(v)) e[k] = "Escribe las 5 cifras del código postal.";
     else if (k.startsWith("dni") && !dniNieValido(v)) e[k] = "No es un DNI/NIE válido.";
     else if (k === "web" && !/^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(v)) e[k] = "Escribe una dirección web válida, por ejemplo www.empresa.es.";
@@ -176,6 +176,8 @@ const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transport
       body.telefonoTrabajo = body.telefonoLegal;
       body.emailTrabajo = body.emailLegal;
     }
+    // Phones travel as their 9 digits, whatever way they were typed.
+    for (const k of Object.keys(body)) if (k.startsWith("telefono") && body[k]) body[k] = normalizarTelefono(body[k]);
     return body;
   };
 
@@ -209,7 +211,7 @@ const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transport
       <TextField {...field(`municipio${suffix}`, "Municipio")} maxLength={100} className={W.half} />
       <TextField {...field(`localidad${suffix}`, "Localidad")} maxLength={100} className={W.half} />
       <TextField {...field(`provincia${suffix}`, "Provincia")} maxLength={50} className={W.half} />
-      <TextField {...field(`telefono${suffix}`, "Teléfono")} type="tel" maxLength={20} className={W.half} />
+      <TextField {...field(`telefono${suffix}`, "Teléfono")} type="tel" className={W.half} />
       <TextField {...field(`email${suffix}`, "Email")} type="email" maxLength={100} className={W.half} />
     </EditGrid>
   );
@@ -225,7 +227,7 @@ const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transport
         className={W.half}
       />
       <TextField {...field(`cargo${suffix}`, "Cargo")} maxLength={100} className={W.half} />
-      <TextField {...field(`telefono${suffix}`, "Teléfono")} type="tel" maxLength={20} className={W.half} />
+      <TextField {...field(`telefono${suffix}`, "Teléfono")} type="tel" className={W.half} />
       <TextField {...field(`email${suffix}`, "Email")} type="email" maxLength={100} className={W.half} />
     </EditGrid>
   );
@@ -249,7 +251,7 @@ const CompanyEditForm = ({ formId, values, onChange, allowCif = false, transport
             <LockedField label="CIF" value={values.cif} hint="El CIF no se puede modificar." className={W.half} />
           )}
           <TextField {...field("web", "Web")} maxLength={150} placeholder="https://" className={W.half} />
-          <TextField {...field("telefonoEmpresa", "Teléfono")} type="tel" maxLength={20} className={W.half} />
+          <TextField {...field("telefonoEmpresa", "Teléfono")} type="tel" className={W.half} />
           <TextField {...field("emailEmpresa", "Email")} type="email" maxLength={100} className={W.half} />
           <TextField {...field("observaciones", "Observaciones")} maxLength={255} className={W.full} />
         </EditGrid>

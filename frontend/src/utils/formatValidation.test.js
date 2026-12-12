@@ -76,6 +76,19 @@ describe("forgiving input", () => {
     expect(telefonoValido("634 89")).toBe(false);
   });
 
+  test("only Spanish numbers: 9 digits starting with 6, 7, 8 or 9", () => {
+    for (const t of ["976 470 112", "+34 976470112", "700000000", "800123456"]) expect(telefonoValido(t)).toBe(true);
+    for (const t of ["123456789", "534897139", "+44 7911 123456", "6348971390", ""]) expect(telefonoValido(t)).toBe(false);
+  });
+
+  test("phones are shown in groups of three", () => {
+    const { formatearTelefono } = require("./formatValidation.js");
+    expect(formatearTelefono("634897139")).toBe("634 897 139");
+    expect(formatearTelefono("+34 634-89-71-39")).toBe("634 897 139");
+    expect(formatearTelefono("6348")).toBe("634 8");
+    expect(formatearTelefono("")).toBe("");
+  });
+
   test("emails are compared trimmed and in lower case", () => {
     expect(normalizarEmail("  Ana.Garcia@Zaragoza.Salesianos.EDU ")).toBe("ana.garcia@zaragoza.salesianos.edu");
   });

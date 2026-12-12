@@ -55,6 +55,9 @@ body,
   margin: 0;
 }
 body {
+  /* Narrower than a small phone (320 px), the page scrolls sideways instead
+     of squeezing every line into one word per row. */
+  min-width: 320px;
   font-family: "Roboto", sans-serif;
   /* Names, addresses and titles come from users: a word longer than its box
      wraps instead of spilling out (stress-tested at 320 px). */

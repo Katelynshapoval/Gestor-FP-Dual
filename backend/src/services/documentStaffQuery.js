@@ -153,6 +153,9 @@ function buildStaffPage(items, rawQuery) {
       total: totalItems,
       pendientes: filtered.filter((item) => OPEN_STATES.has(item.estado_operativo)).length,
       accionCentro: filtered.filter((item) => (item.accion_pendiente_de || []).includes("CENTRO")).length,
+      // Waiting for this reviewer to validate or reject, with the other filters
+      // but whatever the state filter: the «Revisar uno a uno» queue.
+      porRevisar: countedForEstado.filter((item) => item.puede_revisar).length,
     },
     filtros: {
       convocatorias,

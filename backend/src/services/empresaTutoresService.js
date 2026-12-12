@@ -7,6 +7,7 @@ const {
 } = require('../helpers/dbHelpers');
 const { recordEvent } = require('./auditLog');
 const coordinadorEmpresa = require('./coordinadorEmpresa');
+const { MENSAJE_TELEFONO, TELEFONO_RE, normalizarTelefono } = require('../helpers/telefono');
 const cambiosEmpresa = require('./solicitudEmpresaCambiosService');
 
 // The company's principal coordinator now: the one of its latest application.
@@ -27,17 +28,16 @@ function trimOrNull(value) {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TEL_RE = /^\+?[0-9]{9,15}$/;
 
-// Stores what people type in one shape (lower-case email, phone without
-// spaces, DNI in capitals) and says what is wrong, in Spanish. A typo in a
+// Stores what people type in one shape (lower-case email, phone as its 9
+// digits, DNI in capitals) and says what is wrong, in Spanish. A typo in a
 // tutor's email means their notices never arrive; the DNI goes on the anexos.
 function formatoTutor(fields) {
   if (fields.email) fields.email = fields.email.toLowerCase();
-  if (fields.telefono) fields.telefono = fields.telefono.replace(/[\s.\-()/]/g, '');
+  if (fields.telefono) fields.telefono = normalizarTelefono(fields.telefono);
   if (fields.dni) fields.dni = normalizeDni(fields.dni);
   if (fields.email && !EMAIL_RE.test(fields.email)) return 'El email del tutor no es válido.';
-  if (fields.telefono && !TEL_RE.test(fields.telefono)) return 'El teléfono del tutor no es válido (al menos 9 cifras).';
+  if (fields.telefono && !TELEFONO_RE.test(fields.telefono)) return `Teléfono del tutor: ${MENSAJE_TELEFONO.charAt(0).toLowerCase()}${MENSAJE_TELEFONO.slice(1)}`;
   if (fields.dni && !dniNieValido(fields.dni)) return 'El DNI/NIE del tutor no es válido.';
   return null;
 }

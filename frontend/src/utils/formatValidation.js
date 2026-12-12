@@ -105,14 +105,27 @@ export function problemaPdf(file) {
   return null;
 }
 
-// "+34 634 89 71 39", "634-897-139" or "0034634897139" → "634897139".
+// Phones are Spanish: 9 digits starting with 6 or 7 (mobile) or 8 or 9
+// (landline). "+34 634 89 71 39", "634-897-139" or "0034634897139" are all
+// "634897139": anything that is not a digit goes, and so does the 34 prefix.
+// The same rules as the backend (backend/src/utils/telefono.js).
 export function normalizarTelefono(valor) {
-  let t = String(valor ?? "").replace(/[\s.\-()/]/g, "");
-  if (/^(\+|00)34[0-9]{9}$/.test(t)) t = t.slice(-9);
+  let t = String(valor ?? "").replace(/\D/g, "");
+  if (t.startsWith("0034")) t = t.slice(4);
+  else if (t.length > 9 && t.startsWith("34")) t = t.slice(2);
   return t;
 }
 
-export const telefonoValido = (valor) => /^[0-9]{9}$/.test(normalizarTelefono(valor));
+export const TELEFONO_RE = /^[6789][0-9]{8}$/;
+export const MENSAJE_TELEFONO = "Escribe un teléfono de 9 cifras que empiece por 6, 7, 8 o 9.";
+export const telefonoValido = (valor) => TELEFONO_RE.test(normalizarTelefono(valor));
+
+// As it is shown and typed: "634 897 139".
+export const formatearTelefono = (valor) => normalizarTelefono(valor).replace(/(\d{3})(?=\d)/g, "$1 ");
+
+// A saved phone, for reading: grouped when it is a valid one, otherwise as it
+// was typed (an old value saved before these rules).
+export const telefonoLegible = (valor) => (telefonoValido(valor) ? formatearTelefono(valor) : String(valor ?? "").trim());
 
 // Emails are case-insensitive: compare and store them trimmed and in lower case.
 export const normalizarEmail = (valor) => String(valor ?? "").trim().toLowerCase();

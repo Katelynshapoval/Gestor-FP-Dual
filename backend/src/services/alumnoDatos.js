@@ -17,6 +17,7 @@
 // commits first (and blocks the ciclo change) or waits and then sees the new
 // ciclo, which trg_dr_bi_reglas rejects.
 const { dniNieValido } = require('../helpers/dbHelpers');
+const { MENSAJE_TELEFONO, TELEFONO_RE, normalizarTelefono } = require('../helpers/telefono');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -27,8 +28,8 @@ const CAMPOS = {
   domicilio: { max: 255, required: true },
   cp: { max: 10, required: true, re: /^[0-9]{5}$/, msg: 'El código postal debe tener 5 cifras.' },
   localidad: { max: 100, required: true },
-  telalumno: { max: 20, required: true, re: /^[0-9]{9}$/, msg: 'El teléfono debe tener 9 cifras.' },
-  telfamilia: { max: 20, empty: '' },
+  telalumno: { max: 20, required: true, re: TELEFONO_RE, msg: MENSAJE_TELEFONO },
+  telfamilia: { max: 20, empty: '', re: TELEFONO_RE, msg: MENSAJE_TELEFONO },
   email: { max: 100, required: true, re: EMAIL_RE, msg: 'El email no es válido.' },
   emailColegio: { max: 100, re: EMAIL_RE, msg: 'El email del centro no es válido.' },
   nacionalidad: { max: 50 },
@@ -100,10 +101,7 @@ function normalizeCampo(key, value) {
   if (regla.dni) text = text.toUpperCase();
   if (key === 'numeroSS') text = text.replace(/\s/g, '');
   // "+34 634 89 71 39" or "634-897-139" are the same phone as "634897139".
-  if (key === 'telalumno' || key === 'telfamilia') {
-    text = text.replace(/[\s.\-()/]/g, '');
-    if (/^(\+|00)34[0-9]{9}$/.test(text)) text = text.slice(-9);
-  }
+  if (key === 'telalumno' || key === 'telfamilia') text = normalizarTelefono(text);
   // Emails are case-insensitive.
   if (key === 'email' || key === 'emailColegio') text = text.toLowerCase();
   if (!text) return regla.empty ?? null;

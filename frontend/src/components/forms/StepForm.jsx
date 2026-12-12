@@ -1,5 +1,5 @@
-import { formatBytes, MAX_PDF_BYTES, problemaPdf } from "../../utils/formatValidation.js";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { formatBytes, formatearTelefono, MAX_PDF_BYTES, normalizarTelefono, problemaPdf } from "../../utils/formatValidation.js";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { PiCheckBold, PiFileArrowUpBold, PiWarningCircleBold } from "react-icons/pi";
 
 // Building blocks for the public multi-step forms (Phase 4, D.3):
@@ -250,14 +250,63 @@ export function useUnsavedWarning(active) {
   }, [active]);
 }
 
-// Numbered circles joined by a line. On small screens only the circles and
-// the "Paso X de N" line show; from md the step names appear under them.
-export const Stepper = ({ steps, current, onGoTo }) => (
-  <nav aria-label="Pasos del formulario" className="mb-8 border-b border-surface-200 pb-6">
-    <p className="mb-4 text-sm font-semibold text-charcoal-800 md:sr-only">
+// Room each step needs for its name: the longest word of any name (names wrap
+// between words, a word never breaks) plus the button's side padding.
+const ETIQUETA_HUECO = 12;
+
+function palabraMasLarga(medidor, titulos) {
+  let max = 0;
+  for (const titulo of titulos) {
+    for (const palabra of titulo.split(/\s+/)) {
+      medidor.textContent = palabra;
+      max = Math.max(max, medidor.offsetWidth);
+    }
+  }
+  return max;
+}
+
+// True when every step's name fits in its share of the row. Measured again on
+// every resize, so the names never overlap at any width of page or dialog.
+function useCabenEtiquetas(titulos) {
+  const listaRef = useRef(null);
+  const medidorRef = useRef(null);
+  const [caben, setCaben] = useState(false);
+  const clave = titulos.join("|");
+
+  useLayoutEffect(() => {
+    const lista = listaRef.current;
+    const medidor = medidorRef.current;
+    if (!lista || !medidor) return undefined;
+    const nombres = clave.split("|");
+    const medir = () => {
+      const palabra = palabraMasLarga(medidor, nombres);
+      setCaben(palabra > 0 && lista.clientWidth / nombres.length >= palabra + ETIQUETA_HUECO);
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(medir);
+    ro.observe(lista);
+    return () => ro.disconnect();
+  }, [clave]);
+
+  return { caben, listaRef, medidorRef };
+}
+
+// Numbered circles joined by a line. The step names show under the circles
+// only when they fit; otherwise the "Paso X de N" line names the current step.
+export const Stepper = ({ steps, current, onGoTo }) => {
+  const { caben, listaRef, medidorRef } = useCabenEtiquetas(steps.map((s) => s.title));
+  return (
+  <nav aria-label="Pasos del formulario" className="relative mb-8 border-b border-surface-200 pb-6">
+    <span
+      ref={medidorRef}
+      aria-hidden="true"
+      className="invisible absolute left-0 top-0 whitespace-nowrap text-xs font-semibold leading-4"
+    />
+    <p className={`mb-4 text-sm font-semibold text-charcoal-800${caben ? " sr-only" : ""}`}>
       Paso {current + 1} de {steps.length}: {steps[current].title}
     </p>
-    <ol className="flex">
+    <ol ref={listaRef} className="flex">
       {steps.map((s, i) => {
         const done = i < current;
         const active = i === current;
@@ -275,7 +324,7 @@ export const Stepper = ({ steps, current, onGoTo }) => (
               disabled={!done}
               aria-current={active ? "step" : undefined}
               aria-label={`Paso ${i + 1}: ${s.title}${done ? " (completado, volver a este paso)" : active ? " (actual)" : ""}`}
-              className="group relative z-10 flex flex-col items-center rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-default"
+              className="group relative z-10 flex w-full min-w-0 flex-col items-center rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 disabled:cursor-default"
             >
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors duration-150 ${
@@ -289,7 +338,7 @@ export const Stepper = ({ steps, current, onGoTo }) => (
                 {done ? <PiCheckBold aria-hidden="true" className="h-4 w-4" /> : i + 1}
               </span>
               <span
-                className={`mt-2 hidden max-w-[8rem] text-center text-xs leading-4 md:block ${
+                className={`mt-2 max-w-[8rem] text-center text-xs leading-4 ${caben ? "block" : "hidden"} ${
                   active ? "font-semibold text-charcoal-950" : done ? "text-charcoal-700 group-hover:underline" : "text-muted"
                 }`}
               >
@@ -301,7 +350,8 @@ export const Stepper = ({ steps, current, onGoTo }) => (
       })}
     </ol>
   </nav>
-);
+  );
+};
 
 // `accion`: what the person is trying to do («continuar», «guardar»).
 export const ErrorSummary = ({ errors, labels, accion = "continuar" }) => {
@@ -374,8 +424,77 @@ const FieldShell = ({ id, label, required, hint, error, children, className = ""
 );
 
 // `idPrefix` tells apart two forms with the same field on one page.
+// A Spanish phone: a fixed "+34" in front, digits only, shown in groups of
+// three as it is typed ("634 897 139"). A pasted "+34 634-89-71-39" becomes
+// the same; a tenth digit is not taken. The value handed to onChange is the
+// formatted text; normalizarTelefono gives the 9 digits to save.
+function TelefonoInput({ name, value, onChange, className, ...rest }) {
+  const ref = useRef(null);
+  const cursor = useRef(null);
+  const mostrado = formatearTelefono(value);
+
+  // After a change, the cursor stays after the same digit it followed.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (cursor.current == null || !el || document.activeElement !== el) return;
+    let pos = 0;
+    for (let vistos = 0; pos < mostrado.length && vistos < cursor.current; pos += 1) {
+      if (/\d/.test(mostrado[pos])) vistos += 1;
+    }
+    el.setSelectionRange(pos, pos);
+    cursor.current = null;
+  });
+
+  const cambiar = (e) => {
+    const texto = e.target.value;
+    const cifras = normalizarTelefono(texto);
+    if (cifras.length > 9) return;
+    const prefijo = texto.replace(/\D/g, "").length - cifras.length;
+    const antes = texto.slice(0, e.target.selectionStart ?? texto.length).replace(/\D/g, "").length;
+    cursor.current = Math.min(Math.max(antes - prefijo, 0), cifras.length);
+    onChange(name, formatearTelefono(cifras));
+  };
+
+  return (
+    <div className="relative">
+      <span aria-hidden="true" className="input-prefijo">
+        +34
+      </span>
+      <input
+        ref={ref}
+        name={name}
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+        placeholder="600 123 456"
+        className={`${className} pl-14 tabular-nums`}
+        value={mostrado}
+        onChange={cambiar}
+        {...rest}
+      />
+    </div>
+  );
+}
+
 export const TextField = ({ name, label, value, onChange, error, hint, required, className, type = "text", idPrefix = "campo", ...rest }) => {
   const id = `${idPrefix}-${name}`;
+  if (type === "tel") {
+    return (
+      <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
+        <TelefonoInput
+          id={id}
+          name={name}
+          value={value}
+          onChange={onChange}
+          className={`input ${error ? "border-red-400" : ""}`}
+          aria-invalid={error ? true : undefined}
+          aria-required={required || undefined}
+          aria-describedby={describedBy(id, hint, error)}
+          {...rest}
+        />
+      </FieldShell>
+    );
+  }
   return (
     <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
       <input

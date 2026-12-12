@@ -64,14 +64,14 @@ test('validateMerged: every required field, and a valid CIF when staff change it
 test('validateMerged: emails, phones, postcodes, DNI and web of the changed fields must be well formed', () => {
   const mal = [
     ['emailCoordinador', 'asdf'], ['emailRepresentante', 'ana@empresa'], ['telefonoCoordinador', '12345'],
-    ['telefonoEmpresa', 'llamar por la tarde'], ['cpLegal', '5000'], ['dniCoordinador', '12345678A'], ['web', 'no es web'],
+    ['telefonoEmpresa', 'llamar por la tarde'], ['telefonoEmpresa', '+33 1 23 45 67 89'], ['telefonoLegal', '123456789'], ['cpLegal', '5000'], ['dniCoordinador', '12345678A'], ['web', 'no es web'],
   ];
   for (const [campo, valor] of mal) {
-    assert.match(ed.validateMerged({ ...COMPLETO, [campo]: valor }, { changed: [campo] }) || '', /válid|5 cifras/, campo);
+    assert.match(ed.validateMerged({ ...COMPLETO, [campo]: valor }, { changed: [campo] }) || '', /válid|5 cifras|9 cifras/, campo);
     // An old value nobody is changing does not block the edit.
     assert.equal(ed.validateMerged({ ...COMPLETO, [campo]: valor }, { changed: ['empresa'] }), null, campo);
   }
-  const bien = [['telefonoCoordinador', '+34 976 30 63 00'], ['telefonoEmpresa', '+33 1 23 45 67 89'], ['web', 'https://www.empresa.es/contacto'], ['web', 'empresa.com'], ['emailEmpresa', '']];
+  const bien = [['telefonoCoordinador', '+34 976 30 63 00'], ['telefonoEmpresa', '(976) 30-63-00'], ['web', 'https://www.empresa.es/contacto'], ['web', 'empresa.com'], ['emailEmpresa', '']];
   for (const [campo, valor] of bien) assert.equal(ed.validateMerged({ ...COMPLETO, [campo]: valor }, { changed: [campo] }), null, campo);
 });
 
@@ -99,4 +99,14 @@ test('parsePayload reads stored JSON and survives garbage', () => {
   assert.equal(ed.parsePayload('{roto'), null);
   assert.equal(ed.parsePayload(null), null);
   assert.deepEqual(ed.parsePayload({ a: 1 }), { a: 1 });
+});
+
+test('phones: typed any way, saved as the 9 digits; only Spanish numbers', () => {
+  const { normalizarTelefono, telefonoValido } = require('../src/helpers/telefono');
+  for (const t of ['634 897 139', '+34 634-89-71-39', '0034634897139', '(634) 897.139', '34634897139']) {
+    assert.equal(normalizarTelefono(t), '634897139', t);
+    assert.equal(telefonoValido(t), true, t);
+  }
+  for (const t of ['123456789', '534897139', '+44 7911 123456', '6348971390', '63489713', '']) assert.equal(telefonoValido(t), false, t);
+  assert.equal(ed.sanitizeProposed({ telefonoCoordinador: '+34 976 30 63 00' }).telefonoCoordinador, '976306300');
 });

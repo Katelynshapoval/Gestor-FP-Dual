@@ -2,6 +2,7 @@
 import { sectionLabelClass } from "../../../../components/ui/cardStyles";
 import { PiCarBold, PiCheckCircleBold, PiEnvelopeSimpleBold, PiPhoneBold, PiXCircleBold } from "react-icons/pi";
 import LongText from "../../../../components/ui/LongText.jsx";
+import { telefonoLegible } from "../../../../utils/formatValidation.js";
 
 const BoolChip = ({ active, label }) => (
   <span
@@ -30,7 +31,7 @@ const DatosRapidos = ({ r }) => (
 
     <div className="flex flex-col gap-5 rounded-lg border border-surface-200 bg-white p-4 text-sm">
       <ContactField icon={PiEnvelopeSimpleBold} label="Email" value={r.email} />
-      <ContactField icon={PiPhoneBold} label="Teléfono" value={r.telalumno} />
+      <ContactField icon={PiPhoneBold} label="Teléfono" value={telefonoLegible(r.telalumno)} />
 
       <div className="flex items-start gap-3">
         <PiCarBold className="mt-1 flex-shrink-0 text-xl text-red-500" />

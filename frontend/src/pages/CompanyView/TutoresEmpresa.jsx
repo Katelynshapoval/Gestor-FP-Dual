@@ -3,7 +3,7 @@ import { getJSON, patchJSON, postJSON } from "../../utils/api.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
 import { SkeletonRows } from "../../components/ui/Loading.jsx";
 import { PiEnvelopeSimpleBold, PiIdentificationCardBold, PiPhoneBold } from "react-icons/pi";
-import { dniNieValido, emailValido, normalizarEmail, normalizarTelefono, telefonoValido } from "../../utils/formatValidation.js";
+import { dniNieValido, emailValido, MENSAJE_TELEFONO, normalizarEmail, normalizarTelefono, telefonoLegible, telefonoValido } from "../../utils/formatValidation.js";
 import Modal from "../../components/ui/Modal.jsx";
 import { TextField } from "../../components/forms/StepForm.jsx";
 
@@ -26,7 +26,7 @@ function validar(form, tutores, exceptoId = null) {
     e.email = "Ya hay un tutor de esta empresa con ese email.";
   }
   if (!form.telefono.trim()) e.telefono = "El teléfono es obligatorio.";
-  else if (!telefonoValido(form.telefono)) e.telefono = "No es un teléfono válido (9 cifras).";
+  else if (!telefonoValido(form.telefono)) e.telefono = MENSAJE_TELEFONO;
   const dni = form.dni.trim().toUpperCase();
   if (!dni) e.dni = "El DNI/NIE es obligatorio: sale en el Anexo II.";
   else if (!dniNieValido(dni)) e.dni = "No es un DNI/NIE válido (8 números y letra, o X/Y/Z, 7 números y letra).";
@@ -116,7 +116,7 @@ function TutorDialog({ tutor, tutores, url, metodo, onClose, onGuardado }) {
           maxLength={100} placeholder="Responsable de formación" autoComplete="off" />
         <TextField idPrefix="tutor" name="email" label="Email" type="email" value={form.email} onChange={set} error={errores.email}
           required maxLength={100} placeholder="maria@empresa.com" autoComplete="off" spellCheck={false} />
-        <TextField idPrefix="tutor" name="telefono" label="Teléfono" type="tel" inputMode="tel" value={form.telefono} onChange={set} error={errores.telefono}
+        <TextField idPrefix="tutor" name="telefono" label="Teléfono" type="tel" value={form.telefono} onChange={set} error={errores.telefono}
           required maxLength={20} placeholder="976 123 456" autoComplete="off" />
         <TextField idPrefix="tutor" name="dni" label="DNI / NIE" value={form.dni} onChange={set} error={errores.dni}
           required maxLength={15} placeholder="12345678Z" autoComplete="off" spellCheck={false} />
@@ -327,7 +327,7 @@ const TutoresEmpresa = ({ idEmpresa = null }) => {
                 <ul className="m-0 mt-4 list-none space-y-1.5 p-0 text-sm text-charcoal-800">
                   {[
                     [PiEnvelopeSimpleBold, "Email", t.email, "Sin email"],
-                    [PiPhoneBold, "Teléfono", t.telefono, "Sin teléfono"],
+                    [PiPhoneBold, "Teléfono", t.telefono && telefonoLegible(t.telefono), "Sin teléfono"],
                     [PiIdentificationCardBold, "DNI/NIE", t.dni, "Sin DNI"],
                   ].map(([Icon, etiqueta, valor, vacio]) => (
                     <li key={etiqueta} className="flex min-w-0 items-center gap-2.5">

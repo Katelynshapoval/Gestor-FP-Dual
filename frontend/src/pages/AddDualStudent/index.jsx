@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EMAIL_RE, dniNieValido, esMenor, fechaNacimientoProblema, normalizarEmail, normalizarTelefono, nSSValido, problemaPdf, telefonoValido } from "../../utils/formatValidation.js";
+import { EMAIL_RE, dniNieValido, esMenor, fechaNacimientoProblema, normalizarEmail, MENSAJE_TELEFONO, normalizarTelefono, nSSValido, problemaPdf, telefonoValido } from "../../utils/formatValidation.js";
 import { postForm, publicJSON } from "../../utils/api.js";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
@@ -114,7 +114,7 @@ function validateStep(id, v) {
   }
   if (id === "contacto") {
     e.email = req(v.email) || (EMAIL_RE.test(v.email.trim()) ? null : "Escribe un email válido.");
-    e.telefono = req(v.telefono) || (telefonoValido(v.telefono) ? null : "Escribe un teléfono de 9 cifras.");
+    e.telefono = req(v.telefono) || (telefonoValido(v.telefono) ? null : MENSAJE_TELEFONO);
     e.domicilio = req(v.domicilio);
     e.cp = req(v.cp) || (/^[0-9]{5}$/.test(v.cp.trim()) ? null : "Escribe las 5 cifras del código postal.");
     e.localidad = req(v.localidad);
@@ -339,13 +339,9 @@ function AddDualStudent() {
                 <div className="grid gap-x-6 md:grid-cols-2">
                   <TextField {...field("email")} placeholder="Ej.: tu.correo@gmail.com" type="email" required maxLength={100} autoComplete="email" />
                   <TextField
-                    {...field("telefono")} placeholder="Ej.: 600123456"
+                    {...field("telefono")}
                     type="tel"
                     required
-                    inputMode="tel"
-                    maxLength={20}
-                    autoComplete="tel-national"
-                    hint="9 cifras. Puedes escribirlo con espacios."
                   />
                 </div>
                 <TextField {...field("domicilio")} required maxLength={255} autoComplete="street-address" placeholder="Calle, número, piso" />

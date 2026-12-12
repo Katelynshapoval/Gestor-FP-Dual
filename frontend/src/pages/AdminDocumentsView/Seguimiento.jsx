@@ -6,6 +6,7 @@ import { avisoRegenerar, formatDocumentDate } from "../../utils/documentos.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
 import EstadoBadge from "../../components/ui/EstadoBadge.jsx";
 import PdfViewer from "../../components/ui/PdfViewer.jsx";
+import RevisarDocumentos from "./RevisarDocumentos.jsx";
 import MotivoDialog from "../../components/ui/MotivoDialog.jsx";
 import ReservaDetalle from "../../components/reservas/ReservaDetalle.jsx";
 import { ACTOR, tipoContratoLabel } from "../../utils/labels.js";
@@ -145,6 +146,19 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
   }, [firmasVersion]);
   const [rejecting, setRejecting] = useState(null);
   const [viewing, setViewing] = useState(null);
+  // «Revisar uno a uno»; /documentos?revisar=1 (from the Panel) opens it at once.
+  const [revisando, setRevisando] = useState(() => params.get("revisar") === "1");
+  useEffect(() => {
+    if (!params.has("revisar")) return;
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.delete("revisar");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [params, setParams]);
   const [reservaAbierta, setReservaAbierta] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const requestRef = useRef(0);
@@ -280,6 +294,7 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
   const totalItems = pagination?.totalItems ?? 0;
   const emptyFiltered = !loading && !error && filtersMatch && totalItems === 0 && hasActiveFilters;
   const emptySystem = !loading && !error && filtersMatch && totalItems === 0 && !hasActiveFilters;
+  const porRevisar = filtersMatch ? payload?.summary?.porRevisar || 0 : 0;
 
   return (
     <div className="space-y-4">
@@ -294,6 +309,20 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
         hasActiveFilters={hasActiveFilters}
         onClear={clearFilters}
       />
+
+      {porRevisar > 0 && !error && (
+        <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="m-0 text-sm text-amber-900">
+            <strong className="font-semibold">
+              {porRevisar === 1 ? "1 documento espera" : `${porRevisar} documentos esperan`} tu validación.
+            </strong>{" "}
+            Ábrelos seguidos: ves cada PDF, lo validas o lo rechazas y pasas al siguiente.
+          </p>
+          <button type="button" className="btn btn-primary btn-sm shrink-0" onClick={() => setRevisando(true)}>
+            Revisar uno a uno
+          </button>
+        </div>
+      )}
 
       {error ? (
         <StateCard>
@@ -456,6 +485,16 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
             </>
           ) : null
         }
+      />
+
+      <RevisarDocumentos
+        open={revisando}
+        onClose={() => {
+          setRevisando(false);
+          reload();
+        }}
+        filtros={{ search: query.search, ...query.filters }}
+        onCambio={reload}
       />
 
       <ReservaDetalle

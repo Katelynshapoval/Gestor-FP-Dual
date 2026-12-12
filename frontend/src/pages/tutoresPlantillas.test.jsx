@@ -37,7 +37,7 @@ describe("tutors", () => {
     fireEvent.change(campo(/^Teléfono/), { target: { value: "622" } });
     guardar();
     expect(within(dialogo).getByText("El email es obligatorio.")).toBeInTheDocument();
-    expect(within(dialogo).getByText(/No es un teléfono válido/)).toBeInTheDocument();
+    expect(within(dialogo).getByText(/9 cifras que empiece por 6, 7, 8 o 9/)).toBeInTheDocument();
     expect(campo(/^Email/)).toHaveFocus();
     expect(llamadas.some((l) => l.method === "POST")).toBe(false);
     fireEvent.change(campo(/^Teléfono/), { target: { value: "622 333 444" } });
