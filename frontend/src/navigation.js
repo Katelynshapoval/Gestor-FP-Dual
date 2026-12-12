@@ -6,6 +6,33 @@ import { PiBuildingsBold, PiClipboardTextBold, PiFileTextBold, PiGearSixBold, Pi
 export const STAFF = ["ADMINISTRADOR", "COORDINADOR"];
 export const isStaff = (user) => STAFF.includes(user?.rol);
 
+// Who may open each signed-in page (App.jsx guards its routes with this
+// table). Pages not listed are open to everyone; `null` means any role that
+// is signed in.
+export const ACCESO = {
+  "/panel": STAFF,
+  "/alumnos": [...STAFF, "EMPRESA"],
+  "/empresas": STAFF,
+  "/reservas": STAFF,
+  "/documentos": STAFF,
+  "/configuracion": ["ADMINISTRADOR"],
+  "/companyMain": ["EMPRESA"],
+  "/studentMain": ["ALUMNO"],
+  "/cambiarPassword": null,
+  "/mi-firma": ["ALUMNO", "EMPRESA"],
+};
+
+// Whether a role can open a path (query and subpaths included), so the login
+// sends someone back to a page only if it is theirs: after one account signs
+// out and another signs in, the second goes to its own home.
+export function puedeAbrir(rol, ruta) {
+  const path = String(ruta || "").split(/[?#]/)[0];
+  const base = Object.keys(ACCESO).find((p) => path === p || path.startsWith(`${p}/`));
+  if (!base) return true;
+  const roles = ACCESO[base];
+  return !roles || roles.includes(rol);
+}
+
 const PUBLIC_NAV = [
   { to: "/", label: "Inicio", Icon: PiHouseSimpleBold, end: true },
   { to: "/addDualStudent", label: "Solicitud de alumno", Icon: PiStudentBold },

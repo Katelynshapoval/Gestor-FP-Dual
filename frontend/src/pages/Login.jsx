@@ -6,14 +6,20 @@ import { PiArrowRightBold, PiCheckBold, PiEyeBold, PiEyeSlashBold } from "react-
 import { AvisoBloqMayus, useBloqMayus } from "../hooks/useBloqMayus.jsx";
 import { CSRF_HEADERS, fetchLoose } from "../utils/api.js";
 import AccesoLayout, { fechaDeHoy, saludo } from "../components/acceso/AccesoLayout.jsx";
+import { homeForRole, puedeAbrir } from "../navigation.js";
 
 // After signing in: back to the page that asked for it (an expired session,
-// a link from an email), otherwise the role's home page.
+// a link from an email) when this account can open it, otherwise the role's
+// home page. A page left by the previous account (a student signs out and a
+// company signs in) is not this one's, so it goes home instead of to
+// «No tienes acceso».
+export function destinoTrasAcceso(rol, desde) {
+  const valido = typeof desde === "string" && desde.startsWith("/") && !desde.startsWith("//") && desde !== "/login";
+  return valido && puedeAbrir(rol, desde) ? desde : homeForRole(rol);
+}
+
 function redirectByRole(rol, navigate, desde) {
-  if (desde && desde.startsWith("/") && !desde.startsWith("//") && desde !== "/login") return navigate(desde, { replace: true });
-  if (rol === "EMPRESA") navigate("/companyMain");
-  else if (rol === "ALUMNO") navigate("/studentMain");
-  else navigate("/panel");
+  navigate(destinoTrasAcceso(rol, desde), { replace: true });
 }
 
 const Login = () => {

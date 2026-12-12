@@ -35,7 +35,7 @@ const MiFirma = pagina("/mi-firma");
 const FirmaMovil = pagina("/firma-movil");
 const FirmaCentro = pagina("/configuracion/firma");
 const Ciclos = pagina("/configuracion/ciclos");
-import { STAFF } from "./navigation.js";
+import { ACCESO } from "./navigation.js";
 import EntrarRecorrido from "./recorrido/Entrar.jsx";
 import NoEncontrada from "./components/estados/NoEncontrada.jsx";
 
@@ -76,12 +76,12 @@ function App() {
                 <Route path="/ayuda" element={<Ayuda />} />
                 <Route path="/recorrido/:id?" element={<EntrarRecorrido />} />
 
-                <Route path="/panel" element={guard(STAFF, <Panel />)} />
-                <Route path="/alumnos" element={guard([...STAFF, "EMPRESA"], <LinkStudents />)} />
-                <Route path="/empresas" element={guard(STAFF, <AdminCompanyView />)} />
-                <Route path="/reservas" element={guard(STAFF, <Reservas />)} />
-                <Route path="/documentos" element={guard(STAFF, <AdminDocumentsView />)} />
-                <Route path="/configuracion" element={guard(["ADMINISTRADOR"], <Configuracion />)}>
+                <Route path="/panel" element={guard(ACCESO["/panel"], <Panel />)} />
+                <Route path="/alumnos" element={guard(ACCESO["/alumnos"], <LinkStudents />)} />
+                <Route path="/empresas" element={guard(ACCESO["/empresas"], <AdminCompanyView />)} />
+                <Route path="/reservas" element={guard(ACCESO["/reservas"], <Reservas />)} />
+                <Route path="/documentos" element={guard(ACCESO["/documentos"], <AdminDocumentsView />)} />
+                <Route path="/configuracion" element={guard(ACCESO["/configuracion"], <Configuracion />)}>
                   <Route path="convocatorias" element={<Convocatorias />} />
                   <Route path="ciclos" element={<Ciclos />} />
                   <Route path="personal" element={<Personal />} />
@@ -92,10 +92,10 @@ function App() {
                   <Route path="*" element={null} />
                 </Route>
 
-                <Route path="/companyMain" element={guard(["EMPRESA"], <CompanyView />)} />
-                <Route path="/studentMain" element={guard(["ALUMNO"], <StudentMain />)} />
+                <Route path="/companyMain" element={guard(ACCESO["/companyMain"], <CompanyView />)} />
+                <Route path="/studentMain" element={guard(ACCESO["/studentMain"], <StudentMain />)} />
                 <Route path="/cambiarPassword" element={guard(undefined, <CambiarPassword />)} />
-                <Route path="/mi-firma" element={guard(["ALUMNO", "EMPRESA"], <MiFirma />)} />
+                <Route path="/mi-firma" element={guard(ACCESO["/mi-firma"], <MiFirma />)} />
 
                 <Route path="/linkStudents" element={<Legacy to="/alumnos" />} />
                 <Route path="/companiesView" element={<Legacy to="/empresas" />} />

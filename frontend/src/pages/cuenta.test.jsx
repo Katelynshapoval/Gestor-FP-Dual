@@ -1,7 +1,7 @@
 // Account pages: login (per role, forced password change, errors, session
 // notice), forgotten password, reset from the email link and voluntary change.
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import Login from "./Login";
+import Login, { destinoTrasAcceso } from "./Login";
 import { RecuperarPassword, RestablecerPassword } from "./RecuperarPassword.jsx";
 import CambiarPassword from "./CambiarPassword.jsx";
 import { iniciarSesion, renderPagina, simularApi } from "../testUtils";
@@ -40,6 +40,21 @@ describe("login", () => {
     expect(guardada.data.token).toBeUndefined();
     expect(guardada.expires).toBe(EXPIRA);
     expect(envios(llamadas)[0].headers["X-Requested-With"]).toBe("fpdual");
+  });
+
+  test("back to the page that asked for the login only if this account can open it", () => {
+    // A student signed out on /studentMain, then a company signs in: its own home.
+    expect(destinoTrasAcceso("EMPRESA", "/studentMain")).toBe("/companyMain");
+    expect(destinoTrasAcceso("ALUMNO", "/companyMain?tab=documentos")).toBe("/studentMain");
+    expect(destinoTrasAcceso("COORDINADOR", "/configuracion/envios")).toBe("/panel");
+    expect(destinoTrasAcceso("EMPRESA", "/mi-firma")).toBe("/mi-firma");
+    // An expired session or an email link to one's own page still returns there.
+    expect(destinoTrasAcceso("ADMINISTRADOR", "/reservas?id=4")).toBe("/reservas?id=4");
+    expect(destinoTrasAcceso("EMPRESA", "/alumnos/12")).toBe("/alumnos/12");
+    expect(destinoTrasAcceso("ALUMNO", "/ayuda")).toBe("/ayuda");
+    for (const raro of ["//evil.test", "https://evil.test", "/login", undefined, 5]) {
+      expect(destinoTrasAcceso("ALUMNO", raro)).toBe("/studentMain");
+    }
   });
 
   test("wrong credentials show the server's message and keep the user on the page", async () => {
