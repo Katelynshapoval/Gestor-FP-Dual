@@ -501,6 +501,12 @@ export default function Correos() {
     () => new Set((detalle?.variables || []).map((v) => v.variable)),
     [detalle],
   );
+  // The optional data a «Si hay…» text can depend on (not lists: those have
+  // their own block).
+  const condicionables = useMemo(
+    () => (detalle?.variables || []).filter((v) => v.opcional && v.tipo !== "LISTA"),
+    [detalle],
+  );
   const usadas = useMemo(
     () =>
       new Set([
@@ -914,25 +920,27 @@ export default function Correos() {
                           >
                             <PiLinkSimpleBold aria-hidden="true" /> Enlace
                           </button>
-                          <label className="btn btn-ghost btn-sm relative cursor-pointer" title="Texto que solo aparece si hay un dato (por ejemplo, un motivo)">
-                            <PiGitForkBold aria-hidden="true" /> Si hay…
-                            <select
-                              aria-label="Añadir texto que solo aparece si hay un dato"
-                              className="absolute inset-0 cursor-pointer opacity-0"
-                              value=""
-                              onMouseDown={(e) => e.stopPropagation()}
-                              onChange={(e) => e.target.value && condicion(e.target.value)}
-                            >
-                              <option value="">Texto que solo aparece si hay…</option>
-                              {detalle.variables
-                                .filter((v) => v.opcional && v.tipo !== "LISTA")
-                                .map((v) => (
+                          {/* Only for emails with optional data (a reason, a list of
+                              changes…): with none, there is nothing to depend on. */}
+                          {condicionables.length > 0 && (
+                            <label className="btn btn-ghost btn-sm relative cursor-pointer" title="Texto que solo aparece si hay un dato (por ejemplo, un motivo)">
+                              <PiGitForkBold aria-hidden="true" /> Si hay…
+                              <select
+                                aria-label="Añadir texto que solo aparece si hay un dato"
+                                className="absolute inset-0 cursor-pointer opacity-0"
+                                value=""
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onChange={(e) => e.target.value && condicion(e.target.value)}
+                              >
+                                <option value="">Texto que solo aparece si hay…</option>
+                                {condicionables.map((v) => (
                                   <option key={v.variable} value={v.variable}>
                                     {v.etiqueta}
                                   </option>
                                 ))}
-                            </select>
-                          </label>
+                              </select>
+                            </label>
+                          )}
                         </div>
                       </div>
                       {visual ? (

@@ -5,6 +5,7 @@ import { useUser } from "../../../context/UserContext";
 import { PiCaretDoubleLeftBold, PiCaretDoubleRightBold, PiCompassBold, PiKeyBold, PiListBold, PiPenNibBold, PiSignOutBold, PiXBold } from "react-icons/pi";
 import { homeForRole, isActivePath, navForUser } from "../../../navigation.js";
 import { precargar, precargarEnReposo } from "../../../paginas.js";
+import { bloquearScroll } from "../../../utils/bloquearScroll.js";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -127,8 +128,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
     if (!open) return undefined;
     const opener = openerRef.current;
     closeRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const soltarScroll = bloquearScroll();
 
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
@@ -152,7 +152,7 @@ function Header({ sidebarCollapsed = false, onSidebarToggle }) {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      soltarScroll();
       if (opener && document.contains(opener)) opener.focus();
     };
   }, [open]);

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { PiXBold } from "react-icons/pi";
+import { bloquearScroll } from "../../utils/bloquearScroll.js";
 
 // Shared accessible dialog (PM-7, D.4).
 // - role="dialog", aria-modal, labelled by its title.
@@ -59,8 +60,7 @@ export default function Modal({
     tokenRef.current = token;
     stack.push(token);
     const opener = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const soltarScroll = bloquearScroll();
 
     const focusFirst = () => {
       const panel = panelRef.current;
@@ -110,7 +110,7 @@ export default function Modal({
       document.removeEventListener("keydown", onKey, true);
       const idx = stack.indexOf(token);
       if (idx > -1) stack.splice(idx, 1);
-      if (!stack.length) document.body.style.overflow = previousOverflow;
+      soltarScroll();
       if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus();
     };
     // initialFocusRef is read once on open on purpose

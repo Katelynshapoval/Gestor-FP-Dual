@@ -4,6 +4,7 @@ import { PiArrowLeftBold, PiArrowRightBold, PiCaretDownBold, PiCompassBold, PiXB
 import { useUser } from "../context/UserContext";
 import { pageTitle } from "../navigation.js";
 import { precargar } from "../paginas.js";
+import { bloquearScroll } from "../utils/bloquearScroll.js";
 import { PASOS } from "./pasos.js";
 import { irAPaso, RECORRIDOS, terminarRecorrido } from "./estado.js";
 
@@ -178,10 +179,7 @@ function Foco({ recorrido, onSalir }) {
   // brings each element into view itself (that still works). The scrollbar's
   // space is kept, so nothing shifts sideways.
   useEffect(() => {
-    const html = document.documentElement;
-    const antes = [html.style.overflow, html.style.scrollbarGutter];
-    html.style.scrollbarGutter = "stable";
-    html.style.overflow = "hidden";
+    const soltarScroll = bloquearScroll();
     // Room under the page, only on the steps whose element would not fit
     // otherwise (step 3 sizes it); 0 the rest of the time, so the page never
     // shows an empty strip below its footer.
@@ -191,7 +189,7 @@ function Foco({ recorrido, onSalir }) {
     document.body.appendChild(div);
     hueco.current = div;
     return () => {
-      [html.style.overflow, html.style.scrollbarGutter] = antes;
+      soltarScroll();
       div.remove();
       hueco.current = null;
     };

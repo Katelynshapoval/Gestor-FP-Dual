@@ -241,6 +241,12 @@ describe("the visual editor", () => {
     expect(valor(cuerpo())).toBe("Hola.{{#motivo}}texto{{/motivo}}");
   });
 
+  test("an email with no optional data has no «Si hay…»: there is nothing to depend on", async () => {
+    await abrir({ "GET /correos/:clave": () => correo({ variables: correo().variables.filter((v) => !v.opcional) }) });
+    await screen.findByRole("button", { name: /Negrita/ });
+    expect(screen.queryByLabelText("Añadir texto que solo aparece si hay un dato")).not.toBeInTheDocument();
+  });
+
   test("a variable dragged onto the text is inserted", async () => {
     await abrirCon("Hola.");
     const datos = { "application/x-fpdual-variable": "{{alumno}}" };

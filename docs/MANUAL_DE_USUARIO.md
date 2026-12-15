@@ -1,7 +1,7 @@
 # Manual de usuario de FP Dual
 
 _Gestor FP Dual · Centro Salesiano Ntra. Sra. del Pilar (Salesianos Zaragoza)_
-_Versión del manual: 28/10/2026. Describe la aplicación tal y como funciona en esta fecha._
+_Versión del manual: 15/12/2026. Describe la aplicación tal y como funciona en esta fecha._
 
 > Las capturas de este manual se han hecho con **datos de prueba** (empresas, alumnos y correos inventados), en dos momentos distintos, así que los nombres cambian de una captura a otra. Algunos estados que aparecen en ellas solo sirven de ejemplo.
 
