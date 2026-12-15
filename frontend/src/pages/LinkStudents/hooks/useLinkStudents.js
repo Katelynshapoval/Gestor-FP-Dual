@@ -276,6 +276,7 @@ export const useLinkStudents = () => {
     resetFilters,
     filtersActive,
     activaNombre,
+    convocatoriaFiltro,
     filtered,
     specialities,
     convocatorias,

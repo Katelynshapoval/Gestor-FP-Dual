@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { PiCheckCircleBold, PiHourglassMediumBold, PiXCircleBold } from "react-icons/pi";
 import { useUrlFilters } from "../../hooks/useUrlFilters.js";
 import { useConvocatoriaEstado } from "../../hooks/useConvocatoriaEstado.js";
 import { coincide } from "../../utils/busqueda.js";
@@ -8,7 +7,7 @@ import FilterBar, { FilterSelect, SearchField, countLabel } from "../../componen
 import { useUser } from "../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 
-import { signedBadgeClass } from "../../components/ui/cardStyles";
+import FilterChips, { plural } from "../../components/ui/FilterChips.jsx";
 import { datosGuardados, getJSON } from "../../utils/api.js";
 import { useToast } from "../../components/feedback/ToastProvider.jsx";
 
@@ -184,25 +183,24 @@ const AdminCompanyView = () => {
   const totalSin = cuenta("sin_convenio");
   const totalCambios = enCurso.filter((c) => c.cambio_pendiente).length;
   const totalRenovar = enCurso.filter((c) => c.renovacion_convenio).length;
-  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   // Each chip toggles its filter; clicking the active one clears it.
   const chips = [
     // The same four states as the badge on each card, so the numbers add up.
-    { key: "convenio", value: "validado", tone: "bg-green-500/10 text-green-800", Icon: PiCheckCircleBold, text: plural(totalValidado, "convenio validado", "convenios validados") },
+    { key: "convenio", value: "validado", kind: "ok", text: plural(totalValidado, "convenio validado", "convenios validados") },
     ...(totalPendiente
-      ? [{ key: "convenio", value: "pendiente", tone: "bg-amber-100 text-amber-800", Icon: PiHourglassMediumBold, text: `${totalPendiente} por validar` }]
+      ? [{ key: "convenio", value: "pendiente", kind: "wait", text: `${totalPendiente} por validar` }]
       : []),
     ...(totalRechazado
-      ? [{ key: "convenio", value: "rechazado", tone: "bg-red-500/10 text-red-800", Icon: PiXCircleBold, text: plural(totalRechazado, "rechazado", "rechazados") }]
+      ? [{ key: "convenio", value: "rechazado", kind: "bad", text: plural(totalRechazado, "rechazado", "rechazados") }]
       : []),
     ...(totalSin
-      ? [{ key: "convenio", value: "sin_convenio", tone: "bg-surface-100 text-charcoal-700", Icon: PiXCircleBold, text: `${totalSin} sin convenio` }]
+      ? [{ key: "convenio", value: "sin_convenio", kind: "none", text: `${totalSin} sin convenio` }]
       : []),
     ...(totalRenovar
-      ? [{ key: "convenio", value: "renovar", tone: "bg-amber-100 text-amber-900", Icon: PiHourglassMediumBold, text: plural(totalRenovar, "convenio por renovar", "convenios por renovar") }]
+      ? [{ key: "convenio", value: "renovar", kind: "wait", text: plural(totalRenovar, "convenio por renovar", "convenios por renovar") }]
       : []),
     ...(totalCambios
-      ? [{ key: "cambios", value: "pendiente", tone: "bg-amber-100 text-amber-800", Icon: PiHourglassMediumBold, text: plural(totalCambios, "cambio pendiente", "cambios pendientes") }]
+      ? [{ key: "cambios", value: "pendiente", kind: "wait", text: plural(totalCambios, "cambio pendiente", "cambios pendientes") }]
       : []),
   ];
 
@@ -234,27 +232,7 @@ const AdminCompanyView = () => {
       <PageHeader
         title="Empresas"
         subtitle="Solicitudes de empresa, convenios, ciclos y plazas, tutores y cambios de datos."
-        actions={
-          <div className="flex flex-wrap gap-2 text-xs">
-            {chips.map(({ key, value, tone, Icon, text }) => {
-              const on = filters[key] === value;
-              return (
-                <button
-                  key={`${key}-${value}`}
-                  type="button"
-                  aria-pressed={on}
-                  title={on ? "Quitar este filtro" : "Filtrar la lista"}
-                  onClick={() => setFilter(key, on ? "" : value)}
-                  className={`${signedBadgeClass} ${tone} cursor-pointer transition-shadow hover:ring-1 hover:ring-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-900/25 ${
-                    on ? "ring-2 ring-current" : ""
-                  }`}
-                >
-                  <Icon aria-hidden="true" /> {text}
-                </button>
-              );
-            })}
-          </div>
-        }
+        actions={<FilterChips chips={chips} filters={filters} onFilter={setFilter} />}
       />
 
       <FilterBar

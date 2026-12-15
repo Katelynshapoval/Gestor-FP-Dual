@@ -107,7 +107,7 @@ function queryFromParams(params) {
   return { page: 1, pageSize: 10, search: params.get("search") || "", filters };
 }
 
-export default function Seguimiento({ onOpenTemplates, onSummary }) {
+export default function Seguimiento({ onOpenTemplates, onSummary, onEstados }) {
   const toast = useToast();
   const confirm = useConfirm();
   const [params, setParams] = useSearchParams();
@@ -226,6 +226,21 @@ export default function Seguimiento({ onOpenTemplates, onSummary }) {
   }, [query, reloadToken, onSummary, toast]);
 
   useEffect(() => () => onSummary?.(null), [onSummary]);
+
+  // The per-state counts (other filters applied, the state filter ignored) and
+  // a way to set the state filter, for the chips in the page header.
+  const estadosOpciones = payload?.filtros?.estados || null;
+  const estadoActual = query.filters.estado;
+  useEffect(() => {
+    if (!onEstados || !estadosOpciones) return;
+    onEstados({
+      opciones: estadosOpciones,
+      actual: estadoActual,
+      elegir: (value) =>
+        setQuery((current) => ({ ...current, page: 1, filters: { ...current.filters, estado: value } })),
+    });
+  }, [onEstados, estadosOpciones, estadoActual]);
+  useEffect(() => () => onEstados?.(null), [onEstados]);
 
   const setFilter = (key, value) => {
     setQuery((current) => ({

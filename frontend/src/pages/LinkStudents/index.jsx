@@ -4,6 +4,8 @@ import RequestFilters, { countLabel } from "./components/RequestFilters";
 import StudentCard from "./components/StudentCard";
 import { useLinkStudents } from "./hooks/useLinkStudents";
 import PageHeader from "../../components/ui/PageHeader";
+import FilterChips, { plural } from "../../components/ui/FilterChips.jsx";
+import { situacionReserva } from "./hooks/useLinkStudents";
 import PaginationBar, { paginate, usePageClamp } from "../../components/ui/PaginationBar";
 import StateCard from "../../components/ui/StateCard.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
@@ -51,6 +53,7 @@ const LinkStudents = () => {
     resetFilters,
     filtersActive,
     activaNombre,
+    convocatoriaFiltro,
     filtered,
     specialities,
     convocatorias,
@@ -78,6 +81,31 @@ const LinkStudents = () => {
   const ready = status === "ready" && !blocked;
   const hasFilters = filtersActive;
 
+  // Counted within the selected convocatoria, so clicking a chip shows exactly that many.
+  const enCurso = linkRequests.filter((r) => !convocatoriaFiltro || r.convocatoria === convocatoriaFiltro);
+  const cuenta = (test) => enCurso.filter(test).length;
+  const porEstado = (estado) => cuenta((r) => r.estado_validacion === estado);
+  const porReserva = (situacion) => cuenta((r) => situacionReserva(r) === situacion);
+  const totalValidada = porEstado("VALIDADO");
+  const totalPendiente = porEstado("PENDIENTE");
+  const totalRechazada = porEstado("RECHAZADO");
+  const totalBaja = porEstado("BAJA");
+  const totalConfirmada = porReserva("CONFIRMADA");
+  const totalReservaPendiente = porReserva("PENDIENTE");
+  const totalCambios = cuenta((r) => r.id_cambio_pendiente);
+  const solo = (n, chip) => (n ? [chip] : []);
+  const chips = isEmpresa
+    ? []
+    : [
+        { key: "estado", value: "VALIDADO", kind: "ok", text: plural(totalValidada, "solicitud validada", "solicitudes validadas") },
+        ...solo(totalPendiente, { key: "estado", value: "PENDIENTE", kind: "wait", text: `${totalPendiente} por revisar` }),
+        ...solo(totalRechazada, { key: "estado", value: "RECHAZADO", kind: "bad", text: plural(totalRechazada, "rechazada", "rechazadas") }),
+        ...solo(totalBaja, { key: "estado", value: "BAJA", kind: "none", text: plural(totalBaja, "de baja", "de baja") }),
+        ...solo(totalConfirmada, { key: "reserva", value: "CONFIRMADA", kind: "ok", text: plural(totalConfirmada, "plaza confirmada", "plazas confirmadas") }),
+        ...solo(totalReservaPendiente, { key: "reserva", value: "PENDIENTE", kind: "wait", text: plural(totalReservaPendiente, "reserva pendiente", "reservas pendientes") }),
+        ...solo(totalCambios, { key: "cambios", value: "pendiente", kind: "wait", text: plural(totalCambios, "cambio pendiente", "cambios pendientes") }),
+      ];
+
   const subtitle = isEmpresa
     ? "Alumnos validados de tus ciclos en la convocatoria activa. Reserva a los que te interesen."
     : "Revisa solicitudes y documentos, valida alumnos y gestiona sus reservas.";
@@ -89,6 +117,7 @@ const LinkStudents = () => {
           title={isEmpresa ? "Alumnos disponibles" : "Alumnos"}
           subtitle={subtitle}
           className="mb-0"
+          actions={ready ? <FilterChips chips={chips} filters={filters} onFilter={setFilter} /> : null}
         />
 
         {ready && (

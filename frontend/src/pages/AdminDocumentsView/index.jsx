@@ -8,6 +8,18 @@ import Seguimiento from "./Seguimiento.jsx";
 import Plantillas from "./Plantillas.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
 import { FirmarTodoBoton } from "../../components/firma/FirmarDocumentos.jsx";
+import FilterChips, { plural } from "../../components/ui/FilterChips.jsx";
+
+// Chip per document state: colour (the same reading as the state badges) and wording.
+const CHIP_ESTADO = {
+  PENDIENTE_SUBIDA: { kind: "wait", uno: "por subir" },
+  PENDIENTE_GENERACION: { kind: "wait", uno: "por generar" },
+  PENDIENTE_VALIDACION: { kind: "wait", uno: "por validar" },
+  PENDIENTE_FIRMA: { kind: "info", uno: "por firmar" },
+  RECHAZADO: { kind: "bad", uno: "rechazado", varios: "rechazados" },
+  VALIDADO: { kind: "ok", uno: "validado", varios: "validados" },
+  COMPLETO: { kind: "ok", uno: "completo", varios: "completos" },
+};
 
 export default function AdminDocumentsView() {
   // ?vista=plantillas opens the Plantillas tab (link from the panel warning).
@@ -15,6 +27,7 @@ export default function AdminDocumentsView() {
     new URLSearchParams(window.location.search).get("vista") === "plantillas" ? "plantillas" : "seguimiento",
   );
   const [summary, setSummary] = useState(null);
+  const [estados, setEstados] = useState(null);
 
   // Like every other staff list, Seguimiento starts on the active convocatoria
   // (a link or bookmark with ?convocatoria= keeps its own choice). Seguimiento
@@ -48,11 +61,26 @@ export default function AdminDocumentsView() {
   return (
     <div className="flex-1 bg-surface-100">
       <div className="page-container space-y-6">
-        <PageHeader
+        <PageHeader
+
           title="Documentos"
           subtitle="Consulta, valida y controla los documentos del proceso Dual."
           espacio="ninguno"
-          actions={<FirmarTodoBoton />}
+          actions={
+            <>
+              {tab === "seguimiento" && estados && (
+                <FilterChips
+                  chips={estados.opciones.map(({ value, label, count }) => {
+                    const chip = CHIP_ESTADO[value] || { kind: "none", uno: label.toLowerCase() };
+                    return { key: "estado", value, kind: chip.kind, text: plural(count, chip.uno, chip.varios || chip.uno) };
+                  })}
+                  filters={{ estado: estados.actual }}
+                  onFilter={(_, value) => estados.elegir(value)}
+                />
+              )}
+              <FirmarTodoBoton />
+            </>
+          }
         />
 
         {tab === "seguimiento" && <SummaryCards summary={summary} />}
@@ -68,7 +96,7 @@ export default function AdminDocumentsView() {
         >
         {tab === "seguimiento" ? (
           defaultReady ? (
-            <Seguimiento onSummary={setSummary} onOpenTemplates={() => setTab("plantillas")} />
+            <Seguimiento onSummary={setSummary} onEstados={setEstados} onOpenTemplates={() => setTab("plantillas")} />
           ) : (
             <SkeletonCards count={4} lines={2} label="Cargando documentos…" />
           )
