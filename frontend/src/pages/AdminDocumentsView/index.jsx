@@ -7,18 +7,19 @@ import Tabs from "../../components/ui/Tabs.jsx";
 import Seguimiento from "./Seguimiento.jsx";
 import Plantillas from "./Plantillas.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
-import { FirmarTodoBoton } from "../../components/firma/FirmarDocumentos.jsx";
 import FilterChips, { plural } from "../../components/ui/FilterChips.jsx";
 
-// Chip per document state: colour (the same reading as the state badges) and wording.
+// Chip per document state (and, for signatures, whose): colour, the same
+// reading as the state badges, and wording. «Por firmar» is the centre's own.
 const CHIP_ESTADO = {
-  PENDIENTE_SUBIDA: { kind: "wait", uno: "por subir" },
-  PENDIENTE_GENERACION: { kind: "wait", uno: "por generar" },
-  PENDIENTE_VALIDACION: { kind: "wait", uno: "por validar" },
-  PENDIENTE_FIRMA: { kind: "info", uno: "por firmar" },
-  RECHAZADO: { kind: "bad", uno: "rechazado", varios: "rechazados" },
-  VALIDADO: { kind: "ok", uno: "validado", varios: "validados" },
-  COMPLETO: { kind: "ok", uno: "completo", varios: "completos" },
+  "PENDIENTE_SUBIDA|": { kind: "wait", uno: "por subir" },
+  "PENDIENTE_GENERACION|": { kind: "wait", uno: "por generar" },
+  "PENDIENTE_VALIDACION|": { kind: "wait", uno: "por validar" },
+  "PENDIENTE_FIRMA|CENTRO": { kind: "info", uno: "por firmar" },
+  "PENDIENTE_FIRMA|OTROS": { kind: "others", uno: "espera la firma de otros", varios: "esperan la firma de otros" },
+  "RECHAZADO|": { kind: "bad", uno: "rechazado", varios: "rechazados" },
+  "VALIDADO|": { kind: "ok", uno: "validado", varios: "validados" },
+  "COMPLETO|": { kind: "ok", uno: "completo", varios: "completos" },
 };
 
 export default function AdminDocumentsView() {
@@ -62,24 +63,24 @@ export default function AdminDocumentsView() {
     <div className="flex-1 bg-surface-100">
       <div className="page-container space-y-6">
         <PageHeader
-
           title="Documentos"
           subtitle="Consulta, valida y controla los documentos del proceso Dual."
           espacio="ninguno"
           actions={
-            <>
-              {tab === "seguimiento" && estados && (
-                <FilterChips
-                  chips={estados.opciones.map(({ value, label, count }) => {
-                    const chip = CHIP_ESTADO[value] || { kind: "none", uno: label.toLowerCase() };
-                    return { key: "estado", value, kind: chip.kind, text: plural(count, chip.uno, chip.varios || chip.uno) };
-                  })}
-                  filters={{ estado: estados.actual }}
-                  onFilter={(_, value) => estados.elegir(value)}
-                />
-              )}
-              <FirmarTodoBoton />
-            </>
+            tab === "seguimiento" && estados ? (
+              <FilterChips
+                chips={estados.opciones.map(({ estado, accionPendiente, count }) => {
+                  const value = `${estado}|${accionPendiente}`;
+                  const chip = CHIP_ESTADO[value] || { kind: "none", uno: estado.toLowerCase() };
+                  return { key: "chip", value, kind: chip.kind, text: plural(count, chip.uno, chip.varios || chip.uno) };
+                })}
+                filters={{ chip: `${estados.actual.estado}|${estados.actual.accionPendiente}` }}
+                onFilter={(_, value) => {
+                  const [estado = "", accionPendiente = ""] = value.split("|");
+                  estados.elegir(estado, accionPendiente);
+                }}
+              />
+            ) : null
           }
         />
 

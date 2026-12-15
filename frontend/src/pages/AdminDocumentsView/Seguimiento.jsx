@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PiMagnifyingGlassBold } from "react-icons/pi";
+import { PiMagnifyingGlassBold, PiPenNibBold } from "react-icons/pi";
 import { esConflicto, getJSON, mensajeConflicto, postJSON } from "../../utils/api.js";
 import { avisoRegenerar, formatDocumentDate } from "../../utils/documentos.js";
 import { useConfirm, useToast } from "../../components/feedback/ToastProvider.jsx";
@@ -15,7 +15,7 @@ import StateCard from "../../components/ui/StateCard.jsx";
 import { SkeletonCards } from "../../components/ui/Loading.jsx";
 import { listPanelClass } from "../../components/ui/cardStyles";
 import { TONOS } from "../../components/reservas/ReservaResumenBadges.jsx";
-import { useFirmarDocumentos } from "../../components/firma/FirmarDocumentos.jsx";
+import { useFirmarDocumentos, usePendientesFirma } from "../../components/firma/FirmarDocumentos.jsx";
 import { claveDocumento, rechazarConDeshacer, retirarValidacion, validarConDeshacer } from "../../utils/validarDocumento.js";
 import { useEsperando } from "../../utils/diferido.js";
 
@@ -227,19 +227,20 @@ export default function Seguimiento({ onOpenTemplates, onSummary, onEstados }) {
 
   useEffect(() => () => onSummary?.(null), [onSummary]);
 
-  // The per-state counts (other filters applied, the state filter ignored) and
-  // a way to set the state filter, for the chips in the page header.
-  const estadosOpciones = payload?.filtros?.estados || null;
+  // The state chips' counts (backend: filtros.chips) and a way to set the
+  // state and «pendiente de» filters they stand for, for the page header.
+  const estadosOpciones = payload?.filtros?.chips || null;
   const estadoActual = query.filters.estado;
+  const accionActual = query.filters.accionPendiente;
   useEffect(() => {
     if (!onEstados || !estadosOpciones) return;
     onEstados({
       opciones: estadosOpciones,
-      actual: estadoActual,
-      elegir: (value) =>
-        setQuery((current) => ({ ...current, page: 1, filters: { ...current.filters, estado: value } })),
+      actual: { estado: estadoActual, accionPendiente: accionActual },
+      elegir: (estado, accionPendiente) =>
+        setQuery((current) => ({ ...current, page: 1, filters: { ...current.filters, estado, accionPendiente } })),
     });
-  }, [onEstados, estadosOpciones, estadoActual]);
+  }, [onEstados, estadosOpciones, estadoActual, accionActual]);
   useEffect(() => () => onEstados?.(null), [onEstados]);
 
   const setFilter = (key, value) => {
@@ -310,6 +311,7 @@ export default function Seguimiento({ onOpenTemplates, onSummary, onEstados }) {
   const emptyFiltered = !loading && !error && filtersMatch && totalItems === 0 && hasActiveFilters;
   const emptySystem = !loading && !error && filtersMatch && totalItems === 0 && !hasActiveFilters;
   const porRevisar = filtersMatch ? payload?.summary?.porRevisar || 0 : 0;
+  const porFirmar = usePendientesFirma();
 
   return (
     <div className="space-y-4">
@@ -325,19 +327,7 @@ export default function Seguimiento({ onOpenTemplates, onSummary, onEstados }) {
         onClear={clearFilters}
       />
 
-      {porRevisar > 0 && !error && (
-        <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="m-0 text-sm text-amber-900">
-            <strong className="font-semibold">
-              {porRevisar === 1 ? "1 documento espera" : `${porRevisar} documentos esperan`} tu validación.
-            </strong>{" "}
-            Ábrelos seguidos: ves cada PDF, lo validas o lo rechazas y pasas al siguiente.
-          </p>
-          <button type="button" className="btn btn-primary btn-sm shrink-0" onClick={() => setRevisando(true)}>
-            Revisar uno a uno
-          </button>
-        </div>
-      )}
+      {!error && <TeToca porFirmar={porFirmar} porRevisar={porRevisar} onFirmar={() => abrirFirma()} onRevisar={() => setRevisando(true)} />}
 
       {error ? (
         <StateCard>
@@ -596,6 +586,7 @@ function FilterPanel({
               { value: "CENTRO", label: "Centro" },
               { value: "ALUMNO", label: "Alumno" },
               { value: "EMPRESA", label: "Empresa" },
+              { value: "OTROS", label: "Alumno o empresa" },
               { value: "NINGUNA", label: "Ninguna" },
             ]}
           />
@@ -856,4 +847,42 @@ function DocumentActions({ item, busy, onView, onOpenReserva, onValidate, onReti
   return <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:justify-end">{buttons}</div>;
 }
 
-
+// What waits for the centre, together: documents to sign and documents to
+// validate. A document is signed before it can be validated, so signing comes
+// first. Each half shows only when it has something.
+const documentos = (n) => (n === 1 ? "1 documento espera" : `${n} documentos esperan`);
+function TeToca({ porFirmar, porRevisar, onFirmar, onRevisar }) {
+  if (!porFirmar && !porRevisar) return null;
+  const titulo =
+    porFirmar && porRevisar
+      ? `${documentos(porFirmar)} tu firma y ${porRevisar} tu validación.`
+      : porFirmar
+        ? `${documentos(porFirmar)} tu firma.`
+        : `${documentos(porRevisar)} tu validación.`;
+  const ayuda =
+    porFirmar && porRevisar
+      ? "Firmar pone la firma del centro en todos a la vez; al revisar ves cada PDF y lo validas o lo rechazas."
+      : porFirmar
+        ? "Ves cada uno con la firma del centro donde irá y los firmas todos a la vez."
+        : "Ábrelos seguidos: ves cada PDF, lo validas o lo rechazas y pasas al siguiente.";
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="m-0 text-sm text-amber-900">
+        <strong className="font-semibold">{titulo}</strong> {ayuda}
+      </p>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        {porFirmar > 0 && (
+          <button type="button" className={`btn btn-sm ${porRevisar ? "btn-secondary" : "btn-primary"}`} onClick={onFirmar}>
+            <PiPenNibBold aria-hidden="true" className="h-4 w-4" />
+            {porFirmar === 1 ? "Firmar 1 documento" : `Firmar ${porFirmar} documentos`}
+          </button>
+        )}
+        {porRevisar > 0 && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={onRevisar}>
+            Revisar uno a uno
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

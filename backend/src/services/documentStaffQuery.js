@@ -52,6 +52,10 @@ function matches(item, query, { ignoreEstado = false } = {}) {
   if (query.contexto && item.contexto !== query.contexto) return false;
   if (query.accionPendiente === "NINGUNA") {
     if ((item.accion_pendiente_de || []).length > 0) return false;
+  } else if (query.accionPendiente === "OTROS") {
+    // Waiting for someone, but not for the centre: the student or the company.
+    const de = item.accion_pendiente_de || [];
+    if (!de.length || de.includes("CENTRO")) return false;
   } else if (query.accionPendiente && !(item.accion_pendiente_de || []).includes(query.accionPendiente)) {
     return false;
   }
@@ -122,6 +126,35 @@ function estadoOptions(items) {
   }));
 }
 
+// The state chips above the list: one count per state, with the other filters
+// but whatever the state and «pendiente de» filters are, so the numbers stay put
+// while you click through them. «Pendiente de firma» is split in two: the
+// documents waiting for the centre's signature and those waiting for others'.
+function chipCounts(items) {
+  const counts = new Map();
+  const add = (estado, accion) => {
+    const key = `${estado}|${accion}`;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  };
+  for (const item of items) {
+    if (!item.estado_operativo) continue;
+    if (item.estado_operativo === "PENDIENTE_FIRMA") {
+      add("PENDIENTE_FIRMA", (item.accion_pendiente_de || []).includes("CENTRO") ? "CENTRO" : "OTROS");
+    } else {
+      add(item.estado_operativo, "");
+    }
+  }
+  const orden = ESTADO_ORDER.flatMap((estado) =>
+    estado === "PENDIENTE_FIRMA" ? [`${estado}|CENTRO`, `${estado}|OTROS`] : [`${estado}|`],
+  );
+  return orden
+    .filter((key) => counts.has(key))
+    .map((key) => {
+      const [estado, accion] = key.split("|");
+      return { estado, accionPendiente: accion, count: counts.get(key) };
+    });
+}
+
 function buildStaffPage(items, rawQuery) {
   const query = parseStaffQuery(rawQuery);
   const convocatoriaScope = items.filter((item) =>
@@ -129,6 +162,9 @@ function buildStaffPage(items, rawQuery) {
   );
   const countedForEstado = convocatoriaScope.filter((item) => matches(item, query, { ignoreEstado: true }));
   const filtered = convocatoriaScope.filter((item) => matches(item, query)).sort(compareStaff);
+  const countedForChips = convocatoriaScope.filter((item) =>
+    matches(item, { ...query, accionPendiente: "" }, { ignoreEstado: true }),
+  );
 
   const totalItems = filtered.length;
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / query.pageSize);
@@ -174,6 +210,7 @@ function buildStaffPage(items, rawQuery) {
         (item) => item.especialidad,
       ).sort((a, b) => a.label.localeCompare(b.label, "es")),
       estados: estadoOptions(countedForEstado),
+      chips: chipCounts(countedForChips),
       contextos: [
         { value: "solicitud_alumno", label: "Solicitud alumno" },
         { value: "solicitud_empresa", label: "Solicitud empresa" },
@@ -183,6 +220,7 @@ function buildStaffPage(items, rawQuery) {
         { value: "CENTRO", label: "Centro" },
         { value: "ALUMNO", label: "Alumno" },
         { value: "EMPRESA", label: "Empresa" },
+        { value: "OTROS", label: "Alumno o empresa" },
         { value: "NINGUNA", label: "Ninguna" },
       ],
     },

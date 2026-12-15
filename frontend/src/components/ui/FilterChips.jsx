@@ -8,6 +8,8 @@ export const CHIP = Object.freeze({
   info: { tone: "bg-blue-50 text-blue-700", Icon: PiPenNibBold },
   bad: { tone: "bg-red-500/10 text-red-800", Icon: PiXCircleBold },
   none: { tone: "bg-surface-100 text-charcoal-700", Icon: PiXCircleBold },
+  // Waiting, but not for you: grey, with the hourglass.
+  others: { tone: "bg-surface-100 text-charcoal-700", Icon: PiHourglassMediumBold },
 });
 
 export const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;

@@ -97,3 +97,26 @@ test("no bar when nothing waits for this reviewer", async () => {
   expect(await screen.findByText("Alumno 1", { exact: false })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Revisar uno a uno" })).not.toBeInTheDocument();
 });
+
+test("the same bar shows what waits for the centre's signature, signing first", async () => {
+  simularApi({
+    "GET /documentos/seguimiento": pagina([doc(1), doc(2), doc(3)]),
+    "GET /documentos/pendientes-firma": { items: [{ id_documento: 7 }, { id_documento: 8 }] },
+  });
+  renderPagina(<Seguimiento />);
+  expect(await screen.findByText("2 documentos esperan tu firma y 3 tu validación.")).toBeInTheDocument();
+  const firmar = screen.getByRole("button", { name: "Firmar 2 documentos" });
+  const revisar = screen.getByRole("button", { name: "Revisar uno a uno" });
+  expect(firmar.compareDocumentPosition(revisar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("with nothing to validate, the bar is only about signing", async () => {
+  simularApi({
+    "GET /documentos/seguimiento": pagina([doc(1, { puede_revisar: false })], 0),
+    "GET /documentos/pendientes-firma": { items: [{ id_documento: 7 }] },
+  });
+  renderPagina(<Seguimiento />);
+  expect(await screen.findByText("1 documento espera tu firma.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Firmar 1 documento" })).toHaveClass("btn-primary");
+  expect(screen.queryByRole("button", { name: "Revisar uno a uno" })).not.toBeInTheDocument();
+});

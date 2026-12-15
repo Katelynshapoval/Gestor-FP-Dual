@@ -96,7 +96,22 @@ test('filter options: unique, sorted, scoped to the convocatoria; state counts i
     ['PENDIENTE_VALIDACION', 1], ['PENDIENTE_FIRMA', 1], ['VALIDADO', 1],
   ]);
   assert.equal(page.filtros.contextos.length, 3);
-  assert.deepEqual(page.filtros.acciones.map((o) => o.value), ['CENTRO', 'ALUMNO', 'EMPRESA', 'NINGUNA']);
+  assert.deepEqual(page.filtros.acciones.map((o) => o.value), ['CENTRO', 'ALUMNO', 'EMPRESA', 'OTROS', 'NINGUNA']);
+});
+
+test('state chips: «pendiente de firma» split into the centre\'s and others\', ignoring the state and party filters', () => {
+  const firma = (id, de) => item({ id_documento: id, estado_operativo: 'PENDIENTE_FIRMA', accion_pendiente_de: de });
+  const items = [...ITEMS, firma(10, ['CENTRO', 'EMPRESA']), firma(11, ['ALUMNO']), firma(12, ['EMPRESA'])];
+  const chips = (query) => q.buildStaffPage(items, { convocatoria: '5', ...query }).filtros.chips.map((c) => [c.estado, c.accionPendiente, c.count]);
+  const todos = chips({});
+  assert.ok(todos.some(([e, a, n]) => e === 'PENDIENTE_FIRMA' && a === 'CENTRO' && n >= 1));
+  assert.deepEqual(chips({ estado: 'PENDIENTE_FIRMA', accionPendiente: 'CENTRO' }), todos);
+  const otros = todos.find(([e, a]) => e === 'PENDIENTE_FIRMA' && a === 'OTROS')[2];
+  const centro = todos.find(([e, a]) => e === 'PENDIENTE_FIRMA' && a === 'CENTRO')[2];
+  // Each chip shows exactly what its filters list.
+  const total = (query) => q.buildStaffPage(items, { convocatoria: '5', ...query }).pagination.totalItems;
+  assert.equal(total({ estado: 'PENDIENTE_FIRMA', accionPendiente: 'OTROS' }), otros);
+  assert.equal(total({ estado: 'PENDIENTE_FIRMA', accionPendiente: 'CENTRO' }), centro);
 });
 
 // ── Reservation helpers ─────────────────────────────────────────────────────

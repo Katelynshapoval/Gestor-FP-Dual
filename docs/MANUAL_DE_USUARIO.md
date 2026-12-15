@@ -272,7 +272,7 @@ _Crear la firma dibujándola en la pantalla._
 
 Después no se vuelve a pedir. Para cambiarla o eliminarla, entra en **«Mi firma»** (menú, junto a «Cambiar contraseña»). Los documentos que ya has firmado conservan la firma anterior.
 
-**Firmar.** El personal del centro tiene el botón **«Firmar N documentos»** en Documentos. En los portales de empresa y alumno, un documento se firma desde «Tus próximos pasos»; si hay varios, aparece también «Firmar N documentos» arriba a la derecha. También puedes pulsar **«Firmar»** en un documento concreto.
+**Firmar.** El personal del centro tiene el botón **«Firmar N documentos»** en Documentos, en la franja amarilla de encima de la lista, junto a «Revisar uno a uno». En los portales de empresa y alumno, un documento se firma desde «Tus próximos pasos»; si hay varios, aparece también «Firmar N documentos» arriba a la derecha. También puedes pulsar **«Firmar»** en un documento concreto.
 1. Se abre la página del documento donde vas a firmar, con tu firma ya colocada en su sitio (recuadro rojo).
 2. Con las **flechas** (o las teclas ← →, o deslizando en el móvil) pasas de un documento a otro. La lupa amplía la página y **«Ver el documento completo»** abre el PDF entero.
 3. Si quieres dejar alguno para más tarde, desmarca **«Firmar este documento»**.
@@ -852,13 +852,13 @@ Arriba hay tres tarjetas con los totales según los filtros: **Documentos** (con
 ![Documentos, pestaña Seguimiento, con las tarjetas de totales, los filtros y la lista](manual/imagenes/documentos-seguimiento.png)
 _Seguimiento de documentos._
 
-**Filtros:** Buscar (alumno, empresa, DNI o CIF), Convocatoria, Documento, Estado y **Acción pendiente de** (Centro, Empresa, Alumno o Ninguna). **«Más filtros»** añade Alumno, Empresa, Especialidad y Contexto.
+**Filtros:** Buscar (alumno, empresa, DNI o CIF), Convocatoria, Documento, Estado y **Acción pendiente de** (Centro, Alumno, Empresa, «Alumno o empresa» —lo que espera a otros, no al centro— o Ninguna). Encima, las etiquetas de colores cuentan los documentos por estado y filtran la lista al pulsarlas; «por firmar» son los que esperan la firma del centro y «esperan la firma de otros», los del alumno o la empresa. **«Más filtros»** añade Alumno, Empresa, Especialidad y Contexto.
 
 Cada documento dice a quién le toca: **«Te toca: validar»** (amarillo) o **«Esperando al alumno»** (azul). Debajo se ven el **Responsable** y el **Origen** (subido o generado y por quién). Los botones dependen del estado: **«Ver»**, **«Generar»**, **«Regenerar»**, **«Firmar»**, **«Validar»** y **«Rechazar»**. Si el documento pertenece a una reserva, **«Gestionar reserva»** abre su panel.
 
 **Tarea habitual: revisar lo que espera al centro**
 
-Cuando hay documentos esperando tu validación, encima de la lista aparece una franja amarilla: «N documentos esperan tu validación», con el botón **«Revisar uno a uno»**. Abre una ventana grande que los enseña **uno detrás de otro**, sin abrir cada uno por separado:
+Cuando hay documentos esperando tu firma o tu validación, encima de la lista aparece una franja amarilla, por ejemplo «2 documentos esperan tu firma y 11 tu validación», con los botones **«Firmar N documentos»** y **«Revisar uno a uno»**. Un documento se firma antes de poder validarse, por eso firmar va primero. El botón **«Revisar uno a uno»** abre una ventana grande que los enseña **uno detrás de otro**, sin abrir cada uno por separado:
 
 - A la izquierda se ve el **PDF**; a la derecha, de quién es (alumno o empresa, ciclo, convocatoria), cuándo se subió y sus firmas. En el móvil, el PDF se abre con «Abrir PDF».
 - **«Validar»** lo valida y pasa al siguiente. **«Rechazar…»** abre el motivo, con motivos rápidos para no escribir siempre lo mismo («No se lee bien», «Falta una firma», «No es el documento que se pide», «Los datos no coinciden»); el motivo se puede completar a mano. **«Saltar por ahora»** lo deja para el final.
